@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.3 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.4 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.3 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.4 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -437,6 +437,62 @@
   .codes-search.stack .seg,.codes-search.stack input{flex:1 1 100%}
   .codes-empty{padding:16px 8px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
   .codes-count{flex:0 0 auto;align-self:center;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+  /* ===== v2.4: 제품별 핫딜 감지 · 알림 설정 · 규칙 시뮬레이터 ===== */
+  .badge.watch{background:#FFF4E5;color:#8A4B00}
+  .badge.watch.off{background:#F0F3F8;color:var(--muted)}
+  .alert-sec{border:1px solid #EEDCB0;background:#FFFDF6;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+  .alert-sec .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .alert-sec .as-head b{font-size:12.5px;font-weight:800;color:#7A5B12}
+  .alert-sec .as-head .meta{font-size:10.5px;font-weight:700;color:#9A8243}
+  .watch-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .watch-body[hidden]{display:none}
+  .watch-prev{font-size:10.5px;font-weight:600;color:#7A5B12;background:#fff;border:1px dashed #EEDCB0;border-radius:9px;padding:7px 9px;line-height:1.6;overflow-wrap:anywhere}
+  .watch-prev b{font-weight:800;color:#8A4B00;font-variant-numeric:tabular-nums}
+  .watch-prev .l2{display:block;color:#9A8243}
+  .watch-row{display:flex;gap:6px;flex-wrap:wrap}
+  .watch-row .btn{flex:1 1 auto;height:32px;font-size:11.5px}
+  .alert-list{display:flex;flex-direction:column;gap:7px}
+  .alert-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:11px;padding:9px 10px;background:#fff;text-align:left;width:100%;min-width:0}
+  .alert-item:active{background:#FBFCFE}
+  .alert-item .ai-main{flex:1 1 auto;min-width:0}
+  .alert-item .ai-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;letter-spacing:-.02em;min-width:0}
+  .alert-item .ai-top .nm{min-width:0;overflow-wrap:anywhere}
+  .alert-item .ai-sub{font-size:10.5px;color:var(--muted);font-weight:600;margin-top:3px;display:flex;gap:5px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .alert-item .ai-go{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--brand-ink);border:1px solid var(--line);border-radius:7px;padding:4px 7px;background:#fff}
+  .alert-block{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);padding-top:11px;margin-top:2px;min-width:0}
+  .alert-block>h3{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .alert-block>h3 .muted{font-size:10.5px;font-weight:600}
+  .time-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;min-width:0}
+  .time-row input[type=time]{height:38px;font-size:13px;padding:0 8px;font-variant-numeric:tabular-nums}
+  .time-row span{font-size:11px;color:var(--muted);font-weight:700;text-align:center}
+  .src-row{display:flex;flex-wrap:wrap;gap:6px}
+  .check{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:0 10px;height:34px;font-size:11.5px;font-weight:700;color:var(--ink2);background:#fff}
+  .check input{width:16px;height:16px;margin:0;flex:0 0 auto}
+  .pw-line{display:flex;gap:6px;align-items:center;min-width:0}
+  .pw-line input{flex:1 1 auto;min-width:0}
+  .pw-line .btn{flex:0 0 auto;height:42px;padding:0 12px}
+  .sim-box{border:1px solid #DCE7F5;background:#F7FAFF;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .sim-ex{display:flex;flex-wrap:wrap;gap:5px}
+  .sim-ex button{font-size:10.5px;font-weight:700;color:#2B4C7E;background:#fff;border:1px solid #D3E0F2;border-radius:8px;padding:6px 8px;text-align:left;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
+  .sim-ex button:active{background:#EAF1FD}
+  .sim-out{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .sim-out[hidden]{display:none}
+  .sim-verdict{border-radius:11px;padding:10px 11px;font-size:12.5px;font-weight:800;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+  .sim-verdict.ok{background:var(--good-soft);color:var(--good);border:1px solid #BFE3CF}
+  .sim-verdict.bad{background:var(--bad-soft);color:var(--bad);border:1px solid #F3C9C4}
+  .sim-verdict.hold{background:#EEF2FF;color:#3538CD;border:1px solid #D5DCFB}
+  .sim-verdict.skip{background:#F0F3F8;color:var(--ink2);border:1px solid var(--line)}
+  .sim-verdict small{display:block;font-size:10.5px;font-weight:600;color:inherit;opacity:.9;margin-top:3px}
+  .sim-steps{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+  .sim-step{display:flex;gap:7px;padding:7px 9px;font-size:11px;line-height:1.5;border-bottom:1px dashed var(--line2);min-width:0}
+  .sim-step:last-child{border-bottom:0}
+  .sim-step .n{flex:0 0 auto;width:16px;height:16px;border-radius:5px;background:#EEF2F7;color:var(--ink2);font-size:9.5px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+  .sim-step .k{flex:0 0 62px;font-weight:800;color:var(--ink2);flex-shrink:0;overflow-wrap:anywhere}
+  .sim-step .v{flex:1 1 auto;min-width:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+  .sim-step.hit .v{color:var(--good);font-weight:800}
+  .sim-step.miss .v{color:var(--bad);font-weight:800}
+  .sim-step .l2{display:block;color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -711,6 +767,7 @@
       <button type="button" role="tab" class="on" data-sub="products" aria-selected="true">제품코드 관리</button>
       <button type="button" role="tab" data-sub="stores" aria-selected="false">구매처 관리</button>
       <button type="button" role="tab" data-sub="categories" aria-selected="false">카테고리 관리</button>
+      <button type="button" role="tab" data-sub="alerts" aria-selected="false">알림 설정</button>
     </div>
 
     <div class="card" id="subProducts">
@@ -752,6 +809,94 @@
       <p class="hint" style="margin-top:9px">여기서 추가·이름 수정·삭제한 카테고리가 <b>제품 등록·수정 모달</b>과 <b>구매 이력 카테고리 필터</b>에 그대로 반영됩니다. 이름을 바꾸면 그 카테고리를 쓰던 <b>제품·이력</b>도 함께 바뀌고, 사용 중인 카테고리를 지우면 <b>대체 카테고리</b>로 옮겨 드려요.</p>
     </div>
 
+    <!-- v2.4: 알림 설정 -->
+    <div class="card" id="subAlerts" hidden>
+      <div class="sec-head">
+        <h2>알림 설정</h2>
+        <span class="meta" id="alertMeta">텔레그램 · 뽐뿌</span>
+      </div>
+
+      <div class="tog-list">
+        <div class="tog">
+          <label class="switch"><input type="checkbox" id="aEnabled" aria-label="전체 핫딜 알림"><i></i></label>
+          <span class="tog-label">전체 핫딜 알림 <span class="muted" id="aEnabledTxt">OFF</span></span>
+        </div>
+      </div>
+
+      <div class="alert-block">
+        <h3>📨 텔레그램</h3>
+        <div class="field">
+          <label class="lab" for="aToken">봇 토큰 (Bot Token)</label>
+          <div class="pw-line">
+            <input type="password" id="aToken" placeholder="123456789:AA..." maxlength="120" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn ghost" id="btnTokenView" aria-pressed="false">보기</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lab" for="aChat">챗 ID (Chat ID)</label>
+          <input type="text" id="aChat" placeholder="예: 87654321" maxlength="40" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="hint">여기 값은 <b>브라우저 테스트용</b>으로 이 기기(localStorage)에만 저장됩니다. 내부 서버로 옮길 때는 서버 설정(<code>.env</code>)·DB로 이관하고 앱에는 값을 남기지 않습니다.</p>
+      </div>
+
+      <div class="alert-block">
+        <h3>🌙 알림 제외 시간 <span class="muted">(방해 금지)</span></h3>
+        <div class="tog">
+          <label class="switch"><input type="checkbox" id="aQuietOn" aria-label="알림 제외 시간 사용"><i></i></label>
+          <span class="tog-label">제외 시간 사용 <span class="muted" id="aQuietOnTxt">OFF</span></span>
+        </div>
+        <div class="time-row" id="aQuietRow">
+          <input type="time" id="aQuietStart" aria-label="알림 제외 시작 시각" value="23:00">
+          <span>~</span>
+          <input type="time" id="aQuietEnd" aria-label="알림 제외 종료 시각" value="07:00">
+        </div>
+        <p class="hint">예: 23:00 ~ 07:00 — <b>자정을 넘겨도</b> 됩니다. 이 시간에 걸린 딜은 바로 보내지 않고 <b>보류</b>합니다.</p>
+      </div>
+
+      <div class="alert-block">
+        <h3>⏱ 수집·발송 규칙</h3>
+        <div class="field">
+          <label class="lab" for="aInterval">감지 주기</label>
+          <select id="aInterval">
+            <option value="10">10분</option>
+            <option value="15">15분</option>
+            <option value="30">30분</option>
+            <option value="60">1시간</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="lab">대상 게시판</span>
+          <div class="src-row">
+            <label class="check"><input type="checkbox" id="aSrcPpomppu"> 뽐뿌 핫딜</label>
+          </div>
+        </div>
+        <p class="hint">내부 서버 포팅 시 이 설정이 <code>hotdeal_watches</code>·스케줄러 주기로 넘어갑니다. 앱에서는 가짜 크롤링·발송을 하지 않습니다.</p>
+      </div>
+
+      <div class="alert-block">
+        <h3>🔔 감지 대상 제품 <span class="meta" id="alertWatchCount"></span></h3>
+        <div class="alert-list" id="alertWatchList"></div>
+      </div>
+
+      <div class="alert-block">
+        <h3>🧪 감지 규칙 시뮬레이터 <span class="muted">(의도 확인용)</span></h3>
+        <p class="hint">뽐뿌 제목을 넣고 판정해 보세요. 가격 파싱 → 규격·묶음 환산 → 제품 매칭 → 기준단가 → 방해 금지 시간 순서로 결과를 보여줍니다.</p>
+        <div class="sim-box">
+          <div class="field">
+            <label class="lab" for="simTitle">뽐뿌 게시글 제목</label>
+            <input type="text" id="simTitle" maxlength="120" placeholder="예: [쿠팡] 삼다수 2L 6입 (10,900원/무배)" aria-label="뽐뿌 게시글 제목">
+          </div>
+          <div class="sim-ex" id="simExamples"></div>
+          <div class="field">
+            <label class="lab" for="simTime">테스트 시각 <span class="opt">(방해 금지 확인용)</span></label>
+            <input type="time" id="simTime">
+          </div>
+          <button type="button" class="btn primary block" id="btnSim">판정 테스트</button>
+          <div class="sim-out" id="simOut" hidden></div>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="sec-head">
         <h2>데이터 관리</h2>
@@ -770,10 +915,11 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.3 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.4 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
   (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
-  (코드 관리 = 제품코드 / 구매처 / 카테고리 3탭 · 카테고리 추가·이름 수정·대체 삭제)<br>
+  (코드 관리 = 제품코드 / 구매처 / 카테고리 / 알림 설정 4탭)<br>
+  (제품별 감지 키워드·기준단가 · 텔레그램·방해 금지 시간 · 감지 규칙 시뮬레이터)<br>
   (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
@@ -811,6 +957,41 @@
         <input type="text" id="pMemo" placeholder="예: 2L×6입 기준" maxlength="60">
       </div>
     </div>
+
+    <!-- v2.4: 제품별 핫딜 가격 감지 설정 -->
+    <div class="alert-sec" id="pWatchSec">
+      <div class="as-head">
+        <b>🔔 핫딜 가격 감지 설정</b>
+        <span class="meta">뽐뿌 · 텔레그램</span>
+      </div>
+      <div class="tog">
+        <label class="switch"><input type="checkbox" id="pWatchOn" aria-label="이 제품 핫딜 감지"><i></i></label>
+        <span class="tog-label">이 제품 가격 감지 <span class="muted" id="pWatchOnTxt">OFF</span></span>
+      </div>
+      <div class="watch-body" id="pWatchBody" hidden>
+        <div class="field">
+          <label class="lab" for="pWatchKw">감지 키워드 <span class="opt">(쉼표로 복수·유사어)</span></label>
+          <input type="text" id="pWatchKw" placeholder="예: 삼다수, 제주삼다수" maxlength="120">
+        </div>
+        <div class="field">
+          <label class="lab" for="pWatchEx">제외 키워드 <span class="opt">(선택)</span></label>
+          <input type="text" id="pWatchEx" placeholder="예: 중고, 리퍼" maxlength="120">
+        </div>
+        <div class="field">
+          <label class="lab" for="pWatchPrice">감지 기준단가 <span class="opt">(이 가격 이하만 알림)</span></label>
+          <div class="money">
+            <input type="text" id="pWatchPrice" inputmode="numeric" placeholder="예: 2200" maxlength="9" aria-label="감지 기준단가">
+            <span class="u" id="pWatchBasis">100g당 원 ↓</span>
+          </div>
+        </div>
+        <div class="watch-prev" id="pWatchPrev"></div>
+        <div class="watch-row">
+          <button type="button" class="btn soft" id="btnWatchLow">⬇ 최저가로 채우기</button>
+          <button type="button" class="btn ghost" id="btnWatchSuggest">키워드 제안</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-err" id="productErr"></div>
     <div class="modal-actions">
       <button type="button" class="btn ghost" id="btnPMClose">취소</button>
@@ -895,7 +1076,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.3';
+var APP_VERSION='2.4';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
@@ -1120,6 +1301,36 @@ function normalizeCategories(arr){
   if(!out.length) return DEFAULT_CATS.slice();
   return out.slice(0,40);
 }
+/* v2.4: 제품별 핫딜 감지 설정 */
+function normalizeWatch(w){
+  w=w||{};
+  var n=Number(w.maxUnitPrice);
+  if(!isFinite(n) || n<0) n=0;
+  if(n>99999999) n=99999999;
+  return {
+    on: w.on===true || w.on==='true' || w.on===1,
+    keywords: String(w.keywords==null? '':w.keywords).replace(/\s+/g,' ').trim().slice(0,120),
+    exclude: String(w.exclude==null? '':w.exclude).replace(/\s+/g,' ').trim().slice(0,120),
+    maxUnitPrice: Math.round(n)
+  };
+}
+/* v2.4: 알림 공통 설정(전체 스위치·텔레그램·방해 금지·주기·게시판) */
+function normalizeAlertConfig(a){
+  a=a||{};
+  var hm=function(v,d){ v=String(v==null? '':v).trim(); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v)? v : d; };
+  var interval=Number(a.intervalMin);
+  if([10,15,30,60].indexOf(interval)<0) interval=15;
+  return {
+    enabled: a.enabled===true || a.enabled==='true' || a.enabled===1,
+    telegramToken: String(a.telegramToken==null? '':a.telegramToken).trim().slice(0,120),
+    telegramChatId: String(a.telegramChatId==null? '':a.telegramChatId).trim().slice(0,40),
+    quietOn: a.quietOn===true || a.quietOn==='true' || a.quietOn===1,
+    quietStart: hm(a.quietStart,'23:00'),
+    quietEnd: hm(a.quietEnd,'07:00'),
+    intervalMin: interval,
+    sources: { ppomppu: !(a.sources && (a.sources.ppomppu===false || a.sources.ppomppu==='false')) }
+  };
+}
 function normalizeStore(s){
   var ch=(s && s.channel==='online')? 'online':'offline';
   return {
@@ -1132,7 +1343,8 @@ function normalizeStore(s){
 }
 function normalizeDB(d){
   var cats=normalizeCategories(d && d.categories);
-  var out={version:2, categories:cats, products:[], stores:[], records:[], storesSeeded:String((d&&d.storesSeeded)||'')};
+  var out={version:2, categories:cats, products:[], stores:[], records:[], storesSeeded:String((d&&d.storesSeeded)||''),
+           alertConfig:normalizeAlertConfig(d && d.alertConfig)};
   var seen={};
   ((d&&d.products)||[]).forEach(function(p){
     if(!p || !p.code || !p.name) return;
@@ -1149,6 +1361,7 @@ function normalizeDB(d){
       category: cat,
       basis: BASES.indexOf(p.basis)>=0? p.basis : '1개',
       memo: String(p.memo||'').slice(0,60),
+      watch: normalizeWatch(p.watch),
       createdAt: p.createdAt || todayISO()
     });
   });
@@ -1296,6 +1509,10 @@ var el={};
  'catList','catCount','btnAddCategory','catModal','catModalTitle','catName','catModalHint','catErr','btnCatClose','btnCatSave',
  'catDelModal','catDelTitle','catDelMsg','catDelPick','btnCatDelClose','btnCatDelOk',
  'storeCount','storeManSeg','storeSearch','btnAddStore','storeListItems',
+ 'subAlerts','alertMeta','aEnabled','aEnabledTxt','aToken','btnTokenView','aChat',
+ 'aQuietOn','aQuietOnTxt','aQuietStart','aQuietEnd','aInterval','aSrcPpomppu',
+ 'alertWatchCount','alertWatchList','simTitle','simExamples','simTime','btnSim','simOut',
+ 'pWatchOn','pWatchBody','pWatchOnTxt','pWatchKw','pWatchEx','pWatchPrice','pWatchBasis','pWatchPrev','btnWatchLow','btnWatchSuggest',
  'statRow','btnExport2','btnImport2','btnPurgeSeed','btnExportTop','btnImportTop','fileImport',
  'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
  'storeModal','sModalTitle','smName','smChannel','smMemo','storeErr','btnSMClose','btnSMSave',
@@ -1418,7 +1635,7 @@ function showTab(name){
   $('#panel-codes').hidden = name!=='codes';
   if(name==='report') renderReport(prev!=='report');
   if(name==='history'){ ui.histLimit=30; renderHistory(); }
-  if(name==='codes'){ renderProducts(); renderStores(); renderCategories(); renderStats(); }
+  if(name==='codes'){ renderProducts(); renderStores(); renderCategories(); renderAlertSettings(); renderStats(); }
   window.scrollTo(0,0);
 }
 $$('.tab-btn').forEach(function(b){
@@ -1432,7 +1649,7 @@ $$('.tab-btn').forEach(function(b){
     showTab(name);
   });
 });
-var SUBTABS=['products','stores','categories'];
+var SUBTABS=['products','stores','categories','alerts'];
 function showSub(name){
   ui.subTab = SUBTABS.indexOf(name)>=0? name : 'products';
   $$('.subtabs button').forEach(function(b){
@@ -1443,8 +1660,10 @@ function showSub(name){
   el.subProducts.hidden = ui.subTab!=='products';
   el.subStores.hidden = ui.subTab!=='stores';
   if(el.subCategories) el.subCategories.hidden = ui.subTab!=='categories';
+  if(el.subAlerts) el.subAlerts.hidden = ui.subTab!=='alerts';
   if(ui.subTab==='stores') renderStores();
   else if(ui.subTab==='categories') renderCategories();
+  else if(ui.subTab==='alerts') renderAlertSettings();
   else renderProducts();
   window.scrollTo(0,0);
 }
@@ -2633,6 +2852,14 @@ function openProductModal(code, prefillName, itemKey){
   fillCatSelect(el.pCat, p? p.category : null, null);
   el.pBasis.value=p? p.basis : suggestBasis;
   el.pMemo.value=p? p.memo||'' : '';
+  /* v2.4: 감지 설정도 함께 채운다(신규는 제품명 기반 키워드 제안) */
+  var w=p? normalizeWatch(p.watch) : {on:false, keywords:watchKeywordSuggestion(prefillName), exclude:'', maxUnitPrice:0};
+  el.pWatchOn.checked=!!w.on;
+  el.pWatchKw.value=w.keywords||'';
+  el.pWatchEx.value=w.exclude||'';
+  el.pWatchPrice.value=w.maxUnitPrice>0? fmtInt(w.maxUnitPrice):'';
+  setWatchFormOn(!!w.on);
+  renderWatchPreview(p? p.code:null, el.pBasis.value);
   el.productErr.textContent='';
   el.productModal.hidden=false;
   if(!productLayer){
@@ -2672,19 +2899,90 @@ function basisForItem(it){
   if(m) return basisForUnit(m[2]);
   return '1개';
 }
+/* ===== v2.4: 제품별 감지 설정 도우미 ===== */
+function watchKeywordSuggestion(name){
+  var s=String(name||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
+  if(!s) return '';
+  var toks=s.split(' ').filter(function(t){ return t.length>=2; });
+  if(!toks.length) toks=[s];
+  return toks.slice(0,2).join(', ');
+}
+/* 이 제품의 구매 이력 중 역대 최저·최근 단가(현재 비교 기준으로 환산) */
+function watchStatsOf(code, basis){
+  var out={count:0, minUp:null, minDate:'', latestUp:null, latestDate:''};
+  if(!code) return out;
+  var ups=[];
+  recordsOf(code).forEach(function(r){
+    var u=unitPrice(r.net, r.qty, r.unit, basis, packCountOf(r));
+    if(u!=null && isFinite(u) && u>0) ups.push({u:u, date:r.date});
+  });
+  if(!ups.length) return out;
+  out.count=ups.length;
+  var min=ups[0], latest=ups[0], i;
+  for(i=1;i<ups.length;i++){
+    if(ups[i].u<min.u) min=ups[i];
+    if(ups[i].date>=latest.date) latest=ups[i];
+  }
+  out.minUp=min.u; out.minDate=min.date;
+  out.latestUp=latest.u; out.latestDate=latest.date;
+  return out;
+}
+function watchBasisLabel(basis){ return basis+'당 원 ↓'; }
+function renderWatchPreview(code, basis){
+  if(!el.pWatchPrev) return;
+  var b=basis || el.pBasis.value || '1개';
+  el.pWatchBasis.textContent=watchBasisLabel(b);
+  var st=watchStatsOf(code, b);
+  if(!st.count){
+    el.pWatchPrev.innerHTML='이 제품의 구매 이력이 아직 없어요.<span class="l2">비교 기준 '+esc(b)+'당 목표 가격을 직접 넣어 주세요.</span>';
+    el.btnWatchLow.disabled=true;
+    return;
+  }
+  el.btnWatchLow.disabled=false;
+  el.pWatchPrev.innerHTML='구매 이력 '+st.count+'건 · 역대 최저 <b>'+won(Math.round(st.minUp))+'/'+esc(b)+'</b> <span class="l2">최근 단가 <b>'+won(Math.round(st.latestUp))+'/'+esc(b)+'</b> · '+fmtDate(st.latestDate)+'</span>';
+}
+function fillWatchLowest(){
+  var code=editingProduct;
+  var st=watchStatsOf(code, el.pBasis.value||'1개');
+  if(!st.count || st.minUp==null) return;
+  var v=Math.ceil(st.minUp);          /* 역대 최저가 그대로 걸리도록 올림 */
+  el.pWatchPrice.value=fmtInt(v);
+  toast('역대 최저 '+won(Math.round(st.minUp))+' 기준으로 채웠어요');
+}
+function setWatchFormOn(on){
+  el.pWatchOnTxt.textContent=on? 'ON':'OFF';
+  el.pWatchBody.hidden=!on;
+  if(on && !String(el.pWatchKw.value||'').trim()){
+    el.pWatchKw.value=watchKeywordSuggestion(el.pName.value) || '';
+  }
+}
+function readWatchForm(name){
+  var on=!!el.pWatchOn.checked;
+  var kw=String(el.pWatchKw.value||'').trim();
+  if(on && !kw) kw=watchKeywordSuggestion(name);
+  return {
+    on:on,
+    keywords:kw.slice(0,120),
+    exclude:String(el.pWatchEx.value||'').trim().slice(0,120),
+    maxUnitPrice:Math.max(0, Math.min(99999999, Math.round(toNum(el.pWatchPrice.value))))
+  };
+}
 function saveProduct(){
   var targetKey=productTargetItem;
   var name=el.pName.value.trim();
   if(!name){ el.productErr.textContent='제품명을 입력해 주세요.'; el.pName.focus(); return; }
   var dup=db.products.some(function(p){ return p.name===name && p.code!==editingProduct; });
   if(dup){ el.productErr.textContent='같은 이름의 제품이 이미 있습니다.'; return; }
+  var watch=readWatchForm(name);
+  if(watch.on && !watch.keywords){ el.productErr.textContent='감지 키워드를 넣어 주세요. (제품명 기반 제안을 눌러도 됩니다)'; el.pWatchKw.focus(); return; }
+  if(watch.on && !(watch.maxUnitPrice>0)){ el.productErr.textContent='감지 기준단가(이 가격 이하)를 넣어 주세요.'; el.pWatchPrice.focus(); return; }
   var cat=el.pCat.value, basis=el.pBasis.value, memo=el.pMemo.value.trim();
   if(!cat || db.categories.indexOf(cat)<0) cat=db.categories[0]||'육아/기타';
   if(editingProduct){
     var p=prodByCode(editingProduct);
     if(!p) return;
     var oldBasis=p.basis;
-    p.name=name; p.category=cat; p.basis=basis; p.memo=memo;
+    p.name=name; p.category=cat; p.basis=basis; p.memo=memo; p.watch=watch;
     saveDB();
     closeProductModal();
     /* 기준이 바뀌면 기존 이력 단가가 즉시 새 기준으로 다시 계산된다 (저장 단가 없이 매번 계산) */
@@ -2699,7 +2997,7 @@ function saveProduct(){
     return;
   }
   var code=nextCode();
-  db.products.push({code:code,name:name,category:cat,basis:basis,memo:memo,createdAt:todayISO()});
+  db.products.push({code:code,name:name,category:cat,basis:basis,memo:memo,watch:watch,createdAt:todayISO()});
   db.products.sort(function(a,b){ return a.code<b.code?-1:1; });
   saveDB();
   closeProductModal();
@@ -2718,6 +3016,17 @@ el.btnPMClose.addEventListener('click', closeProductModal);
 el.productModal.addEventListener('click', function(e){ if(e.target===el.productModal) closeProductModal(); });
 el.pName.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); saveProduct(); } });
 el.btnAddProduct.addEventListener('click', function(){ openProductModal(null,''); });
+
+/* ===== v2.4: 감지 설정 입력 바인딩 ===== */
+el.pWatchOn.addEventListener('change', function(){ setWatchFormOn(el.pWatchOn.checked); });
+el.pBasis.addEventListener('change', function(){ renderWatchPreview(editingProduct, el.pBasis.value); });
+el.pWatchPrice.addEventListener('input', function(){ stripInputChars(el.pWatchPrice, /[^0-9]/g); });
+el.pWatchPrice.addEventListener('blur', function(){ normalizeMoney(el.pWatchPrice); });
+el.btnWatchLow.addEventListener('click', fillWatchLowest);
+el.btnWatchSuggest.addEventListener('click', function(){
+  el.pWatchKw.value=watchKeywordSuggestion(el.pName.value)||'';
+  toast('제품명으로 감지 키워드를 채웠어요');
+});
 
 function deleteProduct(code){
   var p=prodByCode(code);
@@ -4019,10 +4328,337 @@ el.btnClearFilters.addEventListener('click', function(){
   renderHistory();
 });
 
+/* ================= v2.4: 알림 설정 ================= */
+function alertCfg(){
+  if(!db.alertConfig) db.alertConfig=normalizeAlertConfig({});
+  return db.alertConfig;
+}
+function watchProducts(){ return db.products.filter(function(p){ return p.watch && p.watch.on; }); }
+function watchBadgeText(p){
+  if(!p || !p.watch || !p.watch.on) return '';
+  return p.watch.maxUnitPrice>0? '🔔 '+p.basis+'당 '+fmtInt(p.watch.maxUnitPrice)+'원↓' : '🔔 감지 ON';
+}
+function nowHHMM(){
+  var d=new Date();
+  return pad2(d.getHours())+':'+pad2(d.getMinutes());
+}
+function toMin(hhmm){
+  var m=/^(\d{1,2}):(\d{2})$/.exec(String(hhmm||'').trim());
+  if(!m) return null;
+  var h=Number(m[1]), mi=Number(m[2]);
+  if(h>23 || mi>59) return null;
+  return h*60+mi;
+}
+function renderAlertMeta(){
+  var a=alertCfg();
+  if(el.aEnabledTxt) el.aEnabledTxt.textContent=a.enabled? 'ON':'OFF';
+  if(el.aQuietOnTxt) el.aQuietOnTxt.textContent=a.quietOn? 'ON':'OFF';
+  if(el.alertMeta) el.alertMeta.textContent=(a.enabled? '알림 ON':'알림 OFF')+' · 감지 '+watchProducts().length+'개 · '+a.intervalMin+'분';
+}
+function renderAlertSettings(){
+  if(!el.subAlerts) return;
+  var a=alertCfg();
+  el.aEnabled.checked=!!a.enabled;
+  el.aToken.value=a.telegramToken||'';
+  el.aChat.value=a.telegramChatId||'';
+  el.aQuietOn.checked=!!a.quietOn;
+  el.aQuietStart.value=a.quietStart;
+  el.aQuietEnd.value=a.quietEnd;
+  el.aQuietStart.disabled=!a.quietOn;
+  el.aQuietEnd.disabled=!a.quietOn;
+  el.aInterval.value=String(a.intervalMin);
+  el.aSrcPpomppu.checked=!!a.sources.ppomppu;
+  el.aToken.type='password';
+  el.btnTokenView.textContent='보기';
+  el.btnTokenView.setAttribute('aria-pressed','false');
+  renderAlertMeta();
+  renderAlertWatchList();
+  renderSimExamples();
+  if(el.simTime && !el.simTime.value) el.simTime.value=nowHHMM();
+}
+function persistAlert(){
+  db.alertConfig=normalizeAlertConfig(db.alertConfig);
+  saveDB();
+  renderAlertMeta();
+}
+function renderAlertWatchList(){
+  if(!el.alertWatchList) return;
+  var list=sortProductsByName(watchProducts());
+  el.alertWatchCount.textContent=list.length? list.length+'개 감지 중' : '';
+  if(!list.length){
+    el.alertWatchList.innerHTML='<div class="empty" style="padding:14px 8px"><b>감지 ON인 제품이 없습니다</b>「제품코드 관리」에서 제품을 열어 「🔔 핫딜 가격 감지 설정」을 켜 주세요.</div>';
+    return;
+  }
+  el.alertWatchList.innerHTML=list.map(function(p){
+    var w=normalizeWatch(p.watch);
+    var kw=w.keywords? w.keywords.split(',').map(function(s){ return s.trim(); }).filter(Boolean).join(' · ') : p.name;
+    return '<button type="button" class="alert-item" data-wedit="'+esc(p.code)+'">'
+      + '<span class="ai-main">'
+        + '<span class="ai-top"><span class="nm">'+esc(p.name)+'</span><span class="code">'+p.code+'</span><span class="badge watch">'+esc(watchBadgeText(p))+'</span></span>'
+        + '<span class="ai-sub"><span>키워드: '+esc(kw)+'</span>'+(w.exclude? '<span>제외: '+esc(w.exclude.split(',').map(function(s){ return s.trim(); }).filter(Boolean).join(' · '))+'</span>':'')+'</span>'
+      + '</span>'
+      + '<span class="ai-go">수정 →</span>'
+    + '</button>';
+  }).join('');
+  el.alertWatchList.querySelectorAll('[data-wedit]').forEach(function(b){
+    b.addEventListener('click', function(){ openProductModal(b.getAttribute('data-wedit'),''); });
+  });
+}
+
+/*----- 뽐뿌 제목 파싱 (서버 규칙과 동일한 순서) -----*/
+function parseTitlePrice(title){
+  var m=String(title||'').match(/([0-9][0-9,]{2,})\s*원/);
+  if(!m) return null;
+  var n=Number(m[1].replace(/,/g,''));
+  return (isFinite(n) && n>0)? n : null;
+}
+/* {dim:'mass'|'vol'|'cnt', amount, unit, unitV, pack} */
+function parseTitleSpec(title){
+  var t=String(title||'');
+  var m=t.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*[x×*]\s*(\d+)\s*(팩|개|입|병|봉|세트)?/i);
+  if(m){
+    var u=m[2].toLowerCase();
+    return {dim:(u==='kg'||u==='g')?'mass':'vol', amount:Number(m[1].replace(',','.')), unit:u,
+            unitV:(u==='kg'||u==='l')?1000:1, pack:Math.max(1, Number(m[3]))};
+  }
+  /* "2L 6입"처럼 × 없이 용량 뒤에 개수만 붙은 뽐뿌 표기 */
+  m=t.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*(\d+)\s*(입|팩|개|병|봉|세트)/i);
+  if(m){
+    var u3=m[2].toLowerCase();
+    return {dim:(u3==='kg'||u3==='g')?'mass':'vol', amount:Number(m[1].replace(',','.')), unit:u3,
+            unitV:(u3==='kg'||u3==='l')?1000:1, pack:Math.max(1, Number(m[3]))};
+  }
+  m=t.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);
+  if(m){
+    var u2=m[2].toLowerCase();
+    return {dim:(u2==='kg'||u2==='g')?'mass':'vol', amount:Number(m[1].replace(',','.')), unit:u2,
+            unitV:(u2==='kg'||u2==='l')?1000:1, pack:1};
+  }
+  m=t.match(/(\d+)\s*(개|매|입)\s*[x×*]\s*(\d+)\s*(팩|세트|개|입|박스)?/);
+  if(m) return {dim:'cnt', amount:Number(m[1]), unit:m[2], unitV:1, pack:Math.max(1, Number(m[3]))};
+  m=t.match(/(\d+)\s*(개|매|입|팩|병|봉|세트)/);
+  if(m) return {dim:'cnt', amount:Number(m[1]), unit:m[2], unitV:1, pack:1};
+  return null;
+}
+function specTotalInBasis(spec, basis){
+  if(!spec) return null;
+  var bi=BASE_INFO[basis];
+  if(!bi) return null;
+  if(spec.dim==='cnt'){
+    if(bi.dim!=='cnt') return null;
+    return spec.amount*spec.pack;
+  }
+  if(bi.dim!==spec.dim) return null;
+  return (spec.amount*spec.unitV*spec.pack)/bi.v;
+}
+function matchWatchProduct(title){
+  var hay=String(title||'').toLowerCase();
+  var skipped=[];
+  for(var i=0;i<db.products.length;i++){
+    var p=db.products[i];
+    if(!p.watch || !p.watch.on) continue;
+    var kws=String(p.watch.keywords||'').split(',').map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
+    if(!kws.length) kws=[String(p.name||'').toLowerCase()];
+    var hit='';
+    for(var j=0;j<kws.length;j++){ if(kws[j] && hay.indexOf(kws[j])>=0){ hit=kws[j]; break; } }
+    if(!hit) continue;
+    var exs=String(p.watch.exclude||'').split(',').map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
+    var ex='';
+    for(var k=0;k<exs.length;k++){ if(hay.indexOf(exs[k])>=0){ ex=exs[k]; break; } }
+    if(ex){ skipped.push({product:p, keyword:hit, exclude:ex}); continue; }
+    return {product:p, keyword:hit, skipped:skipped};
+  }
+  return {product:null, skipped:skipped};
+}
+function inQuietHours(cfg, hhmm){
+  if(!cfg.quietOn) return false;
+  var s=toMin(cfg.quietStart), e=toMin(cfg.quietEnd), t=toMin(hhmm);
+  if(s==null || e==null || t==null || s===e) return false;
+  return s<e? (t>=s && t<e) : (t>=s || t<e);
+}
+
+/*----- 예시 3개 (첫 감지 제품의 기준단가·비교 기준으로 생성) -----*/
+function simExamplesData(){
+  var list=sortProductsByName(watchProducts());
+  var p=list[0];
+  if(!p || !(Number(p.watch.maxUnitPrice)>0)) return null;
+  var basis=p.basis||'1개';
+  var max=Number(p.watch.maxUnitPrice);
+  var kw=(String(p.watch.keywords||'').split(',')[0]||p.name||'').trim();
+  var spec, packSpec;
+  if(basis==='100g'){ spec={amount:1, unit:'kg', pack:6, packUnit:'팩'}; packSpec={amount:500, unit:'g', pack:4, packUnit:'팩'}; }
+  else if(basis==='100ml'){ spec={amount:1, unit:'L', pack:6, packUnit:'병'}; packSpec={amount:950, unit:'ml', pack:10, packUnit:'팩'}; }
+  else if(basis==='1L'){ spec={amount:2, unit:'L', pack:6, packUnit:'입'}; packSpec={amount:950, unit:'ml', pack:10, packUnit:'팩'}; }
+  else if(basis==='1매'){ spec={amount:10, unit:'매', pack:2, packUnit:'세트'}; packSpec={amount:10, unit:'매', pack:4, packUnit:'세트'}; }
+  else { spec={amount:1, unit:'개', pack:6, packUnit:'입'}; packSpec={amount:1, unit:'개', pack:12, packUnit:'입'}; }
+  function total(s){
+    var u=String(s.unit||'').toLowerCase();
+    var sp={dim:(u==='kg'||u==='g')?'mass':(u==='ml'||u==='l')?'vol':'cnt',
+            amount:s.amount, unit:u, unitV:(u==='kg'||u==='l')?1000:1, pack:s.pack};
+    return specTotalInBasis(sp, basis);
+  }
+  function fmtTitle(s, price){
+    return '[쿠팡] '+kw+' '+s.amount+s.unit+' × '+s.pack+s.packUnit+' ('+fmtInt(price)+'원/무배)';
+  }
+  var t1=total(spec), t2=total(spec), t3=total(packSpec);
+  var below=Math.max(100, Math.floor((max*t1*0.9)/10)*10);
+  var above=Math.max(below+10, Math.ceil((max*t2*1.2)/10)*10);
+  var pack=Math.max(100, Math.floor((max*t3*0.85)/10)*10);
+  return [
+    {label:'① 기준가 이하 당첨', title:fmtTitle(spec, below)},
+    {label:'② 기준가 초과 제외', title:fmtTitle(spec, above)},
+    {label:'③ 용량·묶음 환산', title:fmtTitle(packSpec, pack)}
+  ];
+}
+function renderSimExamples(){
+  if(!el.simExamples) return;
+  var ex=simExamplesData();
+  if(!ex){
+    el.simExamples.innerHTML='<span class="hint">감지 ON 제품에 기준단가를 넣으면 예시 3개가 생깁니다.</span>';
+    return;
+  }
+  el.simExamples.innerHTML=ex.map(function(x,i){
+    return '<button type="button" data-ex="'+i+'">'+esc(x.label)+'</button>';
+  }).join('');
+  el.simExamples.querySelectorAll('[data-ex]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var idx=Number(b.getAttribute('data-ex'));
+      el.simTitle.value=ex[idx].title;
+      runSim();
+    });
+  });
+}
+
+function runSim(){
+  var title=String(el.simTitle.value||'').trim();
+  if(!title){ toast('뽐뿌 게시글 제목을 넣어 주세요'); return; }
+  var cfg=alertCfg();
+  var time=el.simTime.value || nowHHMM();
+  var steps=[];
+  function step(k,v,cls){ steps.push({k:k, v:v, cls:cls||''}); }
+  function done(verdict){
+    el.simOut.hidden=false;
+    el.simOut.innerHTML='<div class="sim-verdict '+verdict.cls+'">'+verdict.title+(verdict.sub? '<small>'+verdict.sub+'</small>':'')+'</div>'
+      +'<div class="sim-steps">'+steps.map(function(s,i){
+        return '<div class="sim-step '+s.cls+'"><span class="n">'+(i+1)+'</span><span class="k">'+esc(s.k)+'</span><span class="v">'+s.v+'</span></div>';
+      }).join('')+'</div>';
+  }
+  /* 1) 전체 스위치 */
+  if(!cfg.enabled){
+    step('전체 알림','OFF — 모든 발송이 꺼져 있습니다','miss');
+    done({cls:'skip', title:'🔕 전체 알림 OFF', sub:'「알림 설정」의 전체 핫딜 알림을 켜야 판정이 이어집니다.'});
+    return;
+  }
+  step('전체 알림','ON','hit');
+  /* 2) 대상 게시판 */
+  if(!cfg.sources.ppomppu){
+    step('대상 게시판','뽐뿌 핫딜이 선택되지 않음','miss');
+    done({cls:'skip', title:'⏭ 수집 대상 아님', sub:'수집·발송 규칙에서 「뽐뿌 핫딜」을 체크해 주세요.'});
+    return;
+  }
+  step('대상 게시판','뽐뿌 핫딜','hit');
+  /* 3) 가격 */
+  var price=parseTitlePrice(title);
+  if(price==null){
+    step('가격 파싱','「N원」 가격이 없어 건너뜀','miss');
+    done({cls:'skip', title:'⏭ 가격 없는 글', sub:'나눔·정보 글처럼 가격이 없는 글은 기준단가 비교를 할 수 없습니다.'});
+    return;
+  }
+  step('가격 파싱', fmtInt(price)+'원','hit');
+  /* 4) 규격 */
+  var spec=parseTitleSpec(title);
+  if(spec){
+    var specUnit=(spec.unit==='l')? 'L' : spec.unit;
+    step('규격·묶음', spec.amount+specUnit+' × '+spec.pack+' → '+(spec.dim==='cnt'? fmtInt(spec.amount*spec.pack)+'개':fmtQty(spec.amount*spec.unitV*spec.pack/1000)+' '+(spec.dim==='mass'?'kg':'L'))+' 환산','hit');
+  }else{
+    step('규격·묶음','제목에 용량·개수 표기가 없음','');
+  }
+  /* 5) 제품 매칭 */
+  var m=matchWatchProduct(title);
+  if(!m.product){
+    if(m.skipped.length){
+      step('제품 매칭', esc(m.skipped[0].product.name)+' — 제외어 «'+esc(m.skipped[0].exclude)+'» 포함','miss');
+      done({cls:'skip', title:'⏭ 제외 키워드로 걸러짐', sub:'감지 제품의 제외 키워드가 제목에 들어 있습니다.'});
+    }else{
+      step('제품 매칭','감지 ON 제품의 키워드와 맞는 제품 없음','miss');
+      done({cls:'skip', title:'⏭ 매칭 제품 없음', sub:'제품 모달의 감지 키워드(쉼표 구분)를 확인해 주세요.'});
+    }
+    return;
+  }
+  var p=m.product, w=normalizeWatch(p.watch), basis=p.basis||'1개';
+  step('제품 매칭', esc(p.name)+' · <span class="code">'+p.code+'</span> · 키워드 «'+esc(m.keyword)+'»','hit');
+  /* 6) 기준단가 */
+  var units=specTotalInBasis(spec, basis);
+  if(units==null || !(units>0)){
+    step('기준단가', spec? '단위 불일치 — 제목 규격과 비교 기준('+esc(basis)+')이 달라 환산 불가':'규격 표기가 없어 환산 불가','miss');
+    done({cls:'skip', title:'⏭ 기준단가 계산 불가', sub:'제목에 '+esc(basis)+' 기준으로 환산할 용량·개수 표기가 필요합니다.'});
+    return;
+  }
+  var up=price/units;
+  var pay=Math.round(up);
+  var limit=Number(w.maxUnitPrice)||0;
+  var over=pay>limit;
+  step('기준단가', fmtInt(price)+'원 ÷ '+fmtQty(units)+' = <b>'+won(pay)+'/'+esc(basis)+'</b> · 기준 '+won(limit)+' '+(over? '초과':'이하'), over? 'miss':'hit');
+  if(over){
+    done({cls:'bad', title:'❌ 기준단가 초과', sub:fmtInt(price)+'원 → '+won(pay)+'/'+esc(basis)+' > 기준 '+won(limit)+'/'+esc(basis)});
+    return;
+  }
+  /* 7) 방해 금지 */
+  if(!cfg.quietOn){
+    step('방해 금지','OFF — 언제든 발송','hit');
+  }else if(inQuietHours(cfg, time)){
+    step('방해 금지', esc(time)+' — 제외 시간 '+esc(cfg.quietStart)+'~'+esc(cfg.quietEnd)+' 안','miss');
+    done({cls:'hold', title:'🌙 알림 제외 시간 보류', sub:esc(time)+'은 '+esc(cfg.quietStart)+'~'+esc(cfg.quietEnd)+' 제외 시간이라 지금은 보내지 않고 보류합니다.'});
+    return;
+  }else{
+    step('방해 금지', esc(time)+' — 제외 시간 아님 ('+esc(cfg.quietStart)+'~'+esc(cfg.quietEnd)+')','hit');
+  }
+  done({cls:'ok', title:'🔔 텔레그램 발송 대상!', sub:esc(p.name)+' · '+won(pay)+'/'+esc(basis)+' ≤ 기준 '+won(limit)+'/'+esc(basis)+' · '+esc(time)});
+}
+
+el.aEnabled.addEventListener('change', function(){
+  alertCfg().enabled=el.aEnabled.checked; persistAlert();
+  toast(el.aEnabled.checked? '전체 핫딜 알림을 켰어요':'전체 핫딜 알림을 껐어요');
+});
+el.aToken.addEventListener('change', function(){ alertCfg().telegramToken=el.aToken.value.trim(); persistAlert(); });
+el.btnTokenView.addEventListener('click', function(){
+  var show=el.aToken.type==='password';
+  el.aToken.type=show? 'text':'password';
+  el.btnTokenView.textContent=show? '숨기기':'보기';
+  el.btnTokenView.setAttribute('aria-pressed', show? 'true':'false');
+});
+el.aChat.addEventListener('change', function(){ alertCfg().telegramChatId=el.aChat.value.trim(); persistAlert(); });
+el.aQuietOn.addEventListener('change', function(){
+  alertCfg().quietOn=el.aQuietOn.checked;
+  el.aQuietStart.disabled=!el.aQuietOn.checked;
+  el.aQuietEnd.disabled=!el.aQuietOn.checked;
+  persistAlert();
+});
+el.aQuietStart.addEventListener('change', function(){
+  var v=el.aQuietStart.value;
+  if(toMin(v)==null){ toast('시작 시각을 다시 확인해 주세요'); el.aQuietStart.value=alertCfg().quietStart; return; }
+  alertCfg().quietStart=v; persistAlert();
+});
+el.aQuietEnd.addEventListener('change', function(){
+  var v=el.aQuietEnd.value;
+  if(toMin(v)==null){ toast('종료 시각을 다시 확인해 주세요'); el.aQuietEnd.value=alertCfg().quietEnd; return; }
+  alertCfg().quietEnd=v; persistAlert();
+});
+el.aInterval.addEventListener('change', function(){
+  alertCfg().intervalMin=Number(el.aInterval.value); persistAlert();
+  toast('감지 주기를 '+el.aInterval.options[el.aInterval.selectedIndex].text+'로 저장했어요');
+});
+el.aSrcPpomppu.addEventListener('change', function(){
+  alertCfg().sources.ppomppu=el.aSrcPpomppu.checked; persistAlert();
+});
+el.btnSim.addEventListener('click', runSim);
+el.simTitle.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); runSim(); } });
+
 /* ================= 백업 / 데이터 관리 ================= */
 function exportJSON(){
   var data={app:'consumer-report', version:2, exportedAt:new Date().toISOString(),
-            categories:db.categories, products:db.products, stores:db.stores, records:db.records};
+            categories:db.categories, products:db.products, stores:db.stores, records:db.records,
+            alertConfig:alertCfg()};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
@@ -4112,6 +4748,9 @@ function renderAll(){
   renderProducts();
   renderCategories();
   renderStats();
+  renderAlertMeta();
+  renderAlertWatchList();
+  renderSimExamples();
   if(ui.subTab==='stores') renderStores();
   if(ui.tab==='history') renderHistory();
   if(ui.tab==='report') renderReport(false);
@@ -4130,7 +4769,7 @@ function renderProducts(){
     return '<div class="prod-item">'
       + '<div class="pi-main">'
         + '<div class="pi-top"><span class="nm">'+esc(p.name)+'</span><span class="code">'+p.code+'</span></div>'
-        + '<div class="pi-sub"><span class="badge cat">'+esc(p.category)+'</span><span>비교 '+esc(p.basis)+'</span><span>이력 '+n+'건</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
+        + '<div class="pi-sub"><span class="badge cat">'+esc(p.category)+'</span>'+(p.watch&&p.watch.on? '<span class="badge watch">'+esc(watchBadgeText(p))+'</span>':'')+'<span>비교 '+esc(p.basis)+'</span><span>이력 '+n+'건</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
       + '</div>'
       + '<div class="pi-acts"><button type="button" data-pedit="'+p.code+'">수정</button><button type="button" class="danger" data-pdel="'+p.code+'">삭제</button></div>'
     + '</div>';
@@ -4175,6 +4814,7 @@ function init(){
   renderProducts();
   renderStores();
   renderCategories();
+  renderAlertSettings();
   ui.reportCode=latestProductCode();
   renderAll();
   if(db.migratedFromV1){
