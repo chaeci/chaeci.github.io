@@ -606,7 +606,7 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v1.1 · 단가 = 실질 구매금액 기준<br>(쿠폰·카드할인·배송비 반영, 사용 포인트 포함)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
+  <p class="foot">채씨네 알뜰소비장터 v1.2 · 단가 = 실질 구매금액 기준<br>(쿠폰·카드할인·배송비 반영, 사용 포인트 포함)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -742,14 +742,37 @@ function naturalUnit(b){
   if(b==='1매') return '매';
   return '개';
 }
-function unitPrice(net, qty, unit, basis){
+/* v1.2: 단위 호환 판정
+   - 같은 종류(부피↔부피, 중량↔중량, 개수↔개수)는 호환
+   - 비교 기준이 1개·1매(개수)인데 수량을 ml·g 등 낱개 용량으로 넣은 경우도 호환:
+     개수(packCount) 기준으로 1개당 단가를 계산한다 (예: 750ml×5병 → 1개당 1,800원) */
+function packOf(v){ var n=Number(v); return (isFinite(n)&&n>=1)? n : 1; }
+function unitCompat(unit, basis, packCount){
+  var ui=UNIT_INFO[unit], bi=BASE_INFO[basis];
+  if(!ui || !bi) return false;
+  if(ui.dim===bi.dim) return true;
+  if(bi.dim==='cnt' && (ui.dim==='vol' || ui.dim==='mass') && packOf(packCount)>0) return true;
+  return false;
+}
+function convertAmount(amt, fromUnit, toUnit){
+  var f=UNIT_INFO[fromUnit], t=UNIT_INFO[toUnit];
+  if(!f || !t || f.dim!==t.dim) return null;
+  var n=Number(amt); if(!isFinite(n) || n<=0) return null;
+  var v=Math.round(n*f.v/t.v*1000)/1000;
+  return v>0? v : null;
+}
+function unitPrice(net, qty, unit, basis, packCount){
   var ui=UNIT_INFO[unit], bi=BASE_INFO[basis];
   if(!ui || !bi || !isFinite(net) || !(qty>0)) return null;
-  if(ui.dim!==bi.dim) return null;
-  var canon=qty*ui.v;         /* 기준 단위로 환산한 총량 */
-  var per=canon/bi.v;         /* 비교 기준 단위가 몇 개인지 */
-  if(!(per>0)) return null;
-  return net/per;
+  if(ui.dim===bi.dim){
+    var canon=qty*ui.v;       /* 기준 단위로 환산한 총량 */
+    var per=canon/bi.v;       /* 비교 기준 단위가 몇 개인지 */
+    if(!(per>0)) return null;
+    return net/per;
+  }
+  /* 낱개 용량(ml·g) × 개수 → 1개/1매 기준: 개수로 나눈 1개당 단가 */
+  if(bi.dim==='cnt' && (ui.dim==='vol' || ui.dim==='mass')) return net/packOf(packCount);
+  return null;
 }
 function uid(){ return 'b-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 
@@ -1029,7 +1052,7 @@ function purchasesOf(code){
 function upOf(p){
   var prod=prodByCode(p.productCode);
   if(!prod) return null;
-  return unitPrice(p.net, p.qty, p.unit, prod.basis);
+  return unitPrice(p.net, p.qty, p.unit, prod.basis, packCountOf(p));
 }
 /* v1.1: 포인트 — 실질 구매금액(net)은 단가 기준, 카드/현금 실결제액은 포인트를 뺀 값 */
 function usedPointsOf(p){ var n=Number(p&&p.usedPoints); return isFinite(n)&&n>0? n:0; }
@@ -1140,13 +1163,33 @@ el.pointOn.addEventListener('change', function(){
   recalc();
 });
 
-/* ================= 금액 입력 ================= */
+/* ================= 숫자 입력 =================
+   v1.2: 입력 중(input)에는 칸의 값을 덮어쓰지 않는다 → 커서가 끝으로 튀거나 앞자리 0이 사라지지 않음.
+   숫자·콤마 외 문자만 커서 위치를 보정해 제거하고, 천단위 콤마·앞자리 0 정리는 blur(또는 저장)에서 한다. */
+function stripInputChars(input, pattern){
+  var raw=String(input.value);
+  var caret=input.selectionStart;
+  if(caret==null || document.activeElement!==input) caret=raw.length;
+  if(caret>raw.length) caret=raw.length;
+  var before=raw.slice(0,caret).replace(pattern,'').length;
+  var clean=raw.replace(pattern,'');
+  if(clean===raw) return;
+  input.value=clean;
+  var pos=Math.min(before, clean.length);
+  try{ input.setSelectionRange(pos,pos); }catch(e){}
+}
+function normalizeMoney(input){
+  var digits=String(input.value).replace(/[^0-9]/g,'');
+  input.value = digits? fmtInt(Number(digits)) : '';
+}
 function bindMoney(input, onInput){
   input.addEventListener('input', function(){
-    var digits=String(input.value).replace(/[^0-9]/g,'').slice(0,10);
-    var next=digits? Number(digits).toLocaleString('ko-KR') : '';
-    if(input.value!==next) input.value=next;
+    stripInputChars(input, /[^0-9]/g);
     if(onInput) onInput();
+  });
+  input.addEventListener('blur', function(){
+    normalizeMoney(input);
+    recalc();
   });
 }
 bindMoney(el.gross, function(){ ui.netManual=false; el.btnRecalc.hidden=true; recalc(); });
@@ -1167,17 +1210,20 @@ el.btnRecalc.addEventListener('click', function(){
   recalc();
 });
 el.unitAmount.addEventListener('input', function(){
-  var v=String(el.unitAmount.value).replace(/[^0-9.]/g,'');
-  if(v!==el.unitAmount.value) el.unitAmount.value=v;
+  stripInputChars(el.unitAmount, /[^0-9.]/g);
+  recalc();
+});
+el.unitAmount.addEventListener('blur', function(){
+  if(String(el.unitAmount.value).trim()!=='') el.unitAmount.value=fmtQty(toNum(el.unitAmount.value));
   recalc();
 });
 el.packCount.addEventListener('input', function(){
-  var v=String(el.packCount.value).replace(/[^0-9]/g,'').slice(0,3);
-  if(v!==el.packCount.value) el.packCount.value=v;
+  stripInputChars(el.packCount, /[^0-9]/g);
   recalc();
 });
 el.packCount.addEventListener('blur', function(){
   if(!el.packCount.value) el.packCount.value='1';
+  else if(String(el.packCount.value).length>3) el.packCount.value=String(Math.min(999, Math.round(toNum(el.packCount.value))||1));
   recalc();
 });
 el.unit.addEventListener('change', recalc);
@@ -1275,9 +1321,10 @@ function recalc(){
     el.upValue.textContent='—';
     el.upSub.textContent='제품을 먼저 선택해 주세요.';
     el.upSub.classList.remove('warn');
-  }else if(basisDim(basis)!==(UNIT_INFO[unit]||{}).dim){
+  }else if(!unitCompat(unit, basis, pack)){
     el.upValue.textContent='—';
-    el.upSub.textContent='수량 단위('+unit+')가 비교 기준('+basis+')과 종류가 달라요. 단위를 '+naturalUnit(basis)+'로 바꿔 주세요.';
+    el.upSub.innerHTML='수량 단위('+esc(unit)+')가 비교 기준('+esc(basis)+')과 종류가 달라요. 단위를 '+esc(naturalUnit(basis))+'로 바꾸거나 수량을 다시 입력해 주세요.'
+      + '<div style="margin-top:7px"><button type="button" class="btn soft small" data-fix="'+esc(naturalUnit(basis))+'" id="btnFixUnit">단위 맞추기 ('+esc(naturalUnit(basis))+')</button></div>';
     el.upSub.classList.add('warn');
   }else if(!(qty>0)){
     el.upValue.textContent='—';
@@ -1288,7 +1335,9 @@ function recalc(){
     el.upSub.textContent='실질 구매금액을 입력해 주세요.';
     el.upSub.classList.remove('warn');
   }else{
-    var up=unitPrice(net,qty,unit,basis);
+    var up=unitPrice(net,qty,unit,basis,pack);
+    /* v1.2: 1개·1매 기준 + 낱개 용량(ml·g) → 개수 기준으로 1개당 단가 */
+    var packBased = basisDim(basis)==='cnt' && (UNIT_INFO[unit]||{}).dim!=='cnt';
     if(up==null){
       el.upValue.textContent='—';
       el.upSub.textContent='단가를 계산할 수 없어요. 수량·단위를 확인해 주세요.';
@@ -1296,17 +1345,22 @@ function recalc(){
     }else{
       el.upValue.textContent=upText(up,basis);
       var sub=[];
-      sub.push('실질 '+won(net)+(points>0? '(포인트 '+fmtInt(points)+'원 포함)':'')+' ÷ '+fmtQtyG(qty)+unit);
-      if(pack>1) sub.push('1'+(packLabel(unit)||'개')+'당 '+fmtPrice(net/pack));
+      sub.push('실질 '+won(net)+(points>0? '(포인트 '+fmtInt(points)+'원 포함)':'')
+        + (packBased? ' ÷ '+fmtQtyG(pack)+'개(낱개)' : ' ÷ '+fmtQtyG(qty)+unit));
+      if(packBased) sub.push('1개 = '+fmtQtyG(unitAmt)+unit+' 1'+(packLabel(unit)||'개')+' 기준');
+      else if(pack>1) sub.push('1'+(packLabel(unit)||'개')+'당 '+fmtPrice(net/pack));
       if(points>0) sub.push('카드/현금 '+won(paid));
       if(basis==='1L') sub.push('100ml당 '+fmtPrice(up/10));
       if(basis==='100ml') sub.push('1L당 '+fmtPrice(up*10));
       if(basis==='100g') sub.push('1kg당 '+fmtPrice(up*10));
       el.upSub.innerHTML=sub.map(function(s){ return '<span style="white-space:nowrap">'+s+'</span>'; }).join(' · ');
+      /* 낱개 용량을 개수로 잘못 옮긴 경우 주의 안내 */
+      if(basisDim(basis)==='cnt' && (UNIT_INFO[unit]||{}).dim==='cnt' && pack===1 && qty>=100){
+        el.upSub.innerHTML+='<div class="hint" style="margin-top:4px;color:var(--warn)">낱개 용량(예: 750ml)이라면 단위를 ml로 두고 ×개수를 쓰면 1개당 단가가 계산됩니다.</div>';
+      }
       el.upSub.classList.remove('warn');
     }
   }
-
   /* 주유 단가 */
   if(fuelModeOn()){
     var liters=toNum(el.fuelLiters.value);
@@ -1326,9 +1380,23 @@ function onProductChange(){
     recalc(); return;
   }
   el.prodHint.innerHTML='<span class="code">'+p.code+'</span> <span>'+esc(p.category)+' · 비교단위 '+esc(p.basis)+(p.memo?' · '+esc(p.memo):'')+'</span>';
+  /* v1.2: 제품 변경 시 수량 단위 호환 점검 → 필요하면 자동 전환 후 즉시 재계산 */
   var nat=naturalUnit(p.basis);
-  if(!el.unit.value || (UNIT_INFO[el.unit.value]||{}).dim !== basisDim(p.basis)) el.unit.value=nat;
-  if(el.unitAmount.value && (UNIT_INFO[el.unit.value]||{}).dim !== basisDim(p.basis)) el.unit.value=nat;
+  var cur=el.unit.value;
+  if(!cur){
+    el.unit.value=nat;
+  }else if(!unitCompat(cur, p.basis, el.packCount.value)){
+    var ud=(UNIT_INFO[cur]||{}).dim, bd=basisDim(p.basis);
+    if(bd==='cnt' && (ud==='vol' || ud==='mass')){
+      /* 1개·1매 기준 + 낱개 용량(ml·g): 단위를 바꾸지 않고 개수(packCount) 기준으로 계산 */
+    }else{
+      var amt=toNum(el.unitAmount.value);
+      var conv=convertAmount(amt, cur, nat);
+      el.unit.value=nat;
+      if(conv!=null) el.unitAmount.value=fmtQty(conv);
+      toast('비교 기준('+p.basis+')에 맞춰 단위를 '+nat+'로 바꿨어요'+(conv==null && amt>0? ' · 수량을 확인해 주세요':''));
+    }
+  }
   toggleFuelBox();
   recalc();
 }
@@ -1404,13 +1472,36 @@ function resetForm(keepProduct){
 
 /* ================= 저장 ================= */
 function showFormErrors(errs){
-  el.formErr.innerHTML='<b>저장 전에 확인해 주세요</b><ul>'+errs.map(function(e){ return '<li>· '+esc(e.msg)+'</li>'; }).join('')+'</ul>';
+  el.formErr.innerHTML='<b>저장 전에 확인해 주세요</b><ul>'+errs.map(function(e){
+    return '<li>· '+esc(e.msg)+(e.fix? ' <button type="button" class="btn soft small" data-fix="'+esc(e.fix)+'" style="height:26px;margin-left:4px">단위 맞추기 ('+esc(e.fix)+')</button>':'')+'</li>';
+  }).join('')+'</ul>';
   el.formErr.hidden=false;
   if(errs[0] && errs[0].target){
     try{ errs[0].target.focus({preventScroll:false}); }catch(e){}
     errs[0].target.scrollIntoView({block:'center', behavior:'smooth'});
   }
 }
+/* v1.2: 「단위 맞추기」 원클릭 버튼 — 다시 그려져도 눌리도록 위임 처리
+   (누를 때 포커스가 빠지며 단가 칸이 다시 그려져 클릭이 씹히는 문제 방지) */
+function bindUnitFix(host){
+  if(!host) return;
+  host.addEventListener('mousedown', function(e){
+    var t=(e.target && e.target.closest)? e.target.closest('[data-fix]') : null;
+    if(t) e.preventDefault();
+  });
+  host.addEventListener('click', function(e){
+    var t=(e.target && e.target.closest)? e.target.closest('[data-fix]') : null;
+    if(!t) return;
+    e.preventDefault();
+    var to=t.getAttribute('data-fix');
+    if(!to){ var pr=prodByCode(el.prodSelect.value); to=naturalUnit(pr? pr.basis:'1개'); }
+    el.unit.value=to;
+    if(host===el.formErr) el.formErr.hidden=true;
+    recalc();
+  });
+}
+bindUnitFix(el.upSub);
+bindUnitFix(el.formErr);
 function collectForm(){
   var p=prodByCode(el.prodSelect.value);
   var gross=toNum(el.gross.value);
@@ -1456,8 +1547,8 @@ el.purchaseForm.addEventListener('submit', function(e){
   if(!(data.gross>0)) errs.push({msg:'구매금액(할인 전)을 입력해 주세요.', target:el.gross});
   if(data.net<0 || !isFinite(data.net)) errs.push({msg:'실질 구매금액이 올바르지 않습니다.', target:el.net});
   if(data.usePoint && data.usedPoints>data.net) errs.push({msg:'사용 포인트('+won(data.usedPoints)+')가 실질 구매금액('+won(data.net)+')보다 클 수 없어요.', target:el.pointAmt});
-  if(prod && data.qty>0 && unitPrice(data.net,data.qty,data.unit,prod.basis)==null){
-    errs.push({msg:'수량 단위('+data.unit+')가 비교 기준('+prod.basis+')과 종류가 달라요. 단위를 '+naturalUnit(prod.basis)+'로 바꿔 주세요.', target:el.unit});
+  if(prod && data.qty>0 && !unitCompat(data.unit, prod.basis, data.packCount)){
+    errs.push({msg:'수량 단위('+data.unit+')가 비교 기준('+prod.basis+')과 종류가 달라요. 단위를 '+naturalUnit(prod.basis)+'로 바꿔 주세요.', target:el.unit, fix:naturalUnit(prod.basis)});
   }
   if(fuelModeOn() && !(data.fuelLiters>0)) errs.push({msg:'주유량(L)을 입력해 주세요.', target:el.fuelLiters});
   if(errs.length){ showFormErrors(errs); return; }
