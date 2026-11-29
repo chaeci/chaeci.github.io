@@ -2704,11 +2704,17 @@ function closeStoreModal(){
   el.storeModal.hidden=true; editingStore=null;
 }
 function saveStoreEdit(){
-  var name=canonStoreName(el.smName.value.trim());
+  var typed=el.smName.value.trim();
+  var name=canonStoreName(typed);
   if(!name){ el.storeErr.textContent='구매처명을 입력해 주세요.'; return; }
   var ch=el.smChannel.value==='online'?'online':'offline';
   var dup=db.stores.some(function(s){ return s.name===name && s.id!==editingStore; });
-  if(dup){ el.storeErr.textContent='같은 이름의 구매처가 이미 있습니다.'; return; }
+  if(dup){
+    el.storeErr.textContent=(typed!==name)
+      ? '「'+name+'」가 이미 있습니다. 지점명(OO점)은 떼고 대표 브랜드명으로 등록해요.'
+      : '같은 이름의 구매처가 이미 있습니다.';
+    return;
+  }
   var created=null, wasEditing=!!editingStore;
   var editingStoreRef=editingStore;
   var fromRecord=(storeModalFrom==='record');
