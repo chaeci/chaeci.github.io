@@ -344,6 +344,66 @@
     .filters{grid-template-columns:1fr}
     .filters .full{grid-column:auto}
   }
+
+  /* ===== v1.5: 장바구니 일괄 등록 ===== */
+  .pane{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .mode-switch{padding:11px 12px}
+  .mode-switch .seg{height:44px}
+  .mode-switch .seg button{font-size:13px;letter-spacing:-.02em}
+  .cart-paste{border:1px solid var(--line2);border-radius:12px;background:#FBFCFE;overflow:hidden}
+  .cart-paste summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink2);min-width:0}
+  .cart-paste summary::-webkit-details-marker{display:none}
+  .cart-paste summary .chev{margin-left:auto}
+  .cart-paste[open] summary .chev{transform:rotate(180deg)}
+  .cart-paste .cp-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2)}
+  .cart-paste textarea{margin-top:10px;min-height:88px;font-size:12px}
+  .cart-paste .btn-row .btn{height:32px}
+  .cart-fill-info{font-size:11px;font-weight:700;color:var(--brand-ink);background:var(--brand-soft);border-radius:8px;padding:7px 9px;line-height:1.55;overflow-wrap:anywhere}
+  .cart-fill-info.warn{background:var(--warn-soft);color:var(--warn)}
+  .crow{border:1px solid var(--line2);border-radius:12px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .crow + .crow{margin-top:8px}
+  .crow-head{display:flex;align-items:center;gap:6px;min-width:0}
+  .crow-no{flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:var(--brand-soft);color:var(--brand-ink);font-size:10.5px;font-weight:800;display:grid;place-items:center}
+  .crow-pick{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .crow-pick input,.crow-pick select{height:36px;font-size:12.5px;border-radius:9px}
+  .crow-new{flex:0 0 auto;height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:10.5px;font-weight:700;white-space:nowrap}
+  .crow-del{flex:0 0 auto;width:30px;height:30px;border:1px solid #F1D4D0;border-radius:8px;background:#fff;color:var(--bad);font-weight:800;font-size:12px;display:grid;place-items:center}
+  .crow-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:6px;align-items:end;min-width:0}
+  .crow-grid .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .crow-grid .f > span{font-size:10px;font-weight:700;color:var(--muted)}
+  .crow-grid .qty{display:flex;align-items:center;gap:5px;min-width:0}
+  .crow-grid .qty input{flex:1 1 auto;min-width:0;height:36px;font-size:13px;text-align:right;padding:0 5px}
+  .crow-grid .qty select{flex:0 0 58px;width:58px;height:36px;font-size:12px;padding:0 19px 0 6px;background-position:calc(100% - 13px) 15px, calc(100% - 9px) 15px}
+  .crow-grid .qty .x{font-size:12px;color:var(--muted);font-weight:800;flex:0 0 auto}
+  .crow-grid .qty .u{font-size:11.5px;color:var(--muted);font-weight:700;flex:0 0 auto}
+  .crow-grid .money input{height:36px;font-size:13px;padding-right:4px}
+  .crow-prev{font-size:11px;font-weight:700;color:var(--ink2);line-height:1.55;background:#F7FBF9;border:1px dashed #CFE6DC;border-radius:9px;padding:7px 9px;overflow-wrap:anywhere}
+  .crow-prev b{color:var(--brand-ink);font-variant-numeric:tabular-nums;font-size:12px}
+  .crow-prev .miss{color:var(--warn)}
+  .crow-prev .l2{display:block;color:var(--muted);font-weight:600}
+  .crow-prev .newbtn{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;color:var(--brand-ink);background:#fff;border:1px solid #CFE6DC;border-radius:7px;padding:3px 7px}
+  .cart-add{width:100%;margin-top:8px;height:38px;border:1px dashed #C7D6CF;border-radius:10px;background:#F7FBF9;color:var(--brand-ink);font-size:12px;font-weight:800}
+  .cart-sum{border:1px solid #CFE6DC;background:#F3FAF6;border-radius:13px;padding:11px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .cart-sum .line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11.5px;font-weight:700;color:var(--ink2);min-width:0}
+  .cart-sum .line > span{min-width:0;overflow-wrap:anywhere}
+  .cart-sum .line b{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}
+  .cart-sum .line.total{border-top:1px dashed #CFE6DC;padding-top:6px;margin-top:2px;font-size:13px;font-weight:800;color:var(--brand-ink)}
+  .cart-sum .line.total b{font-size:19px;color:var(--brand-ink);letter-spacing:-.03em}
+  .cart-sum .alloc{font-size:10.5px;font-weight:700;color:var(--brand);background:#fff;border:1px solid #CFE6DC;border-radius:7px;padding:4px 8px;line-height:1.5;align-self:flex-start}
+  .alloc-seg{height:36px}
+  .alloc-seg button{font-size:11.5px}
+  .badge.cart{background:#FFF4E5;color:#8A5A12}
+  /* v1.5: ⑨ 카드 할인 배지가 412px에서도 한 줄에 들어가도록 폭 조절 (좁은 화면은 줄바꿈 허용) */
+  .tog.card-tog{gap:7px}
+  @media (min-width:390px){
+    .tog.card-tog .tog-label{flex-wrap:nowrap;white-space:nowrap;gap:3px}
+    .tog.card-tog .tog-side{gap:4px}
+    .tog.card-tog .tog-side input.name{width:64px}
+    .tog.card-tog .tog-side input{width:78px}
+  }
+  @media (min-width:760px){
+    .mode-switch .seg{max-width:420px}
+  }
 </style>
 </head>
 <body>
@@ -375,6 +435,20 @@
 
   <!-- ================= 기록 ================= -->
   <section class="panel" id="panel-record" role="tabpanel" aria-label="빠른 기록">
+
+    <div class="card mode-switch">
+      <div class="form-head" style="margin-bottom:8px">
+        <h2>입력 방식</h2>
+        <span class="meta" id="modeMeta">품목 1건씩</span>
+      </div>
+      <div class="seg" role="group" aria-label="입력 방식">
+        <button type="button" data-rmode="single" class="on" aria-pressed="true">단건 기록</button>
+        <button type="button" data-rmode="cart" aria-pressed="false">🧺 장바구니 일괄 등록</button>
+      </div>
+      <p class="hint" id="modeHint" style="margin-top:7px">마트 장보기처럼 여러 품목을 한 번에 담고, 공통 쿠폰·카드할인을 품목별로 나눠 단가를 기록하려면 「장바구니 일괄 등록」을 쓰세요.</p>
+    </div>
+
+    <div class="pane" id="singlePane">
 
     <details class="card receipt" id="receiptBox">
       <summary>
@@ -518,9 +592,9 @@
               <span class="coup-sum zero" id="couponSum">총 0원 · 0장</span>
             </div>
           </div>
-          <div class="tog">
+          <div class="tog card-tog">
             <label class="switch"><input type="checkbox" id="cardOn" aria-label="카드 할인 사용"><i></i></label>
-            <span class="tog-label">⑨ 카드 할인<span class="rec-tag wrap" id="cardRecBadge" hidden>기록용 · 금액&nbsp;미차감</span></span>
+            <span class="tog-label">⑨ 카드 할인<span class="rec-tag" id="cardRecBadge" hidden>기록용</span></span>
             <span class="tog-side"><input type="text" id="cardName" placeholder="카드명" aria-label="카드명" disabled class="name"><input type="text" id="cardAmt" inputmode="numeric" placeholder="0" aria-label="카드 할인액" disabled><span class="u">원</span></span>
           </div>
           <div class="tog">
@@ -576,6 +650,125 @@
         <button type="button" class="btn ghost" id="btnCancelEdit" hidden>수정 취소</button>
       </div>
     </form>
+
+    </div><!-- /#singlePane -->
+
+    <!-- ===== v1.5: 장바구니 일괄 등록 ===== -->
+    <div class="pane" id="cartPane" hidden>
+      <form class="card" id="cartForm" novalidate autocomplete="off">
+        <div class="form-head">
+          <h2>공통 정보</h2>
+          <span class="badge cat">모든 품목에 함께 적용</span>
+        </div>
+        <div class="form-err" id="cartErr" hidden role="alert"></div>
+        <div class="grid" style="margin-top:12px">
+          <div class="field">
+            <span class="lab" id="cchLab">① 구매 방식</span>
+            <div class="seg" role="group" aria-labelledby="cchLab">
+              <button type="button" data-cch="offline" class="on">오프라인</button>
+              <button type="button" data-cch="online">온라인</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lab" for="cartStore">② 구매처 <span class="req">*</span></label>
+            <input type="text" id="cartStore" list="storeList" placeholder="예: 이마트, 코스트코" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="lab" for="cartDate">③ 구매일 <span class="req">*</span></label>
+            <input type="date" id="cartDate">
+          </div>
+          <div class="field">
+            <label class="lab" for="cartMemo">메모 <span class="opt">(선택)</span></label>
+            <input type="text" id="cartMemo" placeholder="예: 주말 대량 장보기" maxlength="40">
+          </div>
+        </div>
+        <details class="cart-paste" id="cartPasteBox">
+          <summary>
+            <span>🧾 영수증·품목 텍스트로 한 번에 채우기</span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="cp-body">
+            <textarea id="cartReceiptText" rows="6" spellcheck="false" placeholder="예)
+11/28 이마트
+호주산 척아이롤 600g 1개 20,000
+포스트 그레놀라 800g 1개 6,800
+우유 1L +1L 기획상품 1개 5,900
+-----
+할인쿠폰 3,000"></textarea>
+            <div class="btn-row">
+              <button type="button" class="btn primary small" id="btnCartFill">품목 줄 읽어오기</button>
+              <button type="button" class="btn ghost small" id="btnCartSample">예시 · 마트 영수증</button>
+              <button type="button" class="btn ghost small" id="btnCartClearReceipt">지우기</button>
+            </div>
+            <div class="cart-fill-info" id="cartFillInfo" hidden></div>
+            <p class="hint">줄마다 <b>품목명 · 용량 · 개수 · 금액</b>을 읽어 품목 행에 채워요. 매장·날짜·할인쿠폰 줄도 함께 읽고, 틀린 값은 행에서 바로 고치면 됩니다.</p>
+          </div>
+        </details>
+      </form>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2>품목</h2>
+          <span class="meta" id="cartItemCount">0건</span>
+        </div>
+        <div id="cartRows"></div>
+        <button type="button" class="cart-add" id="btnCartAdd">+ 품목 추가</button>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2>공통 할인·포인트·배송비</h2>
+          <span class="meta">품목 전체에 함께 적용</span>
+        </div>
+        <div class="tog-list" style="margin-top:2px">
+          <div class="tog">
+            <label class="switch"><input type="checkbox" id="cartCouponOn" aria-label="공통 쿠폰 할인"><i></i></label>
+            <span class="tog-label">쿠폰 할인 <span class="opt" id="cartCouponLabel"></span></span>
+          </div>
+          <div class="coupon-box" id="cartCouponBox" hidden>
+            <div class="coupon-rows" id="cartCouponRows"></div>
+            <div class="coup-foot">
+              <button type="button" class="btn ghost small" id="btnCartAddCoupon">+ 쿠폰 추가</button>
+              <span class="coup-sum zero" id="cartCouponSum">총 0원 · 0장</span>
+            </div>
+          </div>
+          <div class="tog">
+            <label class="switch"><input type="checkbox" id="cartCardOn" aria-label="공통 카드 할인"><i></i></label>
+            <span class="tog-label">카드 할인</span>
+            <span class="tog-side"><input type="text" id="cartCardName" placeholder="카드명" aria-label="카드명" disabled class="name"><input type="text" id="cartCardAmt" inputmode="numeric" placeholder="0" aria-label="카드 할인액" disabled><span class="u">원</span></span>
+          </div>
+          <div class="tog">
+            <label class="switch"><input type="checkbox" id="cartPointOn" aria-label="공통 포인트 사용"><i></i></label>
+            <span class="tog-label">포인트 사용 <span class="opt">(적립금·캐시)</span></span>
+            <span class="tog-side"><input type="text" id="cartPointAmt" inputmode="numeric" placeholder="0" aria-label="사용 포인트" disabled><span class="u">원</span></span>
+          </div>
+          <div class="tog">
+            <span class="tog-label" style="flex:0 0 auto">배송비</span>
+            <div class="seg" style="height:34px;flex:1 1 auto" role="group" aria-label="배송비">
+              <button type="button" data-cship="free" class="on">무료</button>
+              <button type="button" data-cship="paid">유료</button>
+            </div>
+            <span class="tog-side" id="cartShipAmtWrap" hidden><input type="text" id="cartShipAmt" inputmode="numeric" placeholder="0" aria-label="배송비"><span class="u">원</span></span>
+          </div>
+          <div class="basis-mode" style="border-color:#E4E8EF;background:#FBFCFE">
+            <div class="bm-head"><span class="lab" style="color:var(--ink2)">공통 할인 배분 방식</span><span class="badge">기본: 품목수 균등</span></div>
+            <div class="seg alloc-seg" role="group" aria-label="공통 할인 배분 방식">
+              <button type="button" data-alloc="even" class="on" aria-pressed="true">품목수 균등 (/N)</button>
+              <button type="button" data-alloc="ratio" aria-pressed="false">금액 비율 배분</button>
+            </div>
+            <div class="mode-hint" id="cartAllocHint"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cart-sum" id="cartSum"></div>
+        <div class="btn-row" style="margin-top:11px">
+          <button type="button" class="btn primary block" id="btnCartSave">0건 한꺼번에 저장</button>
+          <button type="button" class="btn ghost" id="btnCartReset">비우기</button>
+        </div>
+      </div>
+    </div><!-- /#cartPane -->
   </section>
 
   <!-- ================= 리포트 ================= -->
@@ -655,7 +848,7 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v1.4 · 단가 = ⑫ 금액 기준<br>(할인·포인트 공통 기준 선택 — 구매 후 영수증 / 구매 전 정가)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
+  <p class="foot">채씨네 알뜰소비장터 v1.5 · 단가 = ⑫ 금액 기준<br>(단건 기록 · 장바구니 일괄 등록 / 공통 할인 품목수 균등 /N · 금액 비율 배분)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -901,6 +1094,7 @@ function normalizePurchase(p){
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.date||'')? p.date : todayISO(),
     url: String(p.url||''),
     memo: String(p.memo||'').slice(0,60),
+    cartGroupId: String(p.cartGroupId||''),
     fuelType: String(p.fuelType||''),
     fuelLiters: Number(p.fuelLiters)||0,
     createdAt: p.createdAt || new Date().toISOString()
@@ -1039,6 +1233,7 @@ function saveDB(){
 var db = loadDB();
 var ui = {
   tab:'record',
+  recordMode:'single',
   channel:'offline',
   couponOn:false,
   cardOn:false,
@@ -1067,7 +1262,12 @@ var el = {};
  'prodList','btnAddProduct','histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fPoint','fQ','btnClearFilters',
  'btnExport2','btnImport2','btnExportTop','btnImportTop','fileImport',
  'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
- 'confirmModal','cTitle','cMsg','btnCOk','btnCCancel','toast','headSub','tabMini'
+ 'confirmModal','cTitle','cMsg','btnCOk','btnCCancel','toast','headSub','tabMini',
+ 'singlePane','cartPane','modeMeta','modeHint','cartForm','cartErr','cartStore','cartDate','cartMemo',
+ 'cartPasteBox','cartReceiptText','btnCartFill','btnCartSample','btnCartClearReceipt','cartFillInfo',
+ 'cartRows','cartItemCount','btnCartAdd','cartCouponOn','cartCouponBox','cartCouponRows','cartCouponLabel',
+ 'cartCouponSum','btnCartAddCoupon','cartCardOn','cartCardName','cartCardAmt','cartPointOn','cartPointAmt',
+ 'cartShipAmtWrap','cartShipAmt','cartAllocHint','cartSum','btnCartSave','btnCartReset'
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
 /* ================= 토스트 ================= */
@@ -1817,7 +2017,8 @@ el.purchaseForm.addEventListener('submit', function(e){
     for(var i=0;i<db.purchases.length;i++){
       if(db.purchases[i].id===ui.editing){
         var keepId=db.purchases[i].id, keepCreated=db.purchases[i].createdAt;
-        db.purchases[i]=normalizePurchase(Object.assign({}, data, {id:keepId, createdAt:keepCreated}));
+        var keepGroup=db.purchases[i].cartGroupId||'';
+        db.purchases[i]=normalizePurchase(Object.assign({}, data, {id:keepId, createdAt:keepCreated, cartGroupId:keepGroup}));
         break;
       }
     }
@@ -1844,6 +2045,7 @@ function editPurchase(id){
   for(var i=0;i<db.purchases.length;i++){ if(db.purchases[i].id===id){ p=db.purchases[i]; break; } }
   if(!p) return;
   showTab('record');
+  setRecordMode('single');
   ui.editing=id;
   setForm({
     productCode:p.productCode, channel:p.channel, store:p.store,
@@ -1923,7 +2125,16 @@ function saveProduct(){
       el.prodSelect.value=code;
       onProductChange();
     }
-    toast('제품을 등록했어요 · '+code);
+    /* v1.5: 장바구니 품목 행에서 연 신규 등록이면 그 행에 바로 꽂아 준다 */
+    if(cart.addKey){
+      var ci=cartItemByKey(cart.addKey);
+      if(ci){ ci.code=code; ci.label=''; ci.search=''; cartFixUnit(ci); }
+      cart.addKey=null;
+      renderCartRows();
+      toast('제품을 등록하고 품목 행에 넣었어요 · '+code);
+    }else{
+      toast('제품을 등록했어요 · '+code);
+    }
   }
 }
 el.btnPSave.addEventListener('click', saveProduct);
@@ -2415,6 +2626,7 @@ function renderReport(){
     var go=document.getElementById('btnGoRecord');
     if(go) go.addEventListener('click', function(){
       showTab('record');
+      setRecordMode('single');
       fillProdSelect(el.prodSelect,'',prod.code);
       el.prodSelect.value=prod.code;
       onProductChange();
@@ -2443,6 +2655,7 @@ el.repSearch.addEventListener('input', function(){
 });
 el.btnReportAdd.addEventListener('click', function(){
   showTab('record');
+  setRecordMode('single');
   if(ui.reportCode){
     fillProdSelect(el.prodSelect,'',ui.reportCode);
     el.prodSelect.value=ui.reportCode;
@@ -2618,7 +2831,7 @@ function renderHistory(){
     var up=upOf(p);
     return '<div class="hist" data-hid="'+esc(p.id)+'">'
       + '<div class="hist-main">'
-        + '<div class="hist-top"><b>'+esc(prod?prod.name:p.productCode)+'</b><span class="code">'+p.productCode+'</span><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.fuelType?'<span class="badge">'+esc(p.fuelType)+'</span>':'')+pointBadgeHtml(p)+'</div>'
+        + '<div class="hist-top"><b>'+esc(prod?prod.name:p.productCode)+'</b><span class="code">'+p.productCode+'</span><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.fuelType?'<span class="badge">'+esc(p.fuelType)+'</span>':'')+(p.cartGroupId? '<span class="badge cart" title="같은 장바구니에서 함께 저장된 묶음">🧺 '+cartGroupSize(p)+'건 묶음</span>':'')+pointBadgeHtml(p)+'</div>'
         + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+esc(p.store)+'</span><span>'+qtyText(p)+'</span><span>'+netLabelOf(p)+won(p.net)+'</span>'
           + (hasPoint(p)? '<span>'+(p.priceMode==='list'? '포인트 포함 ':'카드/현금 ')+won(paidOf(p))+'</span>':'')
           + (p.coupon?'<span>'+esc(couponText(p))+'</span>':'')+(p.card?'<span>카드 '+won(p.card)+'</span>':'')+(p.ship?'<span>배송 '+won(p.ship)+'</span>':'')
@@ -2702,6 +2915,658 @@ el.btnExportTop.addEventListener('click', exportJSON);
 el.btnImport2.addEventListener('click', pickImport);
 el.btnImportTop.addEventListener('click', pickImport);
 
+/* ================= v1.5: 입력 방식 전환 / 장바구니 일괄 등록 ================= */
+var cart = {
+  channel:'offline',
+  date: todayISO(),
+  items: [],
+  coupons: [],
+  seq: 0,
+  addKey: null,
+  alloc:'even'
+};
+function cartKey(){ cart.seq++; return 'ci-'+cart.seq; }
+function cartAddItem(o){
+  o=o||{};
+  var it={
+    key: cartKey(),
+    code: o.code||'',
+    label: o.label||'',
+    search: o.search||'',
+    unitAmount: Number(o.unitAmount)||0,
+    packCount: Math.max(1, Math.round(Number(o.packCount)||1)),
+    unit: o.unit||'개',
+    amount: Number(o.amount)||0
+  };
+  cart.items.push(it);
+  return it;
+}
+function cartItemByKey(k){
+  for(var i=0;i<cart.items.length;i++){ if(cart.items[i].key===k) return cart.items[i]; }
+  return null;
+}
+function cartGroupSize(p){
+  if(!p || !p.cartGroupId) return 0;
+  var n=0;
+  db.purchases.forEach(function(x){ if(x.cartGroupId===p.cartGroupId) n++; });
+  return n;
+}
+function cartFixUnit(it){
+  var p=it.code? prodByCode(it.code):null;
+  if(!p) return;
+  if(it.unitAmount>0 && !unitCompat(it.unit, p.basis, it.packCount)){
+    var nat=naturalUnit(p.basis);
+    var conv=convertAmount(it.unitAmount, it.unit, nat);
+    if(conv!=null) it.unitAmount=conv;
+    it.unit=nat;
+  }
+}
+
+/* ---- 배분 계산: 품목수 균등(/N) 또는 금액 비율 ---- */
+function allocAmount(total, caps, mode){
+  var n=caps.length, out=[], i;
+  for(i=0;i<n;i++) out.push(0);
+  total=Math.max(0, Math.round(Number(total)||0));
+  if(!n || total<=0) return out;
+  var capSum=0;
+  for(i=0;i<n;i++) capSum+=Math.max(0, caps[i]);
+  if(capSum<=0) return out;
+  var t=Math.min(total, capSum);
+  if(mode==='ratio'){
+    var sum=0;
+    for(i=0;i<n;i++){
+      var v=Math.floor(t*Math.max(0,caps[i])/capSum);
+      out[i]=Math.min(Math.max(0,caps[i]), v);
+      sum+=out[i];
+    }
+    var left=t-sum, order=[], guard=0;
+    for(i=0;i<n;i++) order.push(i);
+    order.sort(function(a,b){ return caps[b]-caps[a]; });
+    while(left>0 && guard<10000){
+      var moved=false;
+      for(var k=0;k<order.length && left>0;k++){
+        var idx=order[k];
+        if(out[idx]<caps[idx]){ out[idx]++; left--; moved=true; }
+      }
+      if(!moved) break;
+      guard++;
+    }
+    return out;
+  }
+  /* 품목수 균등 — 나머지 1원 단위는 마지막 품목부터 보정 */
+  var base=Math.floor(t/n);
+  for(i=0;i<n;i++) out[i]=Math.min(base, Math.max(0,caps[i]));
+  var used=0;
+  for(i=0;i<n;i++) used+=out[i];
+  var left2=t-used, guard2=0;
+  while(left2>0 && guard2<10000){
+    var moved2=false;
+    for(var j=n-1;j>=0 && left2>0;j--){
+      if(out[j]<caps[j]){ out[j]++; left2--; moved2=true; }
+    }
+    if(!moved2) break;
+    guard2++;
+  }
+  return out;
+}
+function cartCouponList(){
+  return (el.cartCouponOn && el.cartCouponOn.checked)? cart.coupons.filter(function(c){
+    return (Number(c.amount)||0)>0 || String(c.name||'').trim()!=='';
+  }) : [];
+}
+function cartCalc(){
+  var n=cart.items.length;
+  var gross=cart.items.map(function(it){ return Math.max(0, Math.round(Number(it.amount)||0)); });
+  var total=gross.reduce(function(s,x){ return s+x; },0);
+  var coupons=cartCouponList();
+  var coup=coupons.reduce(function(s,c){ return s+(Number(c.amount)||0); },0);
+  var card=(el.cartCardOn && el.cartCardOn.checked)? Math.max(0, Math.round(toNum(el.cartCardAmt.value))):0;
+  var pts=(el.cartPointOn && el.cartPointOn.checked)? Math.max(0, Math.round(toNum(el.cartPointAmt.value))):0;
+  var ship=(el.cartShipAmtWrap && !el.cartShipAmtWrap.hidden)? Math.max(0, Math.round(toNum(el.cartShipAmt.value))):0;
+  var aC=allocAmount(coup, gross, cart.alloc);
+  var aK=allocAmount(card, gross, cart.alloc);
+  var aP=allocAmount(pts, gross, cart.alloc);
+  var aS=allocAmount(ship, gross, cart.alloc);
+  var rows=cart.items.map(function(it,i){
+    var g=gross[i], d=aC[i]+aK[i];
+    var net=Math.max(0, g-d-aP[i]+aS[i]);
+    var paid=Math.max(0, g-d+aS[i]);
+    var p=it.code? prodByCode(it.code):null;
+    var qty=Math.round((Number(it.unitAmount)||0)*(Number(it.packCount)||1)*1000)/1000;
+    var up=null;
+    if(p && qty>0 && unitCompat(it.unit, p.basis, it.packCount)) up=unitPrice(net, qty, it.unit, p.basis, it.packCount);
+    return {it:it, p:p, g:g, coup:aC[i], card:aK[i], d:d, pp:aP[i], s:aS[i], net:net, paid:paid, qty:qty, up:up};
+  });
+  var net=0, paid=0;
+  rows.forEach(function(r){ net+=r.net; paid+=r.paid; });
+  return {rows:rows, n:n, total:total, coup:coup, card:card, disc:coup+card, pts:pts, ship:ship, net:net, paid:paid};
+}
+function cartPreviewHtml(r){
+  if(!r.p){
+    var h='<span class="miss">제품을 선택해 주세요.</span>';
+    if(r.it.label) h+='<br><button type="button" class="newbtn" data-cnew="1">“'+esc(clampStr(r.it.label,18))+'” 신규 등록</button>';
+    return h;
+  }
+  if(!(r.g>0)) return '품목 금액을 입력하면 배분 할인과 단가가 계산돼요.';
+  var parts=[];
+  if(r.d>0) parts.push('공통할인 배분 −'+fmtInt(r.d)+'원');
+  if(r.pp>0) parts.push('포인트 −'+fmtInt(r.pp)+'원');
+  if(r.s>0) parts.push('배송 +'+fmtInt(r.s)+'원');
+  var line1=parts.length? parts.join(' · ') : '공통 할인 없음';
+  var line2='실지출 <b>'+won(r.net)+'</b>';
+  if(r.up!=null) line2+=' · '+esc(r.p.basis)+'당 '+fmtPrice(r.up);
+  else if(!(r.qty>0)) line2+=' · 용량·개수를 입력하면 단가가 계산돼요.';
+  else line2+=' · 단위('+esc(r.it.unit)+')가 비교 기준('+esc(r.p.basis)+')과 달라 단가를 못 내요';
+  return '<span class="code">'+esc(r.p.code)+'</span> '+esc(line1)+'<span class="l2">'+line2+'</span>';
+}
+function cartSumHtml(c){
+  if(!c.n) return '<div class="line"><span>품목을 담으면 여기에 합계가 나타나요.</span></div>';
+  var allocTxt = cart.alloc==='even'
+    ? '품목수 균등 (/'+c.n+') — 공통 할인을 '+c.n+'개 품목에 같은 금액씩, 1원 나머지는 마지막 품목'
+    : '금액 비율 — 품목 금액이 큰 순서대로 나눠 배분';
+  var h='';
+  h+='<div class="line"><span>품목 '+c.n+'건 · 상품 합계</span><b>'+won(c.total)+'</b></div>';
+  if(c.disc>0){
+    var src=[];
+    if(c.coup>0) src.push('쿠폰 '+fmtInt(c.coup));
+    if(c.card>0) src.push('카드 '+fmtInt(c.card));
+    h+='<div class="line"><span>공통 할인 ('+src.join(' + ')+')</span><b>− '+fmtInt(c.disc)+'원</b></div>';
+  }
+  if(c.ship>0) h+='<div class="line"><span>배송비</span><b>+ '+fmtInt(c.ship)+'원</b></div>';
+  h+='<div class="line total"><span>총 실지출'+(c.pts>0? ' (포인트 포함)':'')+'</span><b>'+won(c.paid)+'</b></div>';
+  if(c.pts>0) h+='<div class="line"><span>포인트 '+fmtInt(c.pts)+'원 사용 → 카드/현금 · 단가 기준</span><b>'+won(c.net)+'</b></div>';
+  h+='<div class="alloc">배분: '+esc(allocTxt)+'</div>';
+  return h;
+}
+function recalcCart(){
+  if(!el.cartRows) return;
+  var c=cartCalc();
+  $$('#cartRows .crow').forEach(function(row){
+    var key=row.getAttribute('data-key'), r=null;
+    for(var i=0;i<c.rows.length;i++){ if(c.rows[i].it.key===key){ r=c.rows[i]; break; } }
+    var prev=row.querySelector('.crow-prev');
+    if(prev) prev.innerHTML=r? cartPreviewHtml(r) : '';
+  });
+  el.cartItemCount.textContent=cart.items.length? cart.items.length+'건 · 상품 합계 '+won(c.total) : '0건';
+  el.cartCouponLabel.textContent=(c.coup>0? '('+won(c.coup)+')':'');
+  el.cartCouponSum.textContent='총 '+won(c.coup)+' · '+cartCouponList().length+'장';
+  el.cartCouponSum.className='coup-sum'+(c.coup>0? '':' zero');
+  el.cartSum.innerHTML=cartSumHtml(c);
+  el.btnCartSave.textContent=(cart.items.length? cart.items.length+'건 한꺼번에 저장' : '한꺼번에 저장');
+  el.cartAllocHint.innerHTML = (cart.alloc==='even')
+    ? '<b>품목수 균등</b> — 공통 할인·포인트·배송비를 <b>품목 수 N으로 나눠</b> 같은 금액씩 배분해요. 1원 단위 나머지는 마지막 품목에 붙습니다.'
+    : '<b>금액 비율</b> — 공통 할인·포인트·배송비를 <b>품목 금액 비중대로</b> 나눠 배분해요.';
+}
+
+/* ---- 품목 행 ---- */
+function cartProdOptionsHtml(query, keep){
+  var q=String(query||'').trim().toLowerCase();
+  var list=sortProductsByName(db.products.filter(function(p){
+    return !q || p.name.toLowerCase().indexOf(q)>=0 || p.code.toLowerCase().indexOf(q)>=0;
+  }));
+  var h='<option value="">'+(list.length? '제품 선택' : '검색 결과 없음')+'</option>';
+  h+=list.map(function(p){
+    return '<option value="'+p.code+'"'+(p.code===keep? ' selected':'')+'>'+esc(p.name)+'</option>';
+  }).join('');
+  return h;
+}
+function cartRowHtml(it, idx){
+  return '<div class="crow" data-key="'+it.key+'">'
+    + '<div class="crow-head">'
+      + '<span class="crow-no">'+(idx+1)+'</span>'
+      + '<div class="crow-pick">'
+        + '<input type="text" class="c-search" placeholder="제품 검색 (예: 우유)" aria-label="제품 검색" value="'+esc(it.search||'')+'">'
+        + '<select class="c-prod" aria-label="제품 선택">'+cartProdOptionsHtml(it.search, it.code)+'</select>'
+      + '</div>'
+      + '<button type="button" class="crow-new" data-cnew="1">+ 신규</button>'
+      + '<button type="button" class="crow-del" data-cdel="1" aria-label="이 품목 삭제">✕</button>'
+    + '</div>'
+    + '<div class="crow-grid">'
+      + '<div class="f"><span>용량 / 단위 × 개수</span><div class="qty">'
+        + '<input type="text" class="c-amt" inputmode="decimal" placeholder="0" aria-label="낱개 용량" value="'+(it.unitAmount>0? fmtQty(it.unitAmount):'')+'">'
+        + '<select class="c-unit" aria-label="단위">'+UNITS.map(function(u){ return '<option value="'+u+'"'+(u===it.unit? ' selected':'')+'>'+u+'</option>'; }).join('')+'</select>'
+        + '<span class="x">×</span>'
+        + '<input type="text" class="c-pack" inputmode="numeric" aria-label="개수" value="'+fmtQty(it.packCount||1)+'">'
+        + '<span class="u">개</span>'
+      + '</div></div>'
+      + '<div class="f"><span>품목 금액 (할인 전)</span><div class="money">'
+        + '<input type="text" class="c-gross" inputmode="numeric" placeholder="0" aria-label="품목 금액" value="'+(it.amount>0? fmtInt(it.amount):'')+'">'
+        + '<span class="u">원</span>'
+      + '</div></div>'
+    + '</div>'
+    + '<div class="crow-prev"></div>'
+  + '</div>';
+}
+function renderCartRows(){
+  if(!el.cartRows) return;
+  el.cartRows.innerHTML = cart.items.length
+    ? cart.items.map(function(it,i){ return cartRowHtml(it,i); }).join('')
+    : '<div class="empty" style="padding:14px 8px"><b>품목이 없습니다</b>「+ 품목 추가」로 담거나 위 영수증 붙여넣기로 채워 보세요.</div>';
+  recalcCart();
+}
+function cartRefreshProducts(){ renderCartRows(); }
+
+/* ---- 공통 쿠폰 행 ---- */
+function renderCartCoupons(){
+  if(!cart.coupons.length) cart.coupons.push({name:'', amount:0});
+  el.cartCouponRows.innerHTML=cart.coupons.map(function(c,i){
+    return '<div class="coup-row" data-ci="'+i+'">'
+      + '<input type="text" class="c-name" placeholder="쿠폰명 (선택)" maxlength="20" aria-label="쿠폰명" value="'+esc(c.name||'')+'">'
+      + '<input type="text" class="c-amt" inputmode="numeric" placeholder="0" aria-label="쿠폰 금액" value="'+(Number(c.amount)>0? fmtInt(c.amount):'')+'">'
+      + '<span class="u">원</span>'
+      + '<button type="button" class="c-del" aria-label="쿠폰 삭제">✕</button>'
+    + '</div>';
+  }).join('');
+}
+
+/* ---- 영수증·품목 텍스트 읽기 ---- */
+function cartCutQty(s, m){
+  return (s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim();
+}
+function cartParseQty(head){
+  var s=String(head||''), m;
+  m=s.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*[+＋]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)/i);
+  if(m){
+    var ua=Number(String(m[1]).replace(',','.')), ub=Number(String(m[3]).replace(',','.'));
+    var un=normUnit(m[2]);
+    if(ua>0 && normUnit(m[4])===un){
+      return {unitAmount:ua, packCount:Math.max(1, Math.round((ua+ub)/ua)), unit:un, rest:cartCutQty(s,m)};
+    }
+  }
+  m=s.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*[×xX*]\s*(\d+)\s*(입|팩|개|구|병|봉|포|통|묶음)?/i);
+  if(m) return {unitAmount:Number(String(m[1]).replace(',','.')), packCount:Number(m[3])||1, unit:normUnit(m[2]), rest:cartCutQty(s,m)};
+  m=s.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*(\d+)?\s*(입|팩|개|구|병|봉|포|통|묶음)?/i);
+  if(m) return {unitAmount:Number(String(m[1]).replace(',','.')), packCount:Number(m[3])||1, unit:normUnit(m[2]), rest:cartCutQty(s,m)};
+  m=s.match(/(\d+)\s*(입|팩|개|구|병|봉|포|통|묶음|매)/i);
+  if(m) return {unitAmount:Number(m[1]), packCount:1, unit:'개', rest:cartCutQty(s,m)};
+  return null;
+}
+function parseCartLine(line){
+  var s=String(line||'').trim();
+  if(!s) return null;
+  var am=/([0-9][0-9,]{1,9})\s*원?\s*$/.exec(s);
+  if(!am) return null;
+  var amount=Number(am[1].replace(/,/g,''));
+  if(!(amount>0)) return null;
+  var head=s.slice(0, am.index).replace(/[-–—:：]+$/,'').trim();
+  if(!head || !/[가-힣a-zA-Z]/.test(head)) return null;
+  var q=cartParseQty(head);
+  var name=head, unitAmount=0, packCount=1, unit='개';
+  if(q){ name=q.rest; unitAmount=q.unitAmount; packCount=q.packCount; unit=q.unit; }
+  name=name.replace(/^[\s\-*•·\[\](){}]+|[\s\-*•·\[\](){}]+$/g,'').replace(/\s+/g,' ').trim();
+  name=name.replace(/\s*\d+\s*(개|세트|묶음|입)\s*$/,'').trim();
+  if(!name) name=head.replace(/\s+/g,' ').trim();
+  /* 신규 등록 이름표에는 600g·800g 같은 규격을 남긴다 (제품을 크기별로 코드화하는 앱이라 규격이 이름의 일부) */
+  var label=head.replace(/\s*\d+\s*(개|입|팩|병|봉|구|포|통|묶음|매|세트)\s*$/,'').replace(/\s+/g,' ').trim();
+  if(!label) label=name;
+  return {name:name, label:label, amount:amount, unitAmount:unitAmount, packCount:packCount, unit:unit};
+}
+function parseCartText(text){
+  var lines=String(text||'').split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var out={items:[], store:'', date:'', coupon:0, couponName:'', card:0, skipped:0};
+  var joined=lines.join(' ');
+  out.date=parseDateIn(joined)||'';
+  for(var i=0;i<STORE_KEYS.length;i++){ if(joined.indexOf(STORE_KEYS[i])>=0){ out.store=STORE_KEYS[i]; break; } }
+  lines.forEach(function(line){
+    if(/^[-=_*~]{2,}$/.test(line)) return;
+    var amt=wonIn(line);
+    if(amt==null){
+      var t=/([0-9][0-9,]{1,9})\s*원?\s*$/.exec(line);
+      if(t) amt=Number(t[1].replace(/,/g,''));
+    }
+    var isCard=/카드\s*(청구)?\s*할인/.test(line);
+    var isCoupon=/쿠폰|할인/.test(line) && !isCard;
+    if(isCoupon && amt){ if(!out.coupon) out.coupon=Math.abs(amt); if(/쿠폰/.test(line)) out.couponName='쿠폰'; return; }
+    if(isCard && amt){ if(!out.card) out.card=Math.abs(amt); return; }
+    if(/쿠폰|포인트|배송|합계|총액|결제|승인|현금|카드|적립|잔액|부가세|과세|면세|사업자|대표|전화|주소|영수증|일시|고객|주문번호/.test(line)) return;
+    var it=parseCartLine(line);
+    if(it) out.items.push(it);
+    else out.skipped++;
+  });
+  return out;
+}
+function fillCartFromText(){
+  var text=el.cartReceiptText.value.trim();
+  if(!text){ toast('영수증이나 품목 텍스트를 먼저 붙여넣어 주세요'); el.cartReceiptText.focus(); return; }
+  var r=parseCartText(text);
+  el.cartFillInfo.hidden=false;
+  if(!r.items.length){
+    el.cartFillInfo.className='cart-fill-info warn';
+    el.cartFillInfo.textContent='품목 줄을 읽지 못했어요. 「품목명 용량 개수 금액」 순서로 한 줄에 하나씩 적어 주세요.';
+    return;
+  }
+  if(r.store) el.cartStore.value=r.store;
+  if(r.date){ el.cartDate.value=r.date; cart.date=r.date; }
+  if(r.coupon){
+    el.cartCouponOn.checked=true; el.cartCouponBox.hidden=false;
+    cart.coupons=[{name:r.couponName||'쿠폰', amount:r.coupon}];
+    renderCartCoupons();
+  }
+  if(r.card){
+    el.cartCardOn.checked=true;
+    el.cartCardName.disabled=false; el.cartCardAmt.disabled=false;
+    el.cartCardAmt.value=fmtInt(r.card);
+  }
+  cart.items=[];
+  var miss=0;
+  r.items.forEach(function(o){
+    var mp=matchProductByName(o.name);
+    var it=cartAddItem({code:mp? mp.code:'', label:(o.label||o.name), unitAmount:o.unitAmount, packCount:o.packCount, unit:o.unit, amount:o.amount});
+    if(mp){ cartFixUnit(it); }
+    else { it.search=o.name; miss++; }
+  });
+  renderCartRows();
+  var parts=['품목 '+r.items.length+'건'];
+  if(r.store) parts.push('매장 '+r.store);
+  if(r.date) parts.push('날짜 '+fmtDate(r.date));
+  if(r.coupon) parts.push('할인쿠폰 '+won(r.coupon));
+  if(r.card) parts.push('카드할인 '+won(r.card));
+  el.cartFillInfo.className='cart-fill-info';
+  el.cartFillInfo.innerHTML=esc(parts.join(' · '))+' — 아래 품목 행에서 확인하세요.'
+    + (miss? '<br>제품 매칭 안 된 품목 '+miss+'건은 행에서 「+ 신규」를 눌러 등록하면 바로 들어가요.':'');
+  toast('품목 '+r.items.length+'건을 읽었어요');
+}
+
+/* ---- 저장 / 비우기 ---- */
+function cartSave(){
+  var errs=[];
+  var store=el.cartStore.value.trim();
+  var date=el.cartDate.value;
+  if(!cart.items.length) errs.push('품목을 1개 이상 담아 주세요.');
+  if(!store) errs.push('구매처를 입력해 주세요.');
+  if(!date) errs.push('구매일을 입력해 주세요.');
+  cart.items.forEach(function(it,i){
+    var p=it.code? prodByCode(it.code):null;
+    var tag=(i+1)+'번 품목';
+    if(!p){ errs.push(tag+': 제품을 선택하거나 신규 등록해 주세요.'); return; }
+    tag+='('+p.name+')';
+    if(!(it.unitAmount>0)) errs.push(tag+': 용량(낱개 양)을 0보다 크게 입력해 주세요.');
+    if(!(it.amount>0)) errs.push(tag+': 품목 금액을 입력해 주세요.');
+    if(it.unitAmount>0 && !unitCompat(it.unit, p.basis, it.packCount)){
+      errs.push(tag+': 단위('+it.unit+')가 비교 기준('+p.basis+')과 달라요. 단위를 '+naturalUnit(p.basis)+'로 바꿔 주세요.');
+    }
+  });
+  var c=cartCalc();
+  if(c.disc>c.total) errs.push('공통 할인('+won(c.disc)+')이 상품 합계('+won(c.total)+')보다 클 수 없어요.');
+  if(c.pts>c.paid) errs.push('포인트('+won(c.pts)+')가 할인 반영 금액('+won(c.paid)+')보다 클 수 없어요.');
+  if(errs.length){
+    el.cartErr.innerHTML='<b>저장 전에 확인해 주세요</b><ul>'+errs.map(function(m){ return '<li>· '+esc(m)+'</li>'; }).join('')+'</ul>';
+    el.cartErr.hidden=false;
+    el.cartErr.scrollIntoView({block:'center', behavior:'smooth'});
+    return;
+  }
+  el.cartErr.hidden=true;
+  var n=cart.items.length;
+  var group='cg-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  var allocLbl=(cart.alloc==='even')? ('공통할인 '+fmtInt(c.disc)+'원÷'+n) : ('공통할인 '+fmtInt(c.disc)+'원 비율배분');
+  var baseMemo=el.cartMemo.value.trim();
+  var memoTag='[장바구니 '+n+'건 · '+allocLbl+']';
+  var memo=memoTag+(baseMemo? ' '+baseMemo : '');
+  var cardName=el.cartCardName.value.trim();
+  c.rows.forEach(function(r){
+    db.purchases.push(normalizePurchase({
+      productCode:r.p.code,
+      channel:cart.channel,
+      store:store,
+      unitAmount:r.it.unitAmount,
+      packCount:r.it.packCount,
+      unit:r.it.unit,
+      gross:r.g,
+      coupon:r.coup, couponAmount:r.coup,
+      coupons:(r.coup>0? [{name:'공통 쿠폰 배분', amount:r.coup}] : []),
+      card:r.card, cardName:(r.card>0? cardName:''),
+      ship:r.s, shipFree:!(r.s>0),
+      net:r.net, priceMode:'list', pointMode:'deduct',
+      usePoint:r.pp>0, usedPoints:r.pp, paid:r.paid,
+      date:date, memo:memo,
+      cartGroupId:group
+    }));
+  });
+  saveDB();
+  if(c.rows.length) ui.reportCode=c.rows[0].p.code;
+  renderAll();
+  toast(n+'건을 한꺼번에 저장했어요 · 총 실지출 '+won(c.paid));
+  cartClearEntries();
+}
+function cartClearEntries(){
+  cart.items=[];
+  cart.coupons=[{name:'', amount:0}];
+  el.cartCouponOn.checked=false;
+  el.cartCouponBox.hidden=true;
+  el.cartCardOn.checked=false;
+  el.cartCardName.value=''; el.cartCardAmt.value='';
+  el.cartCardName.disabled=true; el.cartCardAmt.disabled=true;
+  el.cartPointOn.checked=false;
+  el.cartPointAmt.value=''; el.cartPointAmt.disabled=true;
+  el.cartShipAmtWrap.hidden=true;
+  el.cartShipAmt.value=''; el.cartShipAmt.disabled=true;
+  $$('[data-cship]').forEach(function(x){ var on=x.getAttribute('data-cship')==='free'; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false'); });
+  cartAddItem();
+  renderCartCoupons();
+  renderCartRows();
+}
+
+/* ---- 입력 방식 전환 ---- */
+function setRecordMode(mode){
+  ui.recordMode=(mode==='cart')? 'cart':'single';
+  $$('[data-rmode]').forEach(function(b){
+    var on=b.getAttribute('data-rmode')===ui.recordMode;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  var cartOn=(ui.recordMode==='cart');
+  if(el.singlePane) el.singlePane.hidden=cartOn;
+  if(el.cartPane) el.cartPane.hidden=!cartOn;
+  el.modeMeta.textContent=cartOn? '여러 품목 · 공통 할인 배분' : '품목 1건씩';
+  el.modeHint.innerHTML=cartOn
+    ? '오프라인 마트 영수증처럼 <b>여러 품목</b>을 담고, 공통 쿠폰·카드할인을 <b>품목수 균등(/N)</b>이나 금액 비율로 나눠 품목별 단가를 저장합니다.'
+    : '마트 장보기처럼 여러 품목을 한 번에 담고, 공통 쿠폰·카드할인을 품목별로 나눠 단가를 기록하려면 「장바구니 일괄 등록」을 쓰세요.';
+  if(cartOn){
+    if(!cart.items.length) cartAddItem();
+    renderCartRows();
+    window.scrollTo(0,0);
+  }
+}
+
+function initCart(){
+  cart.date=todayISO();
+  el.cartDate.value=cart.date;
+  cart.coupons=[{name:'', amount:0}];
+  renderCartCoupons();
+  setRecordMode('single');
+  cartAddItem();
+  renderCartRows();
+}
+
+/* ---- 이벤트 ---- */
+$$('[data-rmode]').forEach(function(b){
+  b.addEventListener('click', function(){ setRecordMode(b.getAttribute('data-rmode')); });
+});
+$$('[data-cch]').forEach(function(b){
+  b.addEventListener('click', function(){
+    cart.channel=(b.getAttribute('data-cch')==='online')? 'online':'offline';
+    $$('[data-cch]').forEach(function(x){
+      var on=x.getAttribute('data-cch')===cart.channel;
+      x.classList.toggle('on',on);
+      x.setAttribute('aria-pressed',on?'true':'false');
+    });
+  });
+});
+$$('[data-cship]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var paid=(b.getAttribute('data-cship')==='paid');
+    $$('[data-cship]').forEach(function(x){
+      var on=(x.getAttribute('data-cship')==='paid')===paid;
+      x.classList.toggle('on',on);
+      x.setAttribute('aria-pressed',on?'true':'false');
+    });
+    el.cartShipAmtWrap.hidden=!paid;
+    el.cartShipAmt.disabled=!paid;
+    if(!paid) el.cartShipAmt.value='';
+    recalcCart();
+  });
+});
+$$('[data-alloc]').forEach(function(b){
+  b.addEventListener('click', function(){
+    cart.alloc=(b.getAttribute('data-alloc')==='ratio')? 'ratio':'even';
+    $$('[data-alloc]').forEach(function(x){
+      var on=x.getAttribute('data-alloc')===cart.alloc;
+      x.classList.toggle('on',on);
+      x.setAttribute('aria-pressed',on?'true':'false');
+    });
+    recalcCart();
+  });
+});
+el.cartCouponOn.addEventListener('change', function(){
+  el.cartCouponBox.hidden=!el.cartCouponOn.checked;
+  if(el.cartCouponOn.checked && !cart.coupons.length) cart.coupons.push({name:'', amount:0});
+  if(el.cartCouponOn.checked) renderCartCoupons();
+  recalcCart();
+});
+el.btnCartAddCoupon.addEventListener('click', function(){
+  cart.coupons.push({name:'', amount:0});
+  renderCartCoupons();
+  var rows=$$('#cartCouponRows .coup-row');
+  var last=rows[rows.length-1];
+  if(last) last.querySelector('.c-amt').focus();
+  recalcCart();
+});
+el.cartCouponRows.addEventListener('input', function(e){
+  var row=e.target.closest('.coup-row'); if(!row) return;
+  var i=Number(row.getAttribute('data-ci'));
+  if(!cart.coupons[i]) return;
+  if(e.target.classList.contains('c-name')) cart.coupons[i].name=String(e.target.value).slice(0,20);
+  else if(e.target.classList.contains('c-amt')){
+    stripInputChars(e.target, /[^0-9]/g);
+    cart.coupons[i].amount=Math.max(0, Math.round(toNum(e.target.value)));
+  }
+  recalcCart();
+});
+el.cartCouponRows.addEventListener('focusout', function(e){
+  if(!e.target.classList.contains('c-amt')) return;
+  var row=e.target.closest('.coup-row'); if(!row) return;
+  var i=Number(row.getAttribute('data-ci'));
+  if(cart.coupons[i]) e.target.value=(cart.coupons[i].amount>0? fmtInt(cart.coupons[i].amount):'');
+});
+el.cartCouponRows.addEventListener('click', function(e){
+  if(!e.target.classList.contains('c-del')) return;
+  var row=e.target.closest('.coup-row'); if(!row) return;
+  var i=Number(row.getAttribute('data-ci'));
+  cart.coupons.splice(i,1);
+  if(!cart.coupons.length) cart.coupons.push({name:'', amount:0});
+  renderCartCoupons();
+  recalcCart();
+});
+el.cartCardOn.addEventListener('change', function(){
+  el.cartCardName.disabled=!el.cartCardOn.checked;
+  el.cartCardAmt.disabled=!el.cartCardOn.checked;
+  if(!el.cartCardOn.checked){ el.cartCardName.value=''; el.cartCardAmt.value=''; }
+  recalcCart();
+});
+el.cartPointOn.addEventListener('change', function(){
+  el.cartPointAmt.disabled=!el.cartPointOn.checked;
+  if(!el.cartPointOn.checked) el.cartPointAmt.value='';
+  recalcCart();
+});
+function bindCartMoney(input){
+  input.addEventListener('input', function(){
+    stripInputChars(input, /[^0-9]/g);
+    recalcCart();
+  });
+  input.addEventListener('focusout', function(){
+    normalizeMoney(input);
+    recalcCart();
+  });
+}
+bindCartMoney(el.cartCardAmt);
+bindCartMoney(el.cartPointAmt);
+bindCartMoney(el.cartShipAmt);
+el.cartStore.addEventListener('input', function(){ cart.store=el.cartStore.value; });
+el.cartDate.addEventListener('change', function(){ cart.date=el.cartDate.value; });
+el.btnCartAdd.addEventListener('click', function(){
+  cartAddItem();
+  renderCartRows();
+  var rows=$$('#cartRows .crow');
+  var last=rows[rows.length-1];
+  if(last) last.querySelector('.c-search').focus();
+});
+el.btnCartFill.addEventListener('click', fillCartFromText);
+el.btnCartSample.addEventListener('click', function(){
+  el.cartReceiptText.value='11/28 이마트\n호주산 척아이롤 600g 1개 20,000\n호주산 척아이롤 800g 1개 30,000\n포스트 그레놀라 800g 1개 6,800\n우유 1L +1L 기획상품 1개 5,900\n-----\n할인쿠폰 3,000';
+  el.cartPasteBox.open=true;
+  el.cartReceiptText.focus();
+});
+el.btnCartClearReceipt.addEventListener('click', function(){
+  el.cartReceiptText.value='';
+  el.cartFillInfo.hidden=true;
+  el.cartReceiptText.focus();
+});
+el.btnCartSave.addEventListener('click', cartSave);
+el.btnCartReset.addEventListener('click', function(){ cartClearEntries(); toast('장바구니를 비웠어요'); });
+el.cartForm.addEventListener('submit', function(e){ e.preventDefault(); });
+el.cartRows.addEventListener('input', function(e){
+  var t=e.target;
+  var row=t.closest? t.closest('.crow'):null; if(!row) return;
+  var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
+  if(t.classList.contains('c-search')){
+    it.search=t.value;
+    var sel=row.querySelector('.c-prod');
+    var keep=it.code;
+    sel.innerHTML=cartProdOptionsHtml(it.search, keep);
+    sel.value=(keep && sel.querySelector('option[value="'+keep+'"]'))? keep : '';
+    it.code=sel.value||'';
+    recalcCart();
+  }else if(t.classList.contains('c-amt')){
+    stripInputChars(t, /[^0-9.]/g);
+    it.unitAmount=Math.max(0, toNum(t.value));
+    recalcCart();
+  }else if(t.classList.contains('c-pack')){
+    stripInputChars(t, /[^0-9]/g);
+    it.packCount=Math.max(1, Math.round(toNum(t.value)||1));
+    recalcCart();
+  }else if(t.classList.contains('c-gross')){
+    stripInputChars(t, /[^0-9]/g);
+    it.amount=Math.max(0, Math.round(toNum(t.value)));
+    recalcCart();
+  }
+});
+el.cartRows.addEventListener('change', function(e){
+  var t=e.target;
+  var row=t.closest? t.closest('.crow'):null; if(!row) return;
+  var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
+  if(t.classList.contains('c-prod')){
+    it.code=t.value||'';
+    if(it.code) cartFixUnit(it);
+    cartRefreshProducts();
+  }else if(t.classList.contains('c-unit')){
+    it.unit=t.value;
+    recalcCart();
+  }
+});
+el.cartRows.addEventListener('focusout', function(e){
+  var t=e.target;
+  var row=t.closest? t.closest('.crow'):null; if(!row) return;
+  var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
+  if(t.classList.contains('c-amt')) t.value=(it.unitAmount>0? fmtQty(it.unitAmount):'');
+  else if(t.classList.contains('c-pack')) t.value=fmtQty(it.packCount||1);
+  else if(t.classList.contains('c-gross')) t.value=(it.amount>0? fmtInt(it.amount):'');
+});
+el.cartRows.addEventListener('click', function(e){
+  var b=e.target.closest? e.target.closest('[data-cnew],[data-cdel]'):null;
+  if(!b) return;
+  var row=b.closest('.crow'); if(!row) return;
+  var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
+  if(b.hasAttribute('data-cnew')){
+    cart.addKey=it.key;
+    openProductModal(null, it.label||it.search||'');
+    return;
+  }
+  if(b.hasAttribute('data-cdel')){
+    cart.items=cart.items.filter(function(x){ return x.key!==it.key; });
+    renderCartRows();
+  }
+});
+
 /* ================= 전체 렌더 ================= */
 function renderAll(){
   updateHead();
@@ -2711,6 +3576,8 @@ function renderAll(){
   onProductChange();
   renderProducts();
   renderHistory();
+  /* v1.5: 제품 마스터가 바뀌면 장바구니 행의 제품 목록도 맞춰 갱신 */
+  if(el.cartPane && !el.cartPane.hidden) cartRefreshProducts();
   if(ui.tab==='report') renderReport();
 }
 
@@ -2732,6 +3599,7 @@ function init(){
   setChannel('offline');
   onProductChange();
 }
+initCart();
 init();
 
 })();
