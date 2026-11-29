@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#F2F4F7">
+<meta name="description" content="우리 집 구매단가 기록장 — 영수증을 붙여넣으면 단가를 계산해 쌓고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
+<meta name="robots" content="noindex">
+<title>소비자리포트 · 구매단가 기록장</title>
+<style>
+  /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 지정 ===== */
+  :root{
+    color-scheme: light only;
+    --bg:#F2F4F7;
+    --paper:#FFFFFF;
+    --ink:#17212B;
+    --ink2:#475467;
+    --muted:#7A8699;
+    --line:#E4E8EF;
+    --line2:#EEF1F6;
+    --brand:#0F6B4F;
+    --brand-ink:#0B5340;
+    --brand-soft:#E7F3EE;
+    --good:#0F7B4F;
+    --good-soft:#E6F4EC;
+    --bad:#B42318;
+    --bad-soft:#FDECEA;
+    --warn:#B54708;
+    --warn-soft:#FEF3E7;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+    --r:15px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;background:var(--bg)}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
+    font-size:13.5px;line-height:1.5;letter-spacing:-.01em;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:max(28px, env(safe-area-inset-bottom));
+  }
+  [hidden]{display:none !important}
+  h1,h2,h3,p,ul,ol{margin:0}
+  ul,ol{padding:0;list-style:none}
+  button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer}
+  a{color:var(--brand);text-decoration:none}
+  svg{display:block}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+  .wrap{width:100%;max-width:1000px;margin:0 auto;padding:0 14px}
+
+  /* ===== 상단 ===== */
+  .appbar{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:11px;padding-bottom:9px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark{width:38px;height:38px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+  .ttl{font-size:17px;font-weight:800;letter-spacing:-.035em;line-height:1.2}
+  .sub{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+  .bar-actions{display:flex;gap:6px;flex:0 0 auto}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink2);font-size:14px;display:grid;place-items:center;font-weight:700}
+  .icon-btn:active{background:var(--line2)}
+  .tabs{display:flex;gap:4px;background:#E9EDF3;padding:4px;border-radius:12px;margin-bottom:9px}
+  .tab-btn{flex:1;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+  .tab-btn .mini{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;color:var(--muted)}
+  .tab-btn.on{background:var(--paper);color:var(--brand-ink);box-shadow:0 1px 2px rgba(16,24,40,.14)}
+  .tab-btn.on .mini{color:var(--brand)}
+
+  main{padding:12px 0 8px}
+  .panel{display:flex;flex-direction:column;gap:10px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);min-width:0}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .sec-head h2{font-size:14.5px;font-weight:800;letter-spacing:-.025em}
+  .sec-head .meta{font-size:11.5px;color:var(--muted);font-weight:600}
+  .muted{color:var(--muted)}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.55}
+
+  /* ===== 영수증 박스 ===== */
+  .receipt{padding:0;overflow:hidden}
+  .receipt summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}
+  .receipt summary::-webkit-details-marker{display:none}
+  .r-ico{width:34px;height:34px;border-radius:10px;background:var(--brand-soft);display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+  .r-txt{flex:1 1 auto;min-width:0}
+  .r-txt b{display:block;font-size:13.5px;font-weight:800}
+  .r-txt small{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .chev{color:var(--muted);font-size:11px;transition:transform .15s;flex:0 0 auto}
+  .receipt[open] .chev{transform:rotate(180deg)}
+  .r-body{padding:0 14px 14px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:8px}
+  .r-body textarea{margin-top:12px}
+  .btn-row{display:flex;flex-wrap:wrap;gap:6px}
+
+  /* ===== 버튼 ===== */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 14px;border-radius:10px;font-size:12.5px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:active{background:var(--brand-ink)}
+  .btn.ghost{background:var(--paper);color:var(--ink2);border-color:var(--line)}
+  .btn.ghost:active{background:var(--line2)}
+  .btn.soft{background:var(--brand-soft);color:var(--brand-ink)}
+  .btn.danger{background:var(--bad);color:#fff}
+  .btn.small{height:32px;padding:0 10px;font-size:11.5px;border-radius:9px}
+  .btn.block{width:100%}
+  .linkbtn{font-size:11.5px;font-weight:700;color:var(--brand);text-decoration:underline;text-underline-offset:2px;align-self:flex-start}
+
+  /* ===== 폼 ===== */
+  .form-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .form-head h2{font-size:15px;font-weight:800;letter-spacing:-.025em}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
+  .span2{grid-column:1 / -1}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .lab{font-size:11.5px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .lab .req{color:var(--bad)}
+  .lab .opt{font-weight:600;color:var(--muted)}
+  input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{
+    width:100%;height:42px;min-width:0;border:1px solid var(--line);border-radius:10px;
+    background:#fff;color:var(--ink);padding:0 11px;font-size:14px;font-variant-numeric:tabular-nums;
+    -webkit-appearance:none;appearance:none;
+  }
+  select{background-image:linear-gradient(45deg,transparent 50%,#7A8699 50%),linear-gradient(135deg,#7A8699 50%,transparent 50%);background-position:calc(100% - 15px) 18px,calc(100% - 10px) 18px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+  textarea{height:auto;min-height:96px;padding:10px 11px;font-size:12.5px;line-height:1.6;resize:vertical}
+  input:disabled,select:disabled{background:#F3F5F9;color:#98A2B3}
+  input::placeholder,textarea::placeholder{color:#A9B3C2}
+  .money{display:flex;align-items:center;gap:6px;min-width:0}
+  .money input{text-align:right;padding-right:6px}
+  .money .u{font-size:12px;color:var(--muted);font-weight:700;flex:0 0 auto}
+  .qty-row{display:flex;gap:6px;min-width:0}
+  .qty-row input{flex:1 1 auto;min-width:0}
+  .qty-row select{flex:0 0 74px;width:74px}
+  .seg{display:flex;background:#EDF0F5;border-radius:10px;padding:3px;gap:3px;height:42px}
+  .seg button{flex:1;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--ink2);min-width:0}
+  .seg button.on{background:#fff;color:var(--brand-ink);box-shadow:0 1px 2px rgba(16,24,40,.14)}
+  .prod-row{display:flex;gap:6px;align-items:stretch}
+  .prod-row .grow{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .prod-row > .btn{flex:0 0 auto;height:auto;padding:0 11px}
+  .prod-hint{font-size:11px;color:var(--muted);line-height:1.5;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--brand-ink);background:var(--brand-soft);border-radius:6px;padding:2px 5px;white-space:nowrap}
+
+  .up-card{border:1px solid #CFE6DC;background:#F3FAF6;border-radius:12px;padding:11px 12px}
+  .up-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .up-basis{font-size:10.5px;font-weight:700;color:var(--brand);background:#fff;border:1px solid #CFE6DC;border-radius:6px;padding:2px 6px}
+  .up-value{font-size:21px;font-weight:800;color:var(--brand-ink);letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .up-sub{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.45}
+  .up-sub.warn{color:var(--bad);font-weight:700}
+
+  .tog-list{display:flex;flex-direction:column;gap:7px}
+  .tog{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);border-radius:11px;background:#FBFCFE;min-width:0}
+  .switch{position:relative;width:38px;height:23px;flex:0 0 auto}
+  .switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+  .switch i{position:absolute;inset:0;border-radius:99px;background:#D9E0EA;transition:background .15s;pointer-events:none}
+  .switch i::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .15s}
+  .switch input:checked + i{background:var(--brand)}
+  .switch input:checked + i::after{transform:translateX(15px)}
+  .tog-label{font-size:12px;font-weight:700;flex:1 1 auto;min-width:0;color:var(--ink2)}
+  .tog-side{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+  .tog-side input{width:88px;height:34px;font-size:13px;text-align:right;padding:0 8px}
+  .tog-side input.name{width:76px;text-align:left;font-size:12px}
+  .tog-side .u{font-size:11px;color:var(--muted);font-weight:700}
+
+  .fuel-box{border:1px solid #E7DFC9;background:#FEFCF5;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:9px}
+  .fuel-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#7A5B12}
+  .fuel-head .badge{background:#FDF3D8;color:#8A6414}
+  .fuel-price{font-size:13px;font-weight:800;color:#7A5B12;font-variant-numeric:tabular-nums}
+  .fuel-price small{font-weight:600;color:#9A8243;font-size:11px;margin-left:4px}
+
+  .form-err{border:1px solid #F3C9C4;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:600;line-height:1.5}
+  .form-err ul{display:flex;flex-direction:column;gap:2px}
+
+  /* ===== 뱃지 ===== */
+  .badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 6px;background:#F0F3F8;color:var(--ink2);white-space:nowrap}
+  .badge.online{background:#EAF1FD;color:#1D4ED8}
+  .badge.offline{background:#F1F3F7;color:#475467}
+  .badge.best{background:var(--good-soft);color:var(--good)}
+  .badge.cat{background:#F3F0FA;color:#5B3EA8}
+  .badge.edit{background:var(--warn-soft);color:var(--warn)}
+  .badge.dark{background:#17212B;color:#fff}
+
+  /* ===== 파싱 결과 ===== */
+  .parse-result{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .pr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-size:12px;font-weight:800}
+  .pr-head.ok{background:var(--good-soft);color:var(--good)}
+  .pr-head.warn{background:var(--warn-soft);color:var(--warn)}
+  .pr-head .cnt{font-size:10.5px;font-weight:700;opacity:.85}
+  .pr-list{padding:8px 12px 4px;display:flex;flex-direction:column;gap:5px}
+  .pr-list li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11.5px;border-bottom:1px dashed var(--line2);padding-bottom:4px}
+  .pr-list li:last-child{border-bottom:0;padding-bottom:0}
+  .pr-list .k{color:var(--muted);font-weight:600;flex:0 0 auto}
+  .pr-list .v{font-weight:700;text-align:right;color:var(--ink);overflow-wrap:anywhere}
+  .pr-miss{margin:6px 12px 10px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:7px 9px;font-size:11px;font-weight:600;line-height:1.5}
+  .pr-note{margin:6px 12px 10px;background:#F2F6FC;color:#2B4C7E;border-radius:8px;padding:7px 9px;font-size:11px;font-weight:600;line-height:1.5}
+  .pr-actions{padding:0 12px 11px;display:flex;flex-wrap:wrap;gap:6px}
+
+  /* ===== KPI ===== */
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:11px 12px;min-width:0;box-shadow:var(--shadow)}
+  .kpi .k{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:17px;font-weight:800;letter-spacing:-.03em;margin-top:3px;font-variant-numeric:tabular-nums;line-height:1.25}
+  .kpi .d{font-size:10.5px;color:var(--ink2);margin-top:3px;line-height:1.4;overflow-wrap:anywhere}
+  .kpi .d b{font-weight:800}
+  .down{color:var(--good);font-weight:800}
+  .up{color:var(--bad);font-weight:800}
+  .flat{color:var(--muted);font-weight:700}
+
+  /* ===== 차트 ===== */
+  .chart-box{position:relative;margin:4px -2px 0}
+  .chart-tip{position:absolute;z-index:5;display:none;pointer-events:none;background:#101828;color:#fff;border-radius:9px;padding:7px 9px;font-size:10.5px;line-height:1.5;box-shadow:0 8px 20px rgba(16,24,40,.28);transform:translate(-50%,-100%);white-space:nowrap;max-width:240px}
+  .chart-tip b{font-size:11px;font-weight:800}
+  .chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:10.5px;color:var(--muted);font-weight:600}
+  .chart-legend i{ display:inline-block;width:14px;height:0;border-top:2px solid var(--brand);vertical-align:middle;margin-right:4px}
+  .chart-legend i.dash{border-top:2px dashed #98A2B3}
+  .chart-note{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+  /* ===== 표 ===== */
+  .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line2);vertical-align:middle}
+  th{font-size:10.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+  td{font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:right}
+  .store-table{table-layout:fixed}
+  .store-table th:nth-child(1),.store-table td:nth-child(1){width:46%}
+  .store-table th:nth-child(2),.store-table td:nth-child(2){width:20%}
+  .store-table th:nth-child(3),.store-table td:nth-child(3){width:20%}
+  .store-table th:nth-child(4),.store-table td:nth-child(4){width:14%}
+  .store-table td.st{max-width:150px;overflow-wrap:anywhere}
+  .store-table .st b{font-weight:800;font-size:12px}
+  .store-table .st .s{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;font-weight:600}
+  .store-table tr.best td{background:#F5FBF8}
+  .store-table .lnk{font-size:11px;font-weight:700;margin-left:4px}
+  .empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+  .empty b{display:block;color:var(--ink2);font-size:13px;margin-bottom:3px}
+
+  /* ===== 구매 이력 ===== */
+  .hist-list{display:flex;flex-direction:column;gap:7px}
+  .hist{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:11px;padding:9px 10px;background:#fff;min-width:0;cursor:pointer}
+  .hist:active{background:#FBFCFE}
+  .hist-main{flex:1 1 auto;min-width:0}
+  .hist-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px}
+  .hist-top b{font-weight:800;letter-spacing:-.02em}
+  .hist-sub{font-size:10.5px;color:var(--muted);margin-top:3px;font-weight:600;display:flex;gap:5px;flex-wrap:wrap}
+  .hist-price{flex:0 0 auto;text-align:right;font-size:11.5px;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums;line-height:1.35}
+  .hist-price small{display:block;font-size:10px;color:var(--muted);font-weight:700}
+  .hist-acts{flex:0 0 auto;display:flex;flex-direction:column;gap:3px}
+  .hist-acts button{font-size:10.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;background:#fff}
+  .hist-acts button.danger{color:var(--bad);border-color:#F1D4D0}
+  .prod-list{display:flex;flex-direction:column;gap:7px}
+  .prod-item{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:11px;padding:9px 10px;background:#fff;min-width:0}
+  .pi-main{flex:1 1 auto;min-width:0}
+  .pi-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+  .pi-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:4px;font-weight:600}
+  .pi-acts{flex:0 0 auto;display:flex;gap:4px}
+  .pi-acts button{font-size:10.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:7px;padding:4px 7px;background:#fff}
+  .pi-acts button.danger{color:var(--bad);border-color:#F1D4D0}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .filters .full{grid-column:1 / -1}
+  .filters input,.filters select{height:36px;font-size:12px;border-radius:9px}
+  .range{display:flex;align-items:center;gap:5px;min-width:0}
+  .range input{flex:1 1 0;min-width:0}
+  .range span{font-size:11px;color:var(--muted);flex:0 0 auto}
+  .filter-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .filter-foot .cnt{font-size:11px;color:var(--muted);font-weight:700}
+  .filter-foot .right{display:flex;align-items:center;gap:8px}
+
+  /* ===== 모달/토스트 ===== */
+  .modal{position:fixed;inset:0;z-index:80;background:rgba(16,24,40,.45);display:flex;align-items:flex-end;justify-content:center}
+  .modal-card{background:#fff;width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:11px}
+  .modal-card h3{font-size:15px;font-weight:800;letter-spacing:-.025em}
+  .modal-card p{font-size:12px;color:var(--ink2);line-height:1.65;white-space:pre-line}
+  .modal-actions{display:flex;gap:7px;margin-top:4px}
+  .modal-actions .btn{flex:1}
+  .modal-err{font-size:11.5px;color:var(--bad);font-weight:700;min-height:0}
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:#101828;color:#fff;padding:10px 16px;border-radius:11px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:100;max-width:calc(100vw - 32px);text-align:center;line-height:1.45}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .foot{text-align:center;font-size:10.5px;color:var(--muted);line-height:1.7;padding:6px 6px 0}
+  .foot code{font-family:ui-monospace,Menlo,monospace;font-size:10px}
+
+  /* ===== 반응형 ===== */
+  @media (min-width:760px){
+    body{font-size:14px}
+    main{padding:18px 0 10px}
+    .panel{gap:14px}
+    .card{padding:18px}
+    .kpis{grid-template-columns:repeat(4,1fr)}
+    .grid{grid-template-columns:1fr 1fr 1fr}
+    .span2{grid-column:1 / -1}
+    .filters{grid-template-columns:300px 1fr 1fr 1.2fr}
+    .filters .full{grid-column:auto}
+    .report-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .hist{grid-template-columns:1fr auto}
+    .modal{align-items:center;padding:24px}
+    .modal-card{border-radius:18px}
+  }
+  @media (max-width:400px){
+    .grid{grid-template-columns:1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    .filters{grid-template-columns:1fr}
+    .filters .full{grid-column:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="wrap bar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">📊</div>
+      <div>
+        <div class="ttl">소비자리포트</div>
+        <div class="sub" id="headSub">우리 집 구매단가 기록장</div>
+      </div>
+    </div>
+    <div class="bar-actions">
+      <button type="button" class="icon-btn" id="btnExportTop" title="JSON으로 내보내기" aria-label="JSON으로 내보내기">⬇</button>
+      <button type="button" class="icon-btn" id="btnImportTop" title="JSON 가져오기" aria-label="JSON 가져오기">⬆</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="tabs" role="tablist" aria-label="화면 선택">
+      <button type="button" class="tab-btn on" role="tab" aria-selected="true" data-tab="record">기록</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="report">리포트</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="manage">관리<span class="mini" id="tabMini"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 기록 ================= -->
+  <section class="panel" id="panel-record" role="tabpanel" aria-label="빠른 기록">
+
+    <details class="card receipt" id="receiptBox">
+      <summary>
+        <span class="r-ico" aria-hidden="true">🧾</span>
+        <span class="r-txt">
+          <b>영수증·결제문자 자동 분석</b>
+          <small>붙여넣고 「자동 분석」을 누르면 품목·수량·금액·할인·주유량을 읽어 아래 폼에 채워요</small>
+        </span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="r-body">
+        <textarea id="receiptText" rows="7" spellcheck="false" placeholder="예)
+쿠팡 주문번호 20261127-5512301
+2026-11-27 결제완료
+상품명: 제주삼다수 2L 6입
+수량: 2L × 6입
+상품금액 5,880원
+쿠폰할인 -500원
+배송비 무료
+결제금액 5,080원"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn primary small" id="btnParse">자동 분석</button>
+          <button type="button" class="btn ghost small" id="btnSampleCoupang">예시 · 쿠팡 영수증</button>
+          <button type="button" class="btn ghost small" id="btnSampleFuel">예시 · 주유 문자</button>
+          <button type="button" class="btn ghost small" id="btnClearReceipt">지우기</button>
+        </div>
+        <div class="parse-result" id="parseResult" hidden></div>
+        <p class="hint">자동 분석은 보조 기능이에요. 인식이 안 되거나 틀린 값은 폼에서 바로 고쳐서 저장하면 됩니다.</p>
+      </div>
+    </details>
+
+    <form class="card form" id="purchaseForm" novalidate autocomplete="off">
+      <div class="form-head">
+        <h2 id="formTitle">구매 기록</h2>
+        <span class="badge edit" id="editBadge" hidden>수정 중</span>
+      </div>
+      <div class="form-err" id="formErr" hidden role="alert"></div>
+
+      <div class="grid" style="margin-top:12px">
+        <div class="field">
+          <span class="lab" id="chLab">① 구매 방식</span>
+          <div class="seg" role="group" aria-labelledby="chLab">
+            <button type="button" data-ch="offline" class="on">오프라인</button>
+            <button type="button" data-ch="online">온라인</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lab" for="store">구매처 <span class="req">*</span></label>
+          <input type="text" id="store" list="storeList" placeholder="예: 이마트, 쿠팡" autocomplete="off">
+          <datalist id="storeList"></datalist>
+        </div>
+
+        <div class="field span2">
+          <label class="lab" for="prodSelect">② 제품 <span class="req">*</span></label>
+          <div class="prod-row">
+            <div class="grow">
+              <input type="text" id="prodSearch" placeholder="제품 검색 (예: 생수)" aria-label="제품 검색">
+              <select id="prodSelect" aria-label="제품 선택"></select>
+            </div>
+            <button type="button" class="btn ghost small" id="btnNewProduct">+ 신규<br>제품</button>
+          </div>
+          <div class="prod-hint" id="prodHint"></div>
+          <label class="prod-hint" style="cursor:pointer">
+            <input type="checkbox" id="forceFuel" style="width:15px;height:15px;accent-color:#0F6B4F">
+            주유로 기록 (유종·주유량 입력)
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="lab" for="qty">③ 수량 <span class="req">*</span></label>
+          <div class="qty-row">
+            <input type="text" id="qty" inputmode="decimal" placeholder="0">
+            <select id="unit" aria-label="단위">
+              <option value="개">개</option>
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+              <option value="ml">ml</option>
+              <option value="L">L</option>
+              <option value="매">매</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lab" for="gross">④ 구매금액 <span class="opt">(할인 전)</span></label>
+          <div class="money"><input type="text" id="gross" inputmode="numeric" placeholder="0"><span class="u">원</span></div>
+        </div>
+
+        <div class="span2 up-card">
+          <div class="up-top">
+            <span class="lab" style="margin:0">⑤ 단위별 단가 <span class="opt">자동 계산</span></span>
+            <span class="up-basis" id="upBasis">1L 기준</span>
+          </div>
+          <div class="up-value" id="upValue">—</div>
+          <div class="up-sub" id="upSub">금액과 수량을 입력하면 단가가 자동으로 계산됩니다.</div>
+        </div>
+
+        <div class="field span2" id="urlField" hidden>
+          <label class="lab" for="url">⑥ 구매 URL <span class="opt">(온라인)</span></label>
+          <input type="url" id="url" inputmode="url" placeholder="https://..." autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="lab" for="date">⑦ 구매일 <span class="req">*</span></label>
+          <input type="date" id="date">
+        </div>
+        <div class="field">
+          <label class="lab" for="memo">메모 <span class="opt">(선택)</span></label>
+          <input type="text" id="memo" placeholder="예: 2L×6입, 1+1 행사" maxlength="60">
+        </div>
+
+        <div class="span2 tog-list">
+          <div class="tog">
+            <label class="switch"><input type="checkbox" id="couponOn" aria-label="쿠폰 할인 사용"><i></i></label>
+            <span class="tog-label">⑧ 쿠폰 할인</span>
+            <span class="tog-side"><input type="text" id="couponAmt" inputmode="numeric" placeholder="0" aria-label="쿠폰 할인액" disabled><span class="u">원</span></span>
+          </div>
+          <div class="tog">
+            <label class="switch"><input type="checkbox" id="cardOn" aria-label="카드 할인 사용"><i></i></label>
+            <span class="tog-label">⑨ 카드 할인</span>
+            <span class="tog-side"><input type="text" id="cardName" placeholder="카드명" aria-label="카드명" disabled class="name"><input type="text" id="cardAmt" inputmode="numeric" placeholder="0" aria-label="카드 할인액" disabled><span class="u">원</span></span>
+          </div>
+          <div class="tog">
+            <span class="tog-label" style="flex:0 0 auto">⑩ 배송비</span>
+            <div class="seg" style="height:34px;flex:1 1 auto" role="group" aria-label="배송비">
+              <button type="button" data-ship="free" class="on">무료</button>
+              <button type="button" data-ship="paid">유료</button>
+            </div>
+            <span class="tog-side" id="shipAmtWrap" hidden><input type="text" id="shipAmt" inputmode="numeric" placeholder="0" aria-label="배송비"><span class="u">원</span></span>
+          </div>
+        </div>
+
+        <div class="span2" style="border-top:1px dashed var(--line);padding-top:11px">
+          <div class="field">
+            <label class="lab" for="net">⑪ 실제 지출금액</label>
+            <div class="money"><input type="text" id="net" inputmode="numeric" placeholder="0" style="height:46px;font-size:19px;font-weight:800;color:#0B5340;background:#F7FBF9;border-color:#CFE6DC"><span class="u">원</span></div>
+            <div class="hint" id="netCalc">구매금액 − 쿠폰 − 카드할인 + 배송비</div>
+            <button type="button" class="linkbtn" id="btnRecalc" hidden>자동 계산으로 되돌리기</button>
+          </div>
+        </div>
+
+        <div class="span2 fuel-box" id="fuelBox" hidden>
+          <div class="fuel-head">⛽ 주유 정보 <span class="badge">주유 카테고리</span></div>
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+            <div class="field">
+              <label class="lab" for="fuelType">유종</label>
+              <select id="fuelType">
+                <option>휘발유</option><option>경유</option><option>고급유</option><option>LPG</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="lab" for="fuelLiters">주유량</label>
+              <div class="money"><input type="text" id="fuelLiters" inputmode="decimal" placeholder="0"><span class="u">L</span></div>
+            </div>
+          </div>
+          <div class="fuel-price" id="fuelPrice">리터당 —</div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px">
+        <button type="submit" class="btn primary block" id="btnSave">기록 저장</button>
+        <button type="button" class="btn ghost" id="btnReset">초기화</button>
+        <button type="button" class="btn ghost" id="btnCancelEdit" hidden>수정 취소</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= 리포트 ================= -->
+  <section class="panel" id="panel-report" role="tabpanel" aria-label="단가 리포트" hidden>
+    <div class="card">
+      <div class="prod-row">
+        <div class="grow">
+          <input type="text" id="repSearch" placeholder="제품명·코드 검색 (예: PRD-0001, 생수)" aria-label="리포트 제품 검색">
+          <select id="repSelect" aria-label="리포트 제품 선택"></select>
+        </div>
+        <button type="button" class="btn soft small" id="btnReportAdd">기록<br>추가</button>
+      </div>
+    </div>
+    <div id="repMain"></div>
+  </section>
+
+  <!-- ================= 관리 ================= -->
+  <section class="panel" id="panel-manage" role="tabpanel" aria-label="제품 코드·이력" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <h2>제품 코드 마스터</h2>
+        <button type="button" class="btn primary small" id="btnAddProduct">+ 제품 추가</button>
+      </div>
+      <div class="prod-list" id="prodList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2>구매 이력</h2>
+        <span class="meta" id="histCount"></span>
+      </div>
+      <div class="filters">
+        <div class="range full">
+          <input type="date" id="fFrom" aria-label="시작일">
+          <span>~</span>
+          <input type="date" id="fTo" aria-label="종료일">
+        </div>
+        <select id="fCat" aria-label="카테고리 필터">
+          <option value="">전체 카테고리</option>
+          <option value="식품">식품</option>
+          <option value="생필품">생필품</option>
+          <option value="주유">주유</option>
+          <option value="육아/기타">육아/기타</option>
+        </select>
+        <select id="fCh" aria-label="구매 방식 필터">
+          <option value="">온·오프라인 전체</option>
+          <option value="online">온라인</option>
+          <option value="offline">오프라인</option>
+        </select>
+        <input type="text" id="fQ" class="full" placeholder="제품·구매처·메모 검색" aria-label="이력 검색">
+      </div>
+      <div class="filter-foot">
+        <span class="cnt" id="filterCnt"></span>
+        <span class="right">
+          <span class="muted" style="font-size:10.5px">행을 누르면 수정</span>
+          <button type="button" class="linkbtn" id="btnClearFilters">필터 초기화</button>
+        </span>
+      </div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2>데이터 백업</h2>
+        <span class="meta">기기 이동·복원</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="btnExport2">⬇ JSON 내보내기</button>
+        <button type="button" class="btn ghost" id="btnImport2">⬆ JSON 가져오기</button>
+      </div>
+      <p class="hint" style="margin-top:8px">이 기록은 이 브라우저(localStorage)에만 저장됩니다. 폰을 바꾸거나 기록을 지우기 전에 JSON으로 내보내 두세요. 가져오기는 지금 데이터를 백업 파일 내용으로 교체합니다.</p>
+    </div>
+  </section>
+
+  <p class="foot">소비자리포트 v1.0 · 단가는 실제 지출금액 기준(쿠폰·카드할인·배송비 반영)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
+</main>
+
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 제품 등록/수정 모달 -->
+<div class="modal" id="productModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pModalTitle">
+    <h3 id="pModalTitle">제품 등록</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:9px">
+      <div class="field span2">
+        <span class="lab">제품 코드</span>
+        <div><span class="code" id="pCodeLabel">PRD-0007</span> <span class="hint">자동 채번</span></div>
+      </div>
+      <div class="field span2">
+        <label class="lab" for="pName">표준 제품명 <span class="req">*</span></label>
+        <input type="text" id="pName" placeholder="예: 생수 2L (6입)" maxlength="40">
+      </div>
+      <div class="field">
+        <label class="lab" for="pCat">카테고리</label>
+        <select id="pCat">
+          <option>식품</option><option>생필품</option><option>주유</option><option>육아/기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lab" for="pBasis">비교 기준 단위</label>
+        <select id="pBasis">
+          <option value="1개">1개</option><option value="100g">100g</option><option value="100ml">100ml</option><option value="1L">1L</option><option value="1매">1매</option>
+        </select>
+      </div>
+      <div class="field span2">
+        <label class="lab" for="pMemo">메모 <span class="opt">(선택)</span></label>
+        <input type="text" id="pMemo" placeholder="예: 2L×6입 기준" maxlength="60">
+      </div>
+    </div>
+    <div class="modal-err" id="productErr"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="btnPMClose">취소</button>
+      <button type="button" class="btn primary" id="btnPSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 확인 모달 -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <h3 id="cTitle">확인</h3>
+    <p id="cMsg"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="btnCCancel">취소</button>
+      <button type="button" class="btn primary" id="btnCOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<noscript><p style="padding:20px">이 앱은 JavaScript가 필요합니다.</p></noscript>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 상수 ================= */
+var LS_KEY = 'consumerReport.v1';
+var CATS = ['식품','생필품','주유','육아/기타'];
+var UNITS = ['개','g','kg','ml','L','매'];
+var BASES = ['1개','100g','100ml','1L','1매'];
+var BASE_INFO = {
+  '1개':{dim:'cnt', v:1}, '100g':{dim:'mass', v:100}, '100ml':{dim:'vol', v:100},
+  '1L':{dim:'vol', v:1000}, '1매':{dim:'cnt', v:1}
+};
+var UNIT_INFO = {
+  '개':{dim:'cnt', v:1}, '매':{dim:'cnt', v:1},
+  'g':{dim:'mass', v:1}, 'kg':{dim:'mass', v:1000},
+  'ml':{dim:'vol', v:1}, 'L':{dim:'vol', v:1000}
+};
+var CH_LABEL = {online:'온라인', offline:'오프라인'};
+var STORES = ['쿠팡','이마트','홈플러스','롯데마트','코스트코','노브랜드','네이버쇼핑','컬리','SSG','GS25','CU','세븐일레븐','이마트24','알뜰주유소','SK에너지','GS칼텍스','S-OIL','현대오일뱅크','올리브영','다이소','무신사','11번가','G마켓','당근마켓','동네마트'];
+var STORE_KEYS = ['쿠팡','마켓컬리','컬리','네이버쇼핑','네이버','SSG','이마트24','이마트','홈플러스','롯데마트','코스트코','노브랜드','하나로마트','농협','GS THE FRESH','GS25','CU','세븐일레븐','알뜰주유소','SK에너지','GS칼텍스','S-OIL','에쓰오일','현대오일뱅크','오일뱅크','올리브영','다이소','무신사','11번가','G마켓','지마켓','옥션','위메프','티몬','스타벅스','배달의민족','요기요'];
+var ONLINE_KEYS = ['쿠팡','네이버','컬리','마켓컬리','SSG','11번가','G마켓','지마켓','옥션','위메프','티몬','무신사','올리브영','배송','택배','주문번호','로켓','새벽배송'];
+
+/* ================= 유틸 ================= */
+function $(s, root){ return (root||document).querySelector(s); }
+function $$(s, root){ return Array.prototype.slice.call((root||document).querySelectorAll(s)); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function pad2(n){ return (n<10?'0':'')+n; }
+function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function isoFrom(y,m,d){
+  y=Number(y); m=Number(m); d=Number(d);
+  if(!(y>2000 && y<2100) || !(m>=1&&m<=12) || !(d>=1&&d<=31)) return '';
+  var dt=new Date(y,m-1,d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d) return '';
+  return y+'-'+pad2(m)+'-'+pad2(d);
+}
+function toNum(v){ var n=Number(String(v==null?'':v).replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:0; }
+function fmtInt(n){ if(!isFinite(n)) return '0'; return Math.round(n).toLocaleString('ko-KR'); }
+function won(n){ return fmtInt(n)+'원'; }
+function fmtPrice(n){
+  if(!isFinite(n) || n==null) return '—';
+  if(n>=100){
+    var r=Math.round(n*10)/10;
+    var s=(r%1===0)? String(Math.round(r)) : r.toFixed(1);
+    var parts=s.split('.');
+    parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return parts.join('.')+'원';
+  }
+  if(n>0) return String(Math.round(n*100)/100)+'원';
+  return '0원';
+}
+function fmtAxis(n){ return Math.round(n).toLocaleString('ko-KR'); }
+function fmtDate(iso){ return iso? iso.replace(/-/g,'.') : '—'; }
+function fmtDateShort(iso){ if(!iso) return ''; var p=iso.split('-'); return Number(p[1])+'.'+Number(p[2]); }
+function fmtQty(q){
+  if(!isFinite(q)) return '';
+  if(q%1===0) return String(q);
+  return String(Math.round(q*1000)/1000);
+}
+function clampStr(s,n){ s=String(s||''); return s.length>n? s.slice(0,n)+'…' : s; }
+function upText(v, basis){ return basis+'당 '+fmtPrice(v); }
+function basisDim(b){ return (BASE_INFO[b]||BASE_INFO['1개']).dim; }
+function naturalUnit(b){
+  if(b==='1L') return 'L';
+  if(b==='100ml') return 'ml';
+  if(b==='100g') return 'g';
+  if(b==='1매') return '매';
+  return '개';
+}
+function unitPrice(net, qty, unit, basis){
+  var ui=UNIT_INFO[unit], bi=BASE_INFO[basis];
+  if(!ui || !bi || !isFinite(net) || !(qty>0)) return null;
+  if(ui.dim!==bi.dim) return null;
+  var canon=qty*ui.v;         /* 기준 단위로 환산한 총량 */
+  var per=canon/bi.v;         /* 비교 기준 단위가 몇 개인지 */
+  if(!(per>0)) return null;
+  return net/per;
+}
+function uid(){ return 'b-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+/* ================= 저장소 ================= */
+function normalizePurchase(p){
+  var unit = UNITS.indexOf(p.unit)>=0? p.unit : '개';
+  var q = Number(p.qty); if(!isFinite(q)) q=0;
+  var gross=Number(p.gross)||0, coupon=Number(p.coupon)||0, card=Number(p.card)||0, ship=Number(p.ship)||0;
+  var net = (p.net==null || p.net==='') ? Math.max(0, gross-coupon-card+ship) : Number(p.net);
+  if(!isFinite(net)) net=0;
+  return {
+    id: p.id? String(p.id) : uid(),
+    productCode: String(p.productCode||''),
+    channel: p.channel==='online'? 'online':'offline',
+    store: String(p.store||'').slice(0,40),
+    qty: q, unit: unit,
+    gross: gross, coupon: coupon, card: card, cardName: String(p.cardName||'').slice(0,20),
+    ship: ship, shipFree: p.shipFree!==false,
+    net: net,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date||'')? p.date : todayISO(),
+    url: String(p.url||''),
+    memo: String(p.memo||'').slice(0,60),
+    fuelType: String(p.fuelType||''),
+    fuelLiters: Number(p.fuelLiters)||0,
+    createdAt: p.createdAt || new Date().toISOString()
+  };
+}
+function normalizeDB(d){
+  var out={version:1, products:[], purchases:[]};
+  var seen={};
+  (d.products||[]).forEach(function(p){
+    if(!p || !p.code || !p.name) return;
+    var code=String(p.code).toUpperCase();
+    if(seen[code]) return; seen[code]=1;
+    out.products.push({
+      code: code,
+      name: String(p.name).slice(0,40),
+      category: CATS.indexOf(p.category)>=0? p.category : '육아/기타',
+      basis: BASES.indexOf(p.basis)>=0? p.basis : '1개',
+      memo: String(p.memo||'').slice(0,60),
+      createdAt: p.createdAt || todayISO()
+    });
+  });
+  var codes={}; out.products.forEach(function(p){ codes[p.code]=1; });
+  var ids={};
+  (d.purchases||[]).forEach(function(p){
+    if(!p || !codes[String(p.productCode||'').toUpperCase()]) return;
+    var np=normalizePurchase(p);
+    np.productCode=np.productCode.toUpperCase();
+    if(ids[np.id]) np.id=uid();
+    ids[np.id]=1;
+    out.purchases.push(np);
+  });
+  out.products.sort(function(a,b){ return a.code<b.code?-1:1; });
+  return out;
+}
+function seedData(){
+  var P=function(code,name,category,basis,memo){
+    return {code:code,name:name,category:category,basis:basis,memo:memo||'',createdAt:'2026-05-01'};
+  };
+  var B=function(id,code,ch,store,qty,unit,gross,opt){
+    opt=opt||{};
+    var coupon=opt.coupon||0, card=opt.card||0, ship=opt.ship||0;
+    return {
+      id:id, productCode:code, channel:ch, store:store, qty:qty, unit:unit,
+      gross:gross, coupon:coupon, card:card, cardName:opt.cardName||'',
+      ship:ship, shipFree:!ship, net: opt.net!=null? opt.net : (gross-coupon-card+ship),
+      date:opt.date, url:opt.url||'', memo:opt.memo||'',
+      fuelType:opt.fuelType||'', fuelLiters:opt.fuelLiters||0,
+      createdAt:opt.date+'T12:00:00.000Z'
+    };
+  };
+  return {
+    version:1,
+    products:[
+      P('PRD-0001','생수 2L (6입)','식품','1L','제주삼다수 2L×6입 기준'),
+      P('PRD-0002','신라면 멀티팩 (5입)','식품','1개','봉지 1개 기준'),
+      P('PRD-0003','우유 1L','식품','1L',''),
+      P('PRD-0004','휘발유','주유','1L','셀프주유 기준'),
+      P('PRD-0005','액체세탁세제 3L','생필품','1L',''),
+      P('PRD-0006','계란 10구','식품','1개','아직 이력 없는 제품(빈 화면 예시)')
+    ],
+    purchases:[
+      /* 생수 2L ×6입 = 12L */
+      B('b-1001','PRD-0001','offline','이마트',12,'L',5880,{date:'2026-06-07',memo:'2L×6입'}),
+      B('b-1002','PRD-0001','online','쿠팡',12,'L',5490,{date:'2026-07-05',memo:'2L×6입',url:'https://www.coupang.com/'}),
+      B('b-1003','PRD-0001','offline','이마트',12,'L',5880,{date:'2026-08-09',card:500,cardName:'이마트e',memo:'2L×6입'}),
+      B('b-1004','PRD-0001','online','쿠팡',12,'L',5490,{date:'2026-09-06',coupon:1000,memo:'2L×6입',url:'https://www.coupang.com/'}),
+      B('b-1005','PRD-0001','offline','홈플러스',12,'L',6000,{date:'2026-10-11',memo:'2L×6입'}),
+      B('b-1006','PRD-0001','offline','이마트',12,'L',5880,{date:'2026-11-22',memo:'2L×6입'}),
+
+      /* 신라면 5입 → 1개 기준 */
+      B('b-1101','PRD-0002','offline','이마트',5,'개',4680,{date:'2026-05-18',memo:'5입 멀티팩'}),
+      B('b-1102','PRD-0002','online','쿠팡',5,'개',4380,{date:'2026-06-21',memo:'5입 멀티팩',url:'https://www.coupang.com/'}),
+      B('b-1103','PRD-0002','offline','이마트',5,'개',4680,{date:'2026-07-19',card:300,cardName:'삼성카드',memo:'5입 멀티팩'}),
+      B('b-1104','PRD-0002','online','쿠팡',10,'개',8760,{date:'2026-08-23',coupon:1000,memo:'5입×2팩',url:'https://www.coupang.com/'}),
+      B('b-1105','PRD-0002','offline','홈플러스',5,'개',4500,{date:'2026-09-27',memo:'5입 멀티팩'}),
+      B('b-1106','PRD-0002','online','쿠팡',10,'개',8980,{date:'2026-11-15',coupon:500,memo:'5입×2팩',url:'https://www.coupang.com/'}),
+
+      /* 우유 1L */
+      B('b-1201','PRD-0003','offline','이마트',2,'L',5780,{date:'2026-08-02',memo:'1L×2개'}),
+      B('b-1202','PRD-0003','online','쿠팡',6,'L',16140,{date:'2026-09-13',coupon:1000,memo:'1L×6개',url:'https://www.coupang.com/'}),
+      B('b-1203','PRD-0003','offline','이마트',2,'L',5780,{date:'2026-10-18',card:500,cardName:'신한카드',memo:'1L×2개'}),
+      B('b-1204','PRD-0003','offline','홈플러스',1,'L',2890,{date:'2026-11-22'}),
+      B('b-1205','PRD-0003','online','쿠팡',6,'L',15540,{date:'2026-11-27',coupon:1200,memo:'1L×6개',url:'https://www.coupang.com/'}),
+
+      /* 휘발유 */
+      B('b-1301','PRD-0004','offline','알뜰주유소',40,'L',66000,{date:'2026-10-05',fuelType:'휘발유',fuelLiters:40,memo:'셀프'}),
+      B('b-1302','PRD-0004','offline','SK에너지',38,'L',64600,{date:'2026-10-19',fuelType:'휘발유',fuelLiters:38,memo:'셀프'}),
+      B('b-1303','PRD-0004','offline','GS칼텍스',42,'L',70140,{date:'2026-11-02',fuelType:'휘발유',fuelLiters:42}),
+      B('b-1304','PRD-0004','offline','알뜰주유소',36,'L',57600,{date:'2026-11-16',fuelType:'휘발유',fuelLiters:36,memo:'셀프'}),
+      B('b-1305','PRD-0004','offline','알뜰주유소',40,'L',63200,{date:'2026-11-26',fuelType:'휘발유',fuelLiters:40,memo:'셀프'}),
+
+      /* 세탁세제 3L */
+      B('b-1401','PRD-0005','online','쿠팡',3,'L',12900,{date:'2026-07-12',url:'https://www.coupang.com/'}),
+      B('b-1402','PRD-0005','offline','이마트',3,'L',13500,{date:'2026-08-16',card:1000,cardName:'KB국민카드'}),
+      B('b-1403','PRD-0005','online','쿠팡',6,'L',23800,{date:'2026-09-20',coupon:2000,memo:'3L×2통',url:'https://www.coupang.com/'}),
+      B('b-1404','PRD-0005','offline','홈플러스',3,'L',11900,{date:'2026-11-01'}),
+      B('b-1405','PRD-0005','online','쿠팡',3,'L',10900,{date:'2026-11-24',coupon:1000,url:'https://www.coupang.com/'})
+    ]
+  };
+}
+function loadDB(){
+  var db=null;
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(raw){
+      var d=JSON.parse(raw);
+      if(d && Array.isArray(d.products) && Array.isArray(d.purchases)) db=normalizeDB(d);
+    }
+  }catch(e){}
+  if(!db){
+    db=seedData();
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e2){}
+  }
+  return db;
+}
+var storageOK=true;
+function saveDB(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); storageOK=true; }
+  catch(e){ storageOK=false; }
+  updateHead();
+}
+
+/* ================= 상태 ================= */
+var db = loadDB();
+var ui = {
+  tab:'record',
+  channel:'offline',
+  couponOn:false,
+  cardOn:false,
+  shipPaid:false,
+  netManual:false,
+  editing:null,
+  reportCode:null,
+  histLimit:30,
+  chart:null
+};
+var pendingProductSelect=null;
+
+/* ================= DOM ================= */
+var el = {};
+['receiptBox','receiptText','btnParse','btnSampleCoupang','btnSampleFuel','btnClearReceipt','parseResult',
+ 'purchaseForm','formTitle','editBadge','formErr','store','storeList','prodSearch','prodSelect','btnNewProduct',
+ 'prodHint','forceFuel','qty','unit','gross','upBasis','upValue','upSub','urlField','url','date','memo',
+ 'couponOn','couponAmt','cardOn','cardName','cardAmt','shipAmtWrap','shipAmt','net','netCalc','btnRecalc',
+ 'fuelBox','fuelType','fuelLiters','fuelPrice','btnSave','btnReset','btnCancelEdit',
+ 'repSearch','repSelect','repMain','btnReportAdd',
+ 'prodList','btnAddProduct','histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fQ','btnClearFilters',
+ 'btnExport2','btnImport2','btnExportTop','btnImportTop','fileImport',
+ 'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
+ 'confirmModal','cTitle','cMsg','btnCOk','btnCCancel','toast','headSub','tabMini'
+].forEach(function(id){ el[id]=document.getElementById(id); });
+
+/* ================= 토스트 ================= */
+var toastTimer=null;
+function toast(msg){
+  el.toast.textContent=msg;
+  el.toast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.toast.classList.remove('on'); }, 2400);
+}
+
+/* ================= 확인 모달 ================= */
+var confirmResolve=null;
+function confirmDialog(opt){
+  return new Promise(function(resolve){
+    confirmResolve=resolve;
+    el.cTitle.textContent=opt.title||'확인';
+    el.cMsg.textContent=opt.message||'';
+    el.btnCOk.textContent=opt.okText||'확인';
+    el.btnCOk.className='btn '+(opt.danger?'danger':'primary');
+    el.btnCCancel.textContent=opt.cancelText||'취소';
+    el.confirmModal.hidden=false;
+    setTimeout(function(){ el.btnCOk.focus(); },30);
+  });
+}
+function closeConfirm(v){
+  el.confirmModal.hidden=true;
+  var r=confirmResolve; confirmResolve=null;
+  if(r) r(v);
+}
+el.btnCCancel.addEventListener('click', function(){ closeConfirm(false); });
+el.btnCOk.addEventListener('click', function(){ closeConfirm(true); });
+el.confirmModal.addEventListener('click', function(e){ if(e.target===el.confirmModal) closeConfirm(false); });
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Escape') return;
+  if(!el.confirmModal.hidden) closeConfirm(false);
+  if(!el.productModal.hidden) closeProductModal();
+});
+
+/* ================= 헤더/탭 ================= */
+function updateHead(){
+  var n=db.products.length, m=db.purchases.length;
+  el.tabMini.textContent = m? '('+m+')' : '';
+  el.headSub.textContent = '우리 집 구매단가 기록장 · 제품 '+n+' · 이력 '+m;
+}
+function showTab(name){
+  ui.tab=name;
+  $$('.tab-btn').forEach(function(b){
+    var on=b.getAttribute('data-tab')===name;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-selected', on?'true':'false');
+  });
+  el.purchaseForm.closest('.panel').hidden = name!=='record';
+  $('#panel-record').hidden = name!=='record';
+  $('#panel-report').hidden = name!=='report';
+  $('#panel-manage').hidden = name!=='manage';
+  if(name==='report') renderReport();
+  if(name==='manage'){ renderProducts(); renderHistory(); }
+  window.scrollTo(0,0);
+}
+$$('.tab-btn').forEach(function(b){
+  b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+});
+
+/* ================= 제품 헬퍼 ================= */
+function prodByCode(code){
+  for(var i=0;i<db.products.length;i++){ if(db.products[i].code===code) return db.products[i]; }
+  return null;
+}
+function nextCode(){
+  var max=0;
+  db.products.forEach(function(p){
+    var m=/^PRD-(\d{1,6})$/.exec(p.code);
+    if(m) max=Math.max(max, Number(m[1]));
+  });
+  return 'PRD-'+String(max+1).padStart(4,'0');
+}
+function purchasesOf(code){
+  return db.purchases.filter(function(p){ return p.productCode===code; })
+    .sort(function(a,b){ return a.date<b.date? -1 : a.date>b.date? 1 : (a.createdAt<b.createdAt?-1:1); });
+}
+function upOf(p){
+  var prod=prodByCode(p.productCode);
+  if(!prod) return null;
+  return unitPrice(p.net, p.qty, p.unit, prod.basis);
+}
+
+/* ================= 제품 셀렉트 채우기 ================= */
+function fillProdSelect(selectEl, query, keep){
+  var q=(query||'').trim().toLowerCase();
+  var list=db.products.filter(function(p){
+    return !q || p.name.toLowerCase().indexOf(q)>=0 || p.code.toLowerCase().indexOf(q)>=0;
+  });
+  var cur = keep || selectEl.value;
+  var html;
+  if(!list.length){ html='<option value="">검색 결과 없음</option>'; }
+  else{
+    html=list.map(function(p){
+      return '<option value="'+p.code+'">'+p.code+' · '+esc(p.name)+'</option>';
+    }).join('');
+  }
+  selectEl.innerHTML=html;
+  if(cur && list.some(function(p){ return p.code===cur; })) selectEl.value=cur;
+  else if(list.length) selectEl.value=list[0].code;
+  else selectEl.value='';
+  return selectEl.value;
+}
+function renderStoreList(){
+  var names={};
+  STORES.forEach(function(s){ names[s]=1; });
+  db.purchases.forEach(function(p){ if(p.store) names[p.store]=1; });
+  el.storeList.innerHTML=Object.keys(names).sort(function(a,b){ return a.localeCompare(b,'ko'); })
+    .map(function(s){ return '<option value="'+esc(s)+'"></option>'; }).join('');
+}
+
+/* ================= 폼: 구매 방식 / 토글 ================= */
+function setChannel(ch){
+  ui.channel = ch==='online'?'online':'offline';
+  $$('#panel-record .seg [data-ch]').forEach(function(b){
+    b.classList.toggle('on', b.getAttribute('data-ch')===ui.channel);
+    b.setAttribute('aria-pressed', b.getAttribute('data-ch')===ui.channel?'true':'false');
+  });
+  el.urlField.hidden = ui.channel!=='online';
+  if(ui.channel!=='online') el.url.value='';
+}
+$$('#panel-record .seg [data-ch]').forEach(function(b){
+  b.addEventListener('click', function(){ setChannel(b.getAttribute('data-ch')); });
+});
+function setShipPaid(paid){
+  ui.shipPaid=!!paid;
+  $$('#panel-record [data-ship]').forEach(function(b){
+    var isPaid=b.getAttribute('data-ship')==='paid';
+    b.classList.toggle('on', isPaid===ui.shipPaid);
+    b.setAttribute('aria-pressed', isPaid===ui.shipPaid?'true':'false');
+  });
+  el.shipAmtWrap.hidden=!ui.shipPaid;
+  el.shipAmt.disabled=!ui.shipPaid;
+  if(!ui.shipPaid){ ui.shipPaid=false; }
+  recalc();
+}
+$$('#panel-record [data-ship]').forEach(function(b){
+  b.addEventListener('click', function(){ setShipPaid(b.getAttribute('data-ship')==='paid'); });
+});
+el.couponOn.addEventListener('change', function(){
+  ui.couponOn=el.couponOn.checked;
+  el.couponAmt.disabled=!ui.couponOn;
+  if(!ui.couponOn) el.couponAmt.value='';
+  recalc();
+});
+el.cardOn.addEventListener('change', function(){
+  ui.cardOn=el.cardOn.checked;
+  el.cardName.disabled=!ui.cardOn;
+  el.cardAmt.disabled=!ui.cardOn;
+  if(!ui.cardOn){ el.cardName.value=''; el.cardAmt.value=''; }
+  recalc();
+});
+
+/* ================= 금액 입력 ================= */
+function bindMoney(input, onInput){
+  input.addEventListener('input', function(){
+    var digits=String(input.value).replace(/[^0-9]/g,'').slice(0,10);
+    var next=digits? Number(digits).toLocaleString('ko-KR') : '';
+    if(input.value!==next) input.value=next;
+    if(onInput) onInput();
+  });
+}
+bindMoney(el.gross, function(){ ui.netManual=false; el.btnRecalc.hidden=true; recalc(); });
+bindMoney(el.couponAmt, recalc);
+bindMoney(el.shipAmt, recalc);
+bindMoney(el.cardAmt, recalc);
+bindMoney(el.net, function(){
+  var has=String(el.net.value).replace(/[^0-9]/g,'')!=='';
+  ui.netManual=has;
+  el.btnRecalc.hidden=!has;
+  if(!has){ ui.netManual=false; el.btnRecalc.hidden=true; recalc(); }
+  else recalc();
+});
+el.btnRecalc.addEventListener('click', function(){
+  ui.netManual=false;
+  el.btnRecalc.hidden=true;
+  recalc();
+});
+el.qty.addEventListener('input', recalc);
+el.unit.addEventListener('change', recalc);
+el.fuelLiters.addEventListener('input', function(){
+  var v=toNum(el.fuelLiters.value);
+  if(fuelModeOn()){
+    el.qty.value = v? fmtQty(v) : '';
+    el.unit.value='L';
+  }
+  recalc();
+});
+
+/* ================= 연료 모드 ================= */
+function fuelModeOn(){
+  var p=prodByCode(el.prodSelect.value);
+  return (p && p.category==='주유') || el.forceFuel.checked;
+}
+function toggleFuelBox(){
+  var on=fuelModeOn();
+  el.fuelBox.hidden=!on;
+  el.qty.disabled=on;
+  el.unit.disabled=on;
+  if(on){
+    el.unit.value='L';
+    if(!el.qty.value && el.fuelLiters.value) el.qty.value=fmtQty(toNum(el.fuelLiters.value));
+  }
+  var p=prodByCode(el.prodSelect.value);
+  var badge=el.fuelBox.querySelector('.badge');
+  if(badge) badge.textContent = (p&&p.category==='주유')? '주유 카테고리':'수동 지정';
+}
+el.forceFuel.addEventListener('change', function(){ toggleFuelBox(); recalc(); });
+
+/* ================= 계산 ================= */
+function calcNet(){
+  var gross=toNum(el.gross.value);
+  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
+  var card=ui.cardOn? toNum(el.cardAmt.value):0;
+  var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
+  return Math.max(0, gross-coupon-card+ship);
+}
+function recalc(){
+  var gross=toNum(el.gross.value);
+  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
+  var card=ui.cardOn? toNum(el.cardAmt.value):0;
+  var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
+  var auto=Math.max(0, gross-coupon-card+ship);
+
+  if(!ui.netManual){
+    var want = (gross>0 || coupon>0 || card>0 || ship>0) ? auto.toLocaleString('ko-KR') : '';
+    if(el.net.value!==want) el.net.value=want;
+  }
+  var net = ui.netManual? toNum(el.net.value) : auto;
+
+  el.netCalc.innerHTML = '구매금액 '+won(gross)+' − 쿠폰 '+won(coupon)+' − 카드 '+won(card)+' + 배송 '+won(ship)
+    + (ui.netManual? ' <b style="color:#0B5340">· 직접 수정</b>':'');
+
+  var p=prodByCode(el.prodSelect.value);
+  var basis=p? p.basis : '1개';
+  el.upBasis.textContent = basis+' 기준';
+
+  var qty=toNum(el.qty.value);
+  var unit=el.unit.value;
+  if(!p){
+    el.upValue.textContent='—';
+    el.upSub.textContent='제품을 먼저 선택해 주세요.';
+    el.upSub.classList.remove('warn');
+  }else if(basisDim(basis)!==(UNIT_INFO[unit]||{}).dim){
+    el.upValue.textContent='—';
+    el.upSub.textContent='수량 단위('+unit+')가 비교 기준('+basis+')과 종류가 달라요. 단위를 '+naturalUnit(basis)+'로 바꿔 주세요.';
+    el.upSub.classList.add('warn');
+  }else if(!(qty>0)){
+    el.upValue.textContent='—';
+    el.upSub.textContent='수량을 입력하면 '+basis+'당 단가가 계산됩니다. (지출금액 '+won(net)+')';
+    el.upSub.classList.remove('warn');
+  }else if(!(net>0)){
+    el.upValue.textContent='—';
+    el.upSub.textContent='실제 지출금액을 입력해 주세요.';
+    el.upSub.classList.remove('warn');
+  }else{
+    var up=unitPrice(net,qty,unit,basis);
+    if(up==null){
+      el.upValue.textContent='—';
+      el.upSub.textContent='단가를 계산할 수 없어요. 수량·단위를 확인해 주세요.';
+      el.upSub.classList.add('warn');
+    }else{
+      el.upValue.textContent=upText(up,basis);
+      var sub=[];
+      sub.push('실지출 '+won(net)+' ÷ '+fmtQty(qty)+unit);
+      if(basis==='1L') sub.push('100ml당 '+fmtPrice(up/10));
+      if(basis==='100ml') sub.push('1L당 '+fmtPrice(up*10));
+      if(basis==='100g') sub.push('1kg당 '+fmtPrice(up*10));
+      el.upSub.textContent=sub.join(' · ');
+      el.upSub.classList.remove('warn');
+    }
+  }
+
+  /* 주유 단가 */
+  if(fuelModeOn()){
+    var liters=toNum(el.fuelLiters.value);
+    if(liters>0 && net>0){
+      el.fuelPrice.innerHTML = '리터당 '+fmtPrice(net/liters)+' <small>'+el.fuelType.value+' · '+fmtQty(liters)+'L · '+won(net)+'</small>';
+    }else{
+      el.fuelPrice.innerHTML = '리터당 — <small>유종과 주유량, 결제금액을 입력하세요</small>';
+    }
+  }
+}
+
+/* ================= 제품 선택 ================= */
+function onProductChange(){
+  var p=prodByCode(el.prodSelect.value);
+  if(!p){
+    el.prodHint.textContent='제품을 선택하거나 신규 등록해 주세요.';
+    recalc(); return;
+  }
+  el.prodHint.innerHTML='<span class="code">'+p.code+'</span> <span>'+esc(p.category)+' · 비교단위 '+esc(p.basis)+(p.memo?' · '+esc(p.memo):'')+'</span>';
+  var nat=naturalUnit(p.basis);
+  if(!el.unit.value || (UNIT_INFO[el.unit.value]||{}).dim !== basisDim(p.basis)) el.unit.value=nat;
+  if(el.qty.value && (UNIT_INFO[el.unit.value]||{}).dim !== basisDim(p.basis)) el.unit.value=nat;
+  toggleFuelBox();
+  recalc();
+}
+el.prodSelect.addEventListener('change', onProductChange);
+el.prodSearch.addEventListener('input', function(){
+  fillProdSelect(el.prodSelect, el.prodSearch.value);
+  onProductChange();
+});
+
+/* ================= 폼 값 채우기/초기화 ================= */
+function setForm(p){
+  p=p||{};
+  setChannel(p.channel||'offline');
+  el.store.value=p.store||'';
+  el.qty.value = p.qty!=null? fmtQty(p.qty):'';
+  el.unit.value = p.unit||'개';
+  el.gross.value = p.gross? fmtInt(p.gross):'';
+  el.url.value=p.url||'';
+  el.date.value=p.date||todayISO();
+  el.memo.value=p.memo||'';
+  el.couponOn.checked=!!(p.coupon>0);
+  ui.couponOn=el.couponOn.checked;
+  el.couponAmt.disabled=!ui.couponOn;
+  el.couponAmt.value=p.coupon? fmtInt(p.coupon):'';
+  el.cardOn.checked=!!(p.card>0);
+  ui.cardOn=el.cardOn.checked;
+  el.cardName.disabled=!ui.cardOn;
+  el.cardAmt.disabled=!ui.cardOn;
+  el.cardName.value=p.cardName||'';
+  el.cardAmt.value=p.card? fmtInt(p.card):'';
+  setShipPaid(!!(p.ship>0));
+  el.shipAmt.value=p.ship? fmtInt(p.ship):'';
+  el.forceFuel.checked = p.forceFuel||false;
+  el.fuelType.value=p.fuelType||'휘발유';
+  el.fuelLiters.value=p.fuelLiters? fmtQty(p.fuelLiters):'';
+
+  var auto=Math.max(0, (p.gross||0)-(p.coupon||0)-(p.card||0)+(p.ship||0));
+  ui.netManual = (p.net!=null && p.net!=='' && Math.abs((p.net||0)-auto)>0.5);
+  el.net.value = p.net!=null && p.net!==''? fmtInt(p.net):'';
+  el.btnRecalc.hidden=!ui.netManual;
+  el.formErr.hidden=true;
+
+  if(p.productCode && prodByCode(p.productCode)){
+    el.prodSearch.value='';
+    fillProdSelect(el.prodSelect,'',p.productCode);
+    el.prodSelect.value=p.productCode;
+  }
+  toggleFuelBox();
+  onProductChange();
+}
+
+function resetForm(keepProduct){
+  var code=keepProduct && el.prodSelect.value? el.prodSelect.value : (db.products[0]? db.products[0].code:'');
+  ui.editing=null;
+  ui.netManual=false;
+  ui.couponOn=false; ui.cardOn=false; ui.shipPaid=false;
+  el.formTitle.textContent='구매 기록';
+  el.editBadge.hidden=true;
+  el.btnCancelEdit.hidden=true;
+  el.btnSave.textContent='기록 저장';
+  el.prodSearch.value='';
+  el.formErr.hidden=true;
+  setForm({channel:'offline', date:todayISO(), qty:'', gross:'', net:null, productCode:code, unit:''});
+}
+
+/* ================= 저장 ================= */
+function showFormErrors(errs){
+  el.formErr.innerHTML='<b>저장 전에 확인해 주세요</b><ul>'+errs.map(function(e){ return '<li>· '+esc(e.msg)+'</li>'; }).join('')+'</ul>';
+  el.formErr.hidden=false;
+  if(errs[0] && errs[0].target){
+    try{ errs[0].target.focus({preventScroll:false}); }catch(e){}
+    errs[0].target.scrollIntoView({block:'center', behavior:'smooth'});
+  }
+}
+function collectForm(){
+  var p=prodByCode(el.prodSelect.value);
+  var gross=toNum(el.gross.value);
+  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
+  var card=ui.cardOn? toNum(el.cardAmt.value):0;
+  var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
+  var net=ui.netManual? toNum(el.net.value) : Math.max(0, gross-coupon-card+ship);
+  var fuel=fuelModeOn();
+  return {
+    productCode: p? p.code:'',
+    channel: ui.channel,
+    store: el.store.value.trim(),
+    qty: toNum(el.qty.value),
+    unit: el.unit.value,
+    gross: gross,
+    coupon: coupon,
+    card: card,
+    cardName: ui.cardOn? el.cardName.value.trim():'',
+    ship: ship,
+    shipFree: !ui.shipPaid,
+    net: net,
+    date: el.date.value,
+    url: ui.channel==='online'? el.url.value.trim():'',
+    memo: el.memo.value.trim(),
+    fuelType: fuel? el.fuelType.value:'',
+    fuelLiters: fuel? toNum(el.fuelLiters.value):0
+  };
+}
+el.purchaseForm.addEventListener('submit', function(e){
+  e.preventDefault();
+  var data=collectForm();
+  var errs=[];
+  var prod=prodByCode(data.productCode);
+  if(!data.store) errs.push({msg:'구매처를 입력해 주세요.', target:el.store});
+  if(!prod) errs.push({msg:'제품을 선택하거나 신규 등록해 주세요.', target:el.prodSelect});
+  if(!(data.qty>0)) errs.push({msg:'수량을 0보다 크게 입력해 주세요.', target:el.qty});
+  if(!data.date) errs.push({msg:'구매일을 입력해 주세요.', target:el.date});
+  if(!(data.gross>0)) errs.push({msg:'구매금액(할인 전)을 입력해 주세요.', target:el.gross});
+  if(data.net<0 || !isFinite(data.net)) errs.push({msg:'실제 지출금액이 올바르지 않습니다.', target:el.net});
+  if(prod && data.qty>0 && unitPrice(data.net,data.qty,data.unit,prod.basis)==null){
+    errs.push({msg:'수량 단위('+data.unit+')가 비교 기준('+prod.basis+')과 종류가 달라요. 단위를 '+naturalUnit(prod.basis)+'로 바꿔 주세요.', target:el.unit});
+  }
+  if(fuelModeOn() && !(data.fuelLiters>0)) errs.push({msg:'주유량(L)을 입력해 주세요.', target:el.fuelLiters});
+  if(errs.length){ showFormErrors(errs); return; }
+
+  if(ui.editing){
+    for(var i=0;i<db.purchases.length;i++){
+      if(db.purchases[i].id===ui.editing){
+        var keepId=db.purchases[i].id, keepCreated=db.purchases[i].createdAt;
+        db.purchases[i]=normalizePurchase(Object.assign({}, data, {id:keepId, createdAt:keepCreated}));
+        break;
+      }
+    }
+    saveDB();
+    toast('구매 이력을 수정했어요');
+    ui.reportCode=data.productCode;
+    resetForm(true);
+  }else{
+    var np=normalizePurchase(data);
+    db.purchases.push(np);
+    saveDB();
+    toast('기록을 저장했어요 · '+won(np.net));
+    ui.reportCode=data.productCode;
+    resetForm(true);
+  }
+  renderAll();
+});
+el.btnReset.addEventListener('click', function(){ resetForm(true); toast('입력을 비웠어요'); });
+el.btnCancelEdit.addEventListener('click', function(){ resetForm(true); toast('수정을 취소했어요'); });
+
+/* ================= 수정 / 삭제 ================= */
+function editPurchase(id){
+  var p=null;
+  for(var i=0;i<db.purchases.length;i++){ if(db.purchases[i].id===id){ p=db.purchases[i]; break; } }
+  if(!p) return;
+  showTab('record');
+  ui.editing=id;
+  setForm({
+    productCode:p.productCode, channel:p.channel, store:p.store, qty:p.qty, unit:p.unit,
+    gross:p.gross, coupon:p.coupon, card:p.card, cardName:p.cardName, ship:p.ship,
+    net:p.net, date:p.date, url:p.url, memo:p.memo, fuelType:p.fuelType, fuelLiters:p.fuelLiters,
+    forceFuel: !!p.fuelLiters
+  });
+  el.formTitle.textContent='구매 이력 수정';
+  el.editBadge.hidden=false;
+  el.btnCancelEdit.hidden=false;
+  el.btnSave.textContent='수정 저장';
+  el.purchaseForm.scrollIntoView({block:'start', behavior:'smooth'});
+}
+function deletePurchase(id){
+  var p=null;
+  for(var i=0;i<db.purchases.length;i++){ if(db.purchases[i].id===id){ p=db.purchases[i]; break; } }
+  if(!p) return;
+  var prod=prodByCode(p.productCode);
+  confirmDialog({
+    title:'구매 이력 삭제',
+    message:(prod?prod.name:'')+'\n'+fmtDate(p.date)+' · '+p.store+' · '+won(p.net)+'\n\n이 기록을 삭제할까요? 되돌릴 수 없습니다.',
+    okText:'삭제', danger:true
+  }).then(function(ok){
+    if(!ok) return;
+    db.purchases=db.purchases.filter(function(x){ return x.id!==id; });
+    saveDB();
+    if(ui.editing===id) resetForm(true);
+    renderAll();
+    toast('이력을 삭제했어요');
+  });
+}
+
+/* ================= 제품 모달 ================= */
+var editingProduct=null;
+function openProductModal(code, prefillName){
+  editingProduct=code||null;
+  var p=code? prodByCode(code):null;
+  el.pModalTitle.textContent=p? '제품 수정':'제품 등록';
+  el.pCodeLabel.textContent=p? p.code : nextCode();
+  el.pName.value=p? p.name : (prefillName||'');
+  el.pCat.value=p? p.category : '식품';
+  el.pBasis.value=p? p.basis : '1개';
+  el.pMemo.value=p? p.memo||'' : '';
+  el.productErr.textContent='';
+  el.productModal.hidden=false;
+  setTimeout(function(){ el.pName.focus(); el.pName.select(); }, 40);
+}
+function closeProductModal(){ el.productModal.hidden=true; editingProduct=null; }
+function saveProduct(){
+  var name=el.pName.value.trim();
+  if(!name){ el.productErr.textContent='제품명을 입력해 주세요.'; el.pName.focus(); return; }
+  var dup=db.products.some(function(p){ return p.name===name && p.code!==editingProduct; });
+  if(dup){ el.productErr.textContent='같은 이름의 제품이 이미 있습니다.'; return; }
+  var cat=el.pCat.value, basis=el.pBasis.value, memo=el.pMemo.value.trim();
+  if(editingProduct){
+    var p=prodByCode(editingProduct);
+    if(!p) return;
+    p.name=name; p.category=cat; p.basis=basis; p.memo=memo;
+    saveDB();
+    closeProductModal();
+    if(el.prodSelect.value===p.code) onProductChange();
+    renderAll();
+    toast('제품 정보를 수정했어요');
+  }else{
+    var code=nextCode();
+    db.products.push({code:code,name:name,category:cat,basis:basis,memo:memo,createdAt:todayISO()});
+    db.products.sort(function(a,b){ return a.code<b.code?-1:1; });
+    saveDB();
+    closeProductModal();
+    pendingProductSelect=code;
+    renderAll();
+    if(ui.tab==='record'){
+      el.prodSearch.value='';
+      fillProdSelect(el.prodSelect,'',code);
+      el.prodSelect.value=code;
+      onProductChange();
+    }
+    toast('제품을 등록했어요 · '+code);
+  }
+}
+el.btnPSave.addEventListener('click', saveProduct);
+el.btnPMClose.addEventListener('click', closeProductModal);
+el.productModal.addEventListener('click', function(e){ if(e.target===el.productModal) closeProductModal(); });
+el.pName.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); saveProduct(); } });
+el.btnNewProduct.addEventListener('click', function(){ openProductModal(null,''); });
+el.btnAddProduct.addEventListener('click', function(){ openProductModal(null,''); });
+
+function deleteProduct(code){
+  var p=prodByCode(code);
+  if(!p) return;
+  var n=db.purchases.filter(function(x){ return x.productCode===code; }).length;
+  confirmDialog({
+    title:'제품 삭제',
+    message:'“'+p.name+'” ('+code+')'+(n? '\n구매 이력 '+n+'건도 함께 삭제됩니다.':'\n구매 이력은 없습니다.')+'\n\n삭제할까요? 되돌릴 수 없습니다.',
+    okText: n? '제품+이력 삭제':'삭제',
+    danger:true
+  }).then(function(ok){
+    if(!ok) return;
+    db.products=db.products.filter(function(x){ return x.code!==code; });
+    db.purchases=db.purchases.filter(function(x){ return x.productCode!==code; });
+    saveDB();
+    if(el.prodSelect.value===code){ fillProdSelect(el.prodSelect,'',db.products[0]?db.products[0].code:''); onProductChange(); }
+    if(ui.reportCode===code) ui.reportCode=db.products[0]?db.products[0].code:null;
+    renderAll();
+    toast('제품을 삭제했어요');
+  });
+}
+
+/* ================= 영수증 파서 ================= */
+function cleanItemName(s){
+  var t=String(s||'').trim();
+  t=t.replace(/^[\s\-*•·\[\(\{]+/,'').replace(/[\s\-*•·\]\)\}]+$/,'');
+  t=t.replace(/^(상품명|품목명|품목|제품명|상품)\s*[:：]?\s*/,'');
+  t=t.replace(/\s*[\d,]{3,}\s*원.*$/,'');
+  t=t.replace(/\s{2,}/g,' ');
+  return t.trim();
+}
+function wonIn(line){
+  var m=String(line).match(/(-?)\s*([0-9][0-9,]{1,9})\s*원/);
+  if(!m) return null;
+  var n=Number(m[2].replace(/,/g,''));
+  if(!isFinite(n)) return null;
+  return m[1]==='-'? -n : n;
+}
+function normUnit(u){
+  var x=String(u||'').toLowerCase();
+  if(x==='l'||x==='리터') return 'L';
+  if(x==='kg') return 'kg';
+  if(x==='g') return 'g';
+  if(x==='ml') return 'ml';
+  return u;
+}
+function extractQty(text){
+  var s=String(text||'').replace(/\s+/g,' ');
+  var m=s.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*[×xX*]\s*(\d+)\s*(입|팩|개|구|병|봉|포)/i);
+  if(m){
+    var c=Number(String(m[1]).replace(',','.')), n=Number(m[3]);
+    return {qty:c*n, unit:normUnit(m[2]), detail:m[1]+m[2]+' × '+m[3]+m[4]+' = '+fmtQty(c*n)+normUnit(m[2])};
+  }
+  m=s.match(/(\d+)\s*(입|팩|개|구|병|봉|포)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)/i);
+  if(m){
+    var n2=Number(m[1]), c2=Number(String(m[3]).replace(',','.'));
+    return {qty:c2*n2, unit:normUnit(m[4]), detail:m[3]+m[4]+' × '+m[1]+m[2]+' = '+fmtQty(c2*n2)+normUnit(m[4])};
+  }
+  m=s.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|개|매|입|팩|구|병|봉|포|롤|장)/i);
+  if(m){
+    var u=m[2], q=Number(String(m[1]).replace(',','.'));
+    if(/^(입|팩|구|병|봉|포|롤|장)$/.test(u)) return {qty:q, unit:'개', detail:m[1]+u+' → '+fmtQty(q)+'개'};
+    return {qty:q, unit:normUnit(u), detail:m[1]+m[2]};
+  }
+  return null;
+}
+function parseDateIn(text){
+  var m=String(text).match(/(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*일?/);
+  if(m){ var a=isoFrom(m[1],m[2],m[3]); if(a) return a; }
+  m=String(text).match(/(\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  if(m){ var b=isoFrom('20'+m[1],m[2],m[3]); if(b) return b; }
+  m=String(text).match(/(?:^|[^\d])(\d{1,2})\s*[월\/.]\s*(\d{1,2})\s*일?(?!\d)/);
+  if(m){ var c=isoFrom(new Date().getFullYear(), m[1], m[2]); if(c) return c; }
+  return '';
+}
+function matchProductByName(name){
+  var n=String(name||'').toLowerCase().replace(/\s+/g,'');
+  if(!n) return null;
+  var best=null, bs=0;
+  db.products.forEach(function(p){
+    if(n.indexOf(p.code.toLowerCase())>=0){ bs=Math.max(bs,60); best=best||p; }
+    var words=p.name.toLowerCase().replace(/\(.*?\)/g,'').split(/\s+/).filter(function(w){ return w.length>=2; });
+    var score=0;
+    words.forEach(function(w){ if(n.indexOf(w)>=0) score+=w.length; });
+    if(score>bs){ bs=score; best=p; }
+  });
+  return bs>0? best:null;
+}
+function parseReceipt(text){
+  var lines=String(text||'').split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var r={
+    channel:'', store:'', date:'', itemName:'', qty:null, unit:'', qtyDetail:'',
+    gross:null, coupon:null, card:null, cardName:'', ship:null, shipFree:false, net:null,
+    url:'', fuelType:'', fuelLiters:null, isFuel:false, matchedCode:'', found:[], missing:[]
+  };
+
+  /* 채널 */
+  var joined=lines.join(' ');
+  var onlineHit=ONLINE_KEYS.some(function(k){ return joined.indexOf(k)>=0; });
+  var offlineHit=/매장|영수증|POS|계산대|셀프|주유|충전/.test(joined) && !onlineHit;
+  r.channel = onlineHit? 'online' : 'offline';
+
+  /* 매장 */
+  for(var i=0;i<STORE_KEYS.length;i++){
+    if(joined.indexOf(STORE_KEYS[i])>=0){ r.store=STORE_KEYS[i]; break; }
+  }
+  if(!r.store && lines.length){
+    var cand=cleanItemName(lines[0].replace(/\[[^\]]*\]/g,''));
+    cand=cand.replace(/(주문번호|승인|결제|일시|전화|TEL).*$/i,'').trim();
+    if(cand && cand.length<=20 && !/^[\d\s:.\-\/]+$/.test(cand)) r.store=cand;
+  }
+
+  /* 날짜 */
+  r.date=parseDateIn(joined);
+
+  /* 금액 분류 */
+  var LABEL = {
+    coupon:/쿠폰|할인쿠폰|상품쿠폰|즉시\s*할인|프로모션\s*할인|할인\s*-/,
+    card:/카드\s*(청구)?\s*할인|청구할인|카드사\s*할인/,
+    ship:/배송비|배송료|택배비|배송\s*요금/,
+    net:/결제\s*금액|승인\s*금액|승인|실\s*결제|청구\s*금액|총\s*결제|받을\s*금액|결제금액/,
+    gross:/상품\s*금액|판매\s*가|주문\s*금액|공급\s*가|총\s*상품|정가|소계/,
+    total:/합계|총액|총\s*금액/
+  };
+  var anyAmount=null;
+  lines.forEach(function(line){
+    var amt=wonIn(line);
+    if(amt==null) return;
+    if(/누적|잔액|한도|포인트|적립|잔여/.test(line)) return;
+    var abs=Math.abs(amt);
+    if(anyAmount==null || abs>anyAmount) anyAmount=abs;
+    if(LABEL.ship.test(line)){
+      if(/(?:^|[^0-9,])0\s*원|무료/.test(line)){ r.ship=0; r.shipFree=true; }
+      else if(r.ship==null){ r.ship=abs; r.shipFree=false; }
+      return;
+    }
+    /* 카드할인 줄이 '할인'만 보고 쿠폰으로 잡히지 않도록 카드를 먼저 본다 */
+    if(LABEL.card.test(line)){
+      if(r.card==null) r.card=abs;
+      var cm=line.match(/(삼성|신한|현대|KB|국민|롯데|하나|우리|BC|농협|NH|카카오뱅크|토스)\s*카드?/);
+      if(cm && !r.cardName) r.cardName=cm[1]+'카드';
+      return;
+    }
+    if(LABEL.coupon.test(line)){ if(r.coupon==null) r.coupon=abs; return; }
+    if(LABEL.net.test(line)){ if(r.net==null) r.net=abs; return; }
+    if(LABEL.gross.test(line)){ if(r.gross==null) r.gross=abs; return; }
+    if(LABEL.total.test(line)){ if(r.net==null) r.net=abs; return; }
+  });
+
+  /* 주유: 유종·주유/충전 맥락이 있을 때만 리터를 주유량으로 본다 ("생수 2L" 오인 방지) */
+  var fm=joined.match(/(휘발유|경유|고급유|LPG|등유)/);
+  if(fm) r.fuelType=fm[1];
+  r.isFuel = !!r.fuelType || /주유량|주유\s*[:：]|셀프\s*주유|주유소|충전소|리터당/.test(joined);
+  if(r.isFuel){
+    var lm=joined.match(/(\d+(?:[.,]\d+)?)\s*(?:L|리터)\b/i) || joined.match(/주유량\s*[:：]?\s*(\d+(?:[.,]\d+)?)/);
+    if(lm){
+      var lv=Number(String(lm[1]).replace(',','.'));
+      if(lv>0 && lv<300){ r.fuelLiters=lv; }
+    }
+  }
+
+  /* 품목명: 수량·단가 토큰이 있는 줄을 우선 */
+  var bestScore=-1, bestLine='', cands=[];
+  lines.forEach(function(line){
+    if(/결제|승인|합계|총액|할인|쿠폰|배송|카드|포인트|부가세|과세|면세|주문번호|사업자|대표|전화|TEL|영수증|일시|받는|보내는|주소|고객/.test(line)) return;
+    if(wonIn(line)!=null && !/[가-힣a-zA-Z]{2,}/.test(line)) return;
+    var score=0;
+    if(extractQty(line)) score+=3;
+    if(/[가-힣]{2,}/.test(line)) score+=2;
+    if(line.length>=4 && line.length<=32) score+=1;
+    if(wonIn(line)!=null) score+=1;
+    if(extractQty(line) && /[가-힣]{2,}/.test(line) && !/^(수량|규격|용량|중량|수량명)\s*[:：]/.test(line)) cands.push(line);
+    if(score>bestScore){ bestScore=score; bestLine=line; }
+  });
+  if(cands.length>=2) r.multiItem=cands.length;
+  if(bestLine){
+    r.itemName=cleanItemName(bestLine);
+    var q=extractQty(bestLine);
+    if(q){ r.qty=q.qty; r.unit=q.unit; r.qtyDetail=q.detail; }
+  }
+  /* "2L × 6입" 같은 묶음 표기는 줄 어디에 있든 전체 문장에서 다시 찾는다 */
+  var gq=extractQty(joined);
+  if(gq && (r.qty==null || gq.detail.indexOf('×')>=0)){
+    r.qty=gq.qty; r.unit=gq.unit; r.qtyDetail=gq.detail;
+  }
+
+  /* URL */
+  var um=joined.match(/https?:\/\/[^\s'"]+/);
+  if(um) r.url=um[0];
+
+  /* 금액 보정 */
+  var disc=(r.coupon||0)+(r.card||0);
+  if(r.gross==null && r.net!=null){ r.gross=r.net+disc-(r.ship||0); r.grossDerived=true; }
+  if(r.net==null && r.gross!=null){ r.net=Math.max(0, r.gross-disc+(r.ship||0)); r.netDerived=true; }
+  if(r.net==null && anyAmount!=null){ r.net=anyAmount; r.netDerived=true; }
+  if(r.gross==null && r.net!=null){ r.gross=r.net+disc-(r.ship||0); }
+
+  /* 제품 매칭 */
+  var mp=matchProductByName(r.itemName);
+  r.matchedCode = mp? mp.code : '';
+
+  /* 결과 목록 */
+  if(r.date) r.found.push(['구매일', fmtDate(r.date)]);
+  if(r.store) r.found.push(['구매처', r.store+' ('+CH_LABEL[r.channel]+')']);
+  if(r.itemName) r.found.push(['품목', clampStr(r.itemName, 26)]);
+  if(mp) r.found.push(['제품', mp.code+' '+mp.name]);
+  if(r.qty!=null && r.unit) r.found.push(['수량', fmtQty(r.qty)+r.unit+((r.qtyDetail && /[×→]/.test(r.qtyDetail))? ' ('+r.qtyDetail+')':'')]);
+  if(r.gross!=null) r.found.push(['구매금액', won(r.gross)+(r.grossDerived?' (역산)':'')]);
+  if(r.coupon) r.found.push(['쿠폰 할인', won(r.coupon)]);
+  if(r.card) r.found.push(['카드 할인', won(r.card)+(r.cardName?' · '+r.cardName:'')]);
+  if(r.shipFree) r.found.push(['배송비', '무료']);
+  else if(r.ship) r.found.push(['배송비', won(r.ship)]);
+  if(r.net!=null) r.found.push(['실결제액', won(r.net)+(r.netDerived?' (추정)':'')]);
+  if(r.isFuel && r.fuelType) r.found.push(['유종', r.fuelType]);
+  if(r.isFuel && r.fuelLiters) r.found.push(['주유량', fmtQty(r.fuelLiters)+'L']);
+  if(r.url) r.found.push(['URL', clampStr(r.url, 32)]);
+
+  if(!r.date) r.missing.push('구매일');
+  if(!r.store) r.missing.push('구매처');
+  if(!(r.qty>0) || !r.unit) r.missing.push('수량·단위');
+  if(!(r.net>0)) r.missing.push('실결제액');
+  if(r.itemName && !mp) r.missing.push('제품 매칭(신규 등록 필요)');
+  if(!r.itemName) r.missing.push('품목명');
+
+  return r;
+}
+function renderParseResult(r){
+  var ok=r.missing.length===0;
+  var cls=ok? 'ok':'warn';
+  var head=ok? '✅ 추출 완료' : '⚠ 수동 확인 필요';
+  var html='<div class="pr-head '+cls+'"><span>'+head+'</span><span class="cnt">'+r.found.length+'개 항목 인식'+(r.missing.length?' · '+r.missing.length+'개 확인':'')+'</span></div>';
+  if(r.found.length){
+    html+='<ul class="pr-list">'+r.found.map(function(f){
+      return '<li><span class="k">'+esc(f[0])+'</span><span class="v">'+esc(f[1])+'</span></li>';
+    }).join('')+'</ul>';
+  }else{
+    html+='<div class="empty" style="padding:12px">읽어낸 항목이 없어요. 아래 폼에 직접 입력해 주세요.</div>';
+  }
+  if(r.missing.length){
+    html+='<div class="pr-miss">확인 필요: '+esc(r.missing.join(', '))+' — 아래 폼에서 직접 채우거나 고쳐 주세요.</div>';
+  }
+  if(r.multiItem){
+    html+='<div class="pr-note">품목이 '+r.multiItem+'개로 보여요. 한 번에 한 품목씩 기록해야 단가가 정확해집니다.</div>';
+  }
+  var acts=[];
+  if(r.itemName && !r.matchedCode){
+    acts.push('<button type="button" class="btn soft small" id="prAddProduct">“'+esc(clampStr(r.itemName,18))+'” 제품 등록</button>');
+  }
+  if(!r.qty || !r.unit){ acts.push('<span class="hint">수량을 직접 입력하면 단가가 계산됩니다.</span>'); }
+  if(acts.length) html+='<div class="pr-actions">'+acts.join('')+'</div>';
+
+  el.parseResult.innerHTML=html;
+  el.parseResult.hidden=false;
+  var add=document.getElementById('prAddProduct');
+  if(add) add.addEventListener('click', function(){ openProductModal(null, r.itemName); });
+}
+function applyParsed(r){
+  if(r.channel) setChannel(r.channel);
+  if(r.store) el.store.value=r.store;
+  if(r.date) el.date.value=r.date;
+  if(r.url) el.url.value=r.url;
+  if(r.isFuel){
+    el.forceFuel.checked=true;
+    if(r.fuelLiters) el.fuelLiters.value=fmtQty(r.fuelLiters);
+    else if(r.qty>0 && r.unit==='L') el.fuelLiters.value=fmtQty(r.qty);
+  }else{
+    el.forceFuel.checked=false;
+  }
+  if(r.qty>0 && r.unit){
+    el.qty.value=fmtQty(r.qty);
+    el.unit.value=r.unit;
+  }
+  if(r.gross!=null) el.gross.value=fmtInt(r.gross);
+  if(r.coupon){ el.couponOn.checked=true; ui.couponOn=true; el.couponAmt.disabled=false; el.couponAmt.value=fmtInt(r.coupon); }
+  if(r.card){ el.cardOn.checked=true; ui.cardOn=true; el.cardName.disabled=false; el.cardAmt.disabled=false; el.cardAmt.value=fmtInt(r.card); if(r.cardName) el.cardName.value=r.cardName; }
+  if(r.shipFree){ setShipPaid(false); }
+  else if(r.ship){ setShipPaid(true); el.shipAmt.value=fmtInt(r.ship); }
+  if(r.fuelType){ el.fuelType.value=r.fuelType; }
+  if(r.fuelLiters){ el.fuelLiters.value=fmtQty(r.fuelLiters); }
+
+  /* 실결제: 파서가 찾은 값을 그대로 쓰고, 없으면 자동 계산 */
+  if(r.net!=null && r.net>0){ el.net.value=fmtInt(r.net); ui.netManual=true; el.btnRecalc.hidden=false; }
+  else { ui.netManual=false; el.btnRecalc.hidden=true; }
+
+  /* 제품 */
+  if(r.matchedCode){
+    el.prodSearch.value='';
+    fillProdSelect(el.prodSelect,'',r.matchedCode);
+    el.prodSelect.value=r.matchedCode;
+  }else if(r.itemName){
+    var guess=matchProductByName(r.itemName);
+    if(guess){ fillProdSelect(el.prodSelect,'',guess.code); el.prodSelect.value=guess.code; }
+  }
+  toggleFuelBox();
+  onProductChange();
+  if(r.tip) toast(r.tip);
+  renderParseResult(r);
+}
+el.btnParse.addEventListener('click', function(){
+  var text=el.receiptText.value.trim();
+  if(!text){ toast('영수증이나 결제문자를 먼저 붙여넣어 주세요'); el.receiptText.focus(); return; }
+  var r=parseReceipt(text);
+  applyParsed(r);
+  el.receiptBox.open=true;
+  el.parseResult.scrollIntoView({block:'nearest', behavior:'smooth'});
+});
+el.btnSampleCoupang.addEventListener('click', function(){
+  el.receiptText.value='쿠팡 주문번호 20261127-5512301\n2026-11-27 15:32 결제완료\n\n상품명: 제주삼다수 생수 2L 6입\n수량: 2L × 6입\n상품금액 5,880원\n쿠폰할인 -500원\n삼성카드 청구할인 -300원\n배송비 무료\n결제금액 5,080원';
+  el.receiptBox.open=true;
+  el.receiptText.focus();
+});
+el.btnSampleFuel.addEventListener('click', function(){
+  el.receiptText.value='[Web발신] SK에너지 11/26 18:04 승인 63,200원\n휘발유 40L 셀프주유\n누적 1,240,500원';
+  el.receiptBox.open=true;
+  el.receiptText.focus();
+});
+el.btnClearReceipt.addEventListener('click', function(){
+  el.receiptText.value='';
+  el.parseResult.hidden=true;
+  el.parseResult.innerHTML='';
+  el.receiptText.focus();
+});
+
+/* ================= 리포트 ================= */
+function kpiHtml(prod, rows){
+  var ups=rows.map(function(r){ return r.up; });
+  var min=Math.min.apply(null,ups), max=Math.max.apply(null,ups);
+  var minRow=rows[ups.indexOf(min)];
+  var last3=rows.slice(-3);
+  var avg3=last3.reduce(function(s,r){ return s+r.up; },0)/last3.length;
+  var last=rows[rows.length-1], prev=rows.length>1? rows[rows.length-2]:null;
+  var delta=prev? (last.up-prev.up)/prev.up*100 : null;
+  var totalNet=rows.reduce(function(s,r){ return s+r.p.net; },0);
+
+  var dHtml;
+  if(delta==null) dHtml='<span class="flat">비교할 이전 기록 없음</span>';
+  else if(Math.abs(delta)<0.05) dHtml='<span class="flat">보합 (0%)</span>';
+  else if(delta<0) dHtml='<span class="down">▼ '+Math.abs(delta).toFixed(1)+'%</span> 싸졌어요';
+  else dHtml='<span class="up">▲ '+Math.abs(delta).toFixed(1)+'%</span> 비싸졌어요';
+
+  return '<div class="kpis">'
+    + '<div class="kpi"><div class="k">역대 최저 단가</div><div class="v" style="color:#0F7B4F">'+upText(min,prod.basis)+'</div><div class="d">'+fmtDate(minRow.p.date)+' · '+esc(minRow.p.store)+'</div></div>'
+    + '<div class="kpi"><div class="k">최근 평균 단가 <span style="font-weight:600">('+last3.length+'회)</span></div><div class="v">'+upText(avg3,prod.basis)+'</div><div class="d">'+fmtDateShort(last3[0].p.date)+' ~ '+fmtDateShort(last3[last3.length-1].p.date)+'</div></div>'
+    + '<div class="kpi"><div class="k">직전 구매 대비</div><div class="v" style="font-size:15px">'+dHtml+'</div><div class="d">'+(prev? upText(prev.up,prod.basis)+' → '+upText(last.up,prod.basis) : '첫 기록')+'</div></div>'
+    + '<div class="kpi"><div class="k">누적 구매</div><div class="v">'+rows.length+'회 · '+won(totalNet)+'</div><div class="d">'+fmtDate(rows[0].p.date)+' ~ '+fmtDate(last.p.date)+'</div></div>'
+    + '</div>';
+}
+function chartCardHtml(prod, rows){
+  var n=rows.length;
+  var avg=rows.reduce(function(s,r){ return s+r.up; },0)/n;
+  return '<div class="card" style="margin-top:10px">'
+    + '<div class="sec-head"><h2>단가 추이</h2><span class="badge cat">'+esc(prod.basis)+' 기준 · '+n+'회</span></div>'
+    + '<div class="chart-box"><div id="chartHost"></div><div class="chart-tip" id="chartTip"></div></div>'
+    + '<div class="chart-legend"><span><i></i>실구매 단가</span><span><i class="dash"></i>평균 '+fmtPrice(avg)+'</span><span>점을 누르면 상세</span></div>'
+    + '<div class="chart-note">실제 지출금액(쿠폰·카드할인·배송비 반영)을 기준 단위로 나눈 값입니다.</div>'
+    + '</div>';
+}
+function storeTableHtml(prod, rows){
+  var groups={};
+  rows.forEach(function(r){
+    var k=r.p.channel+'|'+r.p.store;
+    if(!groups[k]) groups[k]=[];
+    groups[k].push(r);
+  });
+  var list=Object.keys(groups).map(function(k){
+    var arr=groups[k], last=arr[arr.length-1];
+    var ups=arr.map(function(x){ return x.up; });
+    return {
+      store: last.p.store, channel: last.p.channel,
+      min: Math.min.apply(null,ups), lastUp: last.up,
+      count: arr.length, lastDate: last.p.date,
+      url: arr.map(function(x){ return x.p.url; }).filter(Boolean).pop()||''
+    };
+  }).sort(function(a,b){ return a.min-b.min; });
+
+  var body=list.map(function(g,i){
+    return '<tr'+(i===0?' class="best"':'')+'>'
+      + '<td class="st"><b>'+esc(g.store)+'</b>'+(i===0?' <span class="badge best">최저</span>':'')+(g.url?' <a class="lnk" href="'+esc(g.url)+'" target="_blank" rel="noopener noreferrer" aria-label="구매 링크 열기">↗</a>':'')
+      + '<span class="s"><span class="badge '+g.channel+'">'+CH_LABEL[g.channel]+'</span> 최근 '+fmtDateShort(g.lastDate)+'</span></td>'
+      + '<td class="num" style="color:#0B5340;font-weight:800">'+fmtPrice(g.min)+'</td>'
+      + '<td class="num">'+fmtPrice(g.lastUp)+'</td>'
+      + '<td class="num">'+g.count+'회</td>'
+      + '</tr>';
+  }).join('');
+
+  return '<div class="card" style="margin-top:10px">'
+    + '<div class="sec-head"><h2>구매처별 최저가</h2><span class="meta">'+esc(prod.basis)+' 기준, 싼 순</span></div>'
+    + '<div class="table-wrap"><table class="store-table"><thead><tr>'
+    + '<th>구매처</th><th class="num">최저 단가</th><th class="num">최근 단가</th><th class="num">횟수</th>'
+    + '</tr></thead><tbody>'+body+'</tbody></table></div>'
+    + '</div>';
+}
+function recentListHtml(prod, rows){
+  var items=rows.slice().reverse();
+  return '<div class="card" style="margin-top:10px">'
+    + '<div class="sec-head"><h2>이 제품 구매 기록</h2><span class="meta">'+items.length+'건 · 누르면 수정</span></div>'
+    + '<div class="hist-list">'+items.map(function(r){
+        var p=r.p;
+        return '<div class="hist" data-edit="'+esc(p.id)+'">'
+          + '<div class="hist-main">'
+            + '<div class="hist-top"><b>'+esc(p.store)+'</b><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.coupon?'<span class="badge">쿠폰</span>':'')+(p.card?'<span class="badge">카드</span>':'')+(p.shipFree?'':'<span class="badge">배송</span>')+'</div>'
+            + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+fmtQty(p.qty)+' '+p.unit+'</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
+          + '</div>'
+          + '<div class="hist-price">'+upText(r.up,prod.basis)+'<small>실지출 '+won(p.net)+'</small></div>'
+        + '</div>';
+      }).join('')+'</div>'
+    + '</div>';
+}
+function renderReport(){
+  var keep=ui.reportCode || el.repSelect.value || (db.products[0]? db.products[0].code:'');
+  fillProdSelect(el.repSelect, el.repSearch.value, keep);
+  var code=el.repSelect.value;
+  ui.reportCode=code||null;
+  var prod=code? prodByCode(code):null;
+
+  if(!prod){
+    el.repMain.innerHTML='<div class="card"><div class="empty"><b>제품이 없습니다</b>「관리」에서 제품을 먼저 등록해 주세요.</div></div>';
+    return;
+  }
+  var items=purchasesOf(prod.code);
+  var rows=items.map(function(p){ return {p:p, up:upOf(p)}; }).filter(function(r){ return r.up!=null; });
+
+  if(!rows.length){
+    el.repMain.innerHTML='<div class="card" style="margin-top:10px"><div class="empty"><b>'+esc(prod.name)+'</b>'
+      + (items.length? '이 제품의 기록에 단가를 계산할 수 있는 수량·금액이 없습니다.' : '이 제품의 구매 이력이 아직 없습니다.')
+      + '<div style="margin-top:10px"><button type="button" class="btn soft small" id="btnGoRecord">이 제품으로 기록 추가</button></div></div></div>';
+    var go=document.getElementById('btnGoRecord');
+    if(go) go.addEventListener('click', function(){
+      showTab('record');
+      fillProdSelect(el.prodSelect,'',prod.code);
+      el.prodSelect.value=prod.code;
+      onProductChange();
+      el.store.focus();
+    });
+    return;
+  }
+
+  el.repMain.innerHTML = kpiHtml(prod, rows) + chartCardHtml(prod, rows) + storeTableHtml(prod, rows) + recentListHtml(prod, rows);
+  ui.chart={rows:rows, prod:prod};
+  drawChart(rows, prod);
+
+  $$('#repMain [data-edit]').forEach(function(node){
+    node.addEventListener('click', function(){ editPurchase(node.getAttribute('data-edit')); });
+  });
+  $$('#repMain .chart-box a').forEach(function(a){ a.addEventListener('click', function(e){ e.stopPropagation(); }); });
+}
+el.repSelect.addEventListener('change', function(){
+  ui.reportCode=el.repSelect.value;
+  renderReport();
+});
+el.repSearch.addEventListener('input', function(){
+  fillProdSelect(el.repSelect, el.repSearch.value, ui.reportCode);
+  ui.reportCode=el.repSelect.value;
+  renderReport();
+});
+el.btnReportAdd.addEventListener('click', function(){
+  showTab('record');
+  if(ui.reportCode){
+    fillProdSelect(el.prodSelect,'',ui.reportCode);
+    el.prodSelect.value=ui.reportCode;
+    onProductChange();
+  }
+  el.store.focus();
+});
+
+/* ================= SVG 차트 ================= */
+function niceScale(lo, hi, ticks){
+  var span=(hi-lo)||1;
+  var raw=span/ticks;
+  var mag=Math.pow(10, Math.floor(Math.log10(raw)));
+  var norm=raw/mag;
+  var step=(norm<=1?1: norm<=2?2: norm<=2.5?2.5: norm<=5?5:10)*mag;
+  return {lo: Math.floor(lo/step)*step, hi: Math.ceil(hi/step)*step, step: step};
+}
+function drawChart(rows, prod){
+  var host=document.getElementById('chartHost');
+  if(!host) return;
+  var box=host.parentElement;
+  var width=Math.max(260, Math.floor((box?box.clientWidth:320) - 2));
+  width=Math.min(820, width);
+  var H=214, padL=50, padR=16, padT=22, padB=28;
+  var pw=Math.max(60,width-padL-padR), ph=H-padT-padB;
+  var vals=rows.map(function(r){ return r.up; });
+  var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+  if(hi-lo<1e-9){ var d=Math.max(hi*0.08, 1); lo-=d; hi+=d; }
+  else{ var pad=(hi-lo)*0.15; lo-=pad; hi+=pad; }
+  var sc=niceScale(lo, hi, 4);
+  lo=sc.lo; hi=sc.hi;
+  var tickN=Math.max(2, Math.round((hi-lo)/sc.step));
+  var X=function(i){ return rows.length===1? padL+pw/2 : padL+(i/(rows.length-1))*pw; };
+  var Y=function(v){ return padT+(1-(v-lo)/(hi-lo))*ph; };
+  var avg=vals.reduce(function(a,b){ return a+b; },0)/vals.length;
+
+  var svg='';
+  var t, v, y;
+  for(t=0;t<=tickN;t++){
+    v=lo+sc.step*t; y=Y(v);
+    svg+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(width-padR)+'" y2="'+y.toFixed(1)+'" stroke="#EDF0F5" stroke-width="1"/>';
+    svg+='<text x="'+(padL-8)+'" y="'+(y+3.4).toFixed(1)+'" text-anchor="end" font-size="9.5" fill="#7A8699">'+fmtAxis(v)+'</text>';
+  }
+  var linePath=rows.map(function(r,i){ return (i?'L':'M')+X(i).toFixed(1)+','+Y(r.up).toFixed(1); }).join(' ');
+  if(rows.length>1){
+    var bottom=(padT+ph).toFixed(1);
+    svg+='<path d="'+linePath+' L'+X(rows.length-1).toFixed(1)+','+bottom+' L'+X(0).toFixed(1)+','+bottom+' Z" fill="#0F6B4F" opacity="0.07"/>';
+    svg+='<path d="'+linePath+'" fill="none" stroke="#0F6B4F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  var ay=Y(avg);
+  svg+='<line x1="'+padL+'" y1="'+ay.toFixed(1)+'" x2="'+(width-padR)+'" y2="'+ay.toFixed(1)+'" stroke="#98A2B3" stroke-width="1.1" stroke-dasharray="5 4"/>';
+
+  var minV=Math.min.apply(null,vals), minI=vals.indexOf(minV);
+  rows.forEach(function(r,i){
+    var isLast=i===rows.length-1, isMin=i===minI;
+    svg+='<circle class="pt" data-i="'+i+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(r.up).toFixed(1)+'" r="'+(isLast?4.6:3.6)+'" fill="'+(isLast?'#0F6B4F':'#FFFFFF')+'" stroke="#0F6B4F" stroke-width="2"/>';
+    if(isMin && rows.length>1){
+      var mAnchor = i===0? 'start' : (i===rows.length-1? 'end' : 'middle');
+      var mdx = i===0? 4 : (i===rows.length-1? -4 : 0);
+      var mBelow = Y(r.up) > padT + ph*0.55;
+      var my = Y(r.up) + (mBelow? 15 : -9);
+      svg+='<text x="'+(X(i)+mdx).toFixed(1)+'" y="'+my.toFixed(1)+'" text-anchor="'+mAnchor+'" font-size="9.5" font-weight="800" fill="#0F7B4F" paint-order="stroke" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round">최저</text>';
+    }
+  });
+
+  /* x축 날짜 라벨 */
+  var idxs=[0];
+  if(rows.length>2) idxs.push(Math.floor((rows.length-1)/2));
+  if(rows.length>1) idxs.push(rows.length-1);
+  idxs=idxs.filter(function(x,i){ return idxs.indexOf(x)===i; });
+  idxs.forEach(function(i){
+    var anchor='middle';
+    if(i===0) anchor='start';
+    if(i===rows.length-1 && rows.length>1) anchor='end';
+    svg+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+anchor+'" font-size="9.5" fill="#7A8699">'+fmtDateShort(rows[i].p.date)+'</text>';
+  });
+
+  var summary=esc(prod.name)+' 단가 추이, '+rows.length+'회 구매, 최저 '+fmtPrice(minV)+', 최근 '+fmtPrice(vals[vals.length-1]);
+  host.innerHTML='<svg viewBox="0 0 '+width+' '+H+'" style="display:block;width:100%;height:auto" role="img" aria-label="'+summary+'">'+svg+'</svg>';
+  bindTip(rows, prod, X, Y, width, host);
+}
+function bindTip(rows, prod, X, Y, width, host){
+  var tip=document.getElementById('chartTip');
+  var svg=host.querySelector('svg');
+  if(!tip || !svg) return;
+  function show(clientX, clientY){
+    var rect=svg.getBoundingClientRect();
+    var scale=rect.width/width;
+    var px=(clientX-rect.left)/scale;
+    var best=0, bd=1e9;
+    rows.forEach(function(r,i){ var d=Math.abs(X(i)-px); if(d<bd){ bd=d; best=i; } });
+    var r=rows[best];
+    tip.innerHTML='<b>'+fmtDate(r.p.date)+'</b><br>'+esc(r.p.store)+' · '+CH_LABEL[r.p.channel]+'<br>'+upText(r.up,prod.basis)+'<br>실결제 '+won(r.p.net);
+    tip.style.display='block';
+    var tw=tip.offsetWidth, th=tip.offsetHeight;
+    var lx=X(best)*scale, ly=Y(r.up)*scale;
+    var left=Math.max(tw/2+2, Math.min(rect.width-tw/2-2, lx));
+    tip.style.left=left+'px';
+    tip.style.top=Math.max(ly-10, th+2)+'px';
+    $$('.pt', svg).forEach(function(c){ c.setAttribute('r', c.getAttribute('data-i')===String(best)? '5.6':'3.6'); });
+  }
+  svg.addEventListener('pointermove', function(e){ show(e.clientX, e.clientY); });
+  svg.addEventListener('pointerdown', function(e){ show(e.clientX, e.clientY); });
+  svg.addEventListener('pointerleave', function(){
+    tip.style.display='none';
+    $$('.pt', svg).forEach(function(c, i){ c.setAttribute('r', i===rows.length-1?'4.6':'3.6'); });
+  });
+}
+var resizeTimer=null;
+window.addEventListener('resize', function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    if(ui.tab==='report' && ui.chart) drawChart(ui.chart.rows, ui.chart.prod);
+  }, 180);
+});
+
+/* ================= 관리: 제품 목록 ================= */
+function renderProducts(){
+  el.prodList.innerHTML=db.products.map(function(p){
+    var n=db.purchases.filter(function(x){ return x.productCode===p.code; }).length;
+    return '<div class="prod-item">'
+      + '<div class="pi-main">'
+        + '<div class="pi-top"><span class="code">'+p.code+'</span><span>'+esc(p.name)+'</span></div>'
+        + '<div class="pi-sub"><span class="badge cat">'+esc(p.category)+'</span><span>비교 '+esc(p.basis)+'</span><span>이력 '+n+'건</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
+      + '</div>'
+      + '<div class="pi-acts"><button type="button" data-pedit="'+p.code+'">수정</button><button type="button" class="danger" data-pdel="'+p.code+'">삭제</button></div>'
+    + '</div>';
+  }).join('') || '<div class="empty">등록된 제품이 없습니다.</div>';
+
+  el.prodList.querySelectorAll('[data-pedit]').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); openProductModal(b.getAttribute('data-pedit'),''); });
+  });
+  el.prodList.querySelectorAll('[data-pdel]').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); deleteProduct(b.getAttribute('data-pdel')); });
+  });
+}
+
+/* ================= 관리: 이력 ================= */
+function filteredPurchases(){
+  var from=el.fFrom.value, to=el.fTo.value, cat=el.fCat.value, ch=el.fCh.value;
+  var q=el.fQ.value.trim().toLowerCase();
+  return db.purchases.filter(function(p){
+    if(from && p.date<from) return false;
+    if(to && p.date>to) return false;
+    var prod=prodByCode(p.productCode);
+    if(cat && (!prod || prod.category!==cat)) return false;
+    if(ch && p.channel!==ch) return false;
+    if(q){
+      var hay=(p.store+' '+(prod?prod.name+' '+prod.code:'')+' '+(p.memo||'')).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  }).sort(function(a,b){ return a.date<b.date? 1 : a.date>b.date? -1 : (a.createdAt<b.createdAt?1:-1); });
+}
+function renderHistory(){
+  var list=filteredPurchases();
+  var sum=list.reduce(function(s,p){ return s+p.net; },0);
+  el.histCount.textContent=db.purchases.length+'건 저장';
+  el.filterCnt.textContent=list.length+'건 · 합계 '+won(sum);
+
+  if(!list.length){
+    el.histList.innerHTML='<div class="empty"><b>조건에 맞는 이력이 없습니다</b>필터를 바꾸거나 「기록」 탭에서 새로 저장해 보세요.</div>';
+    return;
+  }
+  var shown=list.slice(0, ui.histLimit);
+  el.histList.innerHTML=shown.map(function(p){
+    var prod=prodByCode(p.productCode);
+    var up=upOf(p);
+    return '<div class="hist" data-hid="'+esc(p.id)+'">'
+      + '<div class="hist-main">'
+        + '<div class="hist-top"><span class="code">'+p.productCode+'</span><b>'+esc(prod?prod.name:p.productCode)+'</b><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.fuelType?'<span class="badge">'+esc(p.fuelType)+'</span>':'')+'</div>'
+        + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+esc(p.store)+'</span><span>'+fmtQty(p.qty)+' '+p.unit+'</span><span>실지출 '+won(p.net)+'</span>'
+          + (p.coupon?'<span>쿠폰 '+won(p.coupon)+'</span>':'')+(p.card?'<span>카드 '+won(p.card)+'</span>':'')+(p.ship?'<span>배송 '+won(p.ship)+'</span>':'')
+          + (p.url?'<a class="lnk" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">구매 링크 ↗</a>':'')
+        + '</div>'
+      + '</div>'
+      + '<div class="hist-price">'+(up!=null? upText(up, prod?prod.basis:'1개') : '—')+'<small>'+esc(p.memo||'')+'</small></div>'
+      + '<div class="hist-acts"><button type="button" data-hedit="'+esc(p.id)+'">수정</button><button type="button" class="danger" data-hdel="'+esc(p.id)+'">삭제</button></div>'
+    + '</div>';
+  }).join('')
+   + (list.length>ui.histLimit? '<button type="button" class="btn ghost block" id="histMore" style="margin-top:2px">'+(list.length-ui.histLimit)+'건 더 보기</button>' : '');
+
+  var more=document.getElementById('histMore');
+  if(more) more.addEventListener('click', function(){ ui.histLimit+=30; renderHistory(); });
+
+  el.histList.querySelectorAll('[data-hedit]').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); editPurchase(b.getAttribute('data-hedit')); });
+  });
+  el.histList.querySelectorAll('[data-hdel]').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); deletePurchase(b.getAttribute('data-hdel')); });
+  });
+  el.histList.querySelectorAll('[data-hid]').forEach(function(node){
+    node.addEventListener('click', function(e){
+      if(e.target.closest('a') || e.target.closest('button')) return;
+      editPurchase(node.getAttribute('data-hid'));
+    });
+  });
+}
+['fFrom','fTo','fCat','fCh'].forEach(function(k){ el[k].addEventListener('change', function(){ ui.histLimit=30; renderHistory(); }); });
+el.fQ.addEventListener('input', function(){ ui.histLimit=30; renderHistory(); });
+el.btnClearFilters.addEventListener('click', function(){
+  el.fFrom.value=''; el.fTo.value=''; el.fCat.value=''; el.fCh.value=''; el.fQ.value='';
+  ui.histLimit=30;
+  renderHistory();
+});
+
+/* ================= 백업 ================= */
+function exportJSON(){
+  var data={app:'consumer-report', version:1, exportedAt:new Date().toISOString(), products:db.products, purchases:db.purchases};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  a.download='consumer-report-'+todayISO().replace(/-/g,'')+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  toast('JSON 백업 파일을 내려받았어요');
+}
+function pickImport(){ el.fileImport.value=''; el.fileImport.click(); }
+el.fileImport.addEventListener('change', function(){
+  var f=el.fileImport.files && el.fileImport.files[0];
+  if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var d=null;
+    try{ d=JSON.parse(String(reader.result)); }
+    catch(e){ toast('JSON 형식이 아니에요'); return; }
+    if(!d || !Array.isArray(d.products) || !Array.isArray(d.purchases)){ toast('백업 파일 형식이 아니에요'); return; }
+    var norm=normalizeDB(d);
+    if(!norm.products.length){ toast('불러올 제품이 없어요'); return; }
+    confirmDialog({
+      title:'백업 파일 가져오기',
+      message:'제품 '+norm.products.length+'개 · 이력 '+norm.purchases.length+'건을 불러옵니다.\n지금 저장된 데이터(제품 '+db.products.length+'개 · 이력 '+db.purchases.length+'건)는 백업 파일 내용으로 교체됩니다.',
+      okText:'교체하기',
+      danger:true
+    }).then(function(ok){
+      if(!ok) return;
+      db=norm;
+      saveDB();
+      fillProdSelect(el.prodSelect,'',db.products[0]?db.products[0].code:'');
+      ui.reportCode=db.products[0]?db.products[0].code:null;
+      resetForm(false);
+      renderAll();
+      toast('백업 파일로 복원했어요 · 이력 '+db.purchases.length+'건');
+    });
+  };
+  reader.readAsText(f);
+});
+el.btnExport2.addEventListener('click', exportJSON);
+el.btnExportTop.addEventListener('click', exportJSON);
+el.btnImport2.addEventListener('click', pickImport);
+el.btnImportTop.addEventListener('click', pickImport);
+
+/* ================= 전체 렌더 ================= */
+function renderAll(){
+  updateHead();
+  renderStoreList();
+  fillProdSelect(el.prodSelect, el.prodSearch.value, el.prodSelect.value);
+  if(pendingProductSelect){ el.prodSelect.value=pendingProductSelect; pendingProductSelect=null; }
+  onProductChange();
+  renderProducts();
+  renderHistory();
+  if(ui.tab==='report') renderReport();
+}
+
+/* ================= 초기화 ================= */
+function init(){
+  setChannel('offline');
+  setShipPaid(false);
+  fillProdSelect(el.prodSelect,'',db.products[0]?db.products[0].code:'');
+  fillProdSelect(el.repSelect,'',db.products[0]?db.products[0].code:'');
+  el.repSelect.value=db.products[0]?db.products[0].code:'';
+  ui.reportCode=el.repSelect.value;
+  el.date.value=todayISO();
+  el.prodHint.innerHTML='';
+  renderAll();
+  setChannel('offline');
+  el.gross.value=''; el.net.value='';
+  recalc();
+  setChannel('offline');
+  onProductChange();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
