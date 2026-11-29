@@ -2160,7 +2160,12 @@ function saveProduct(){
     saveDB();
     closeProductModal();
     /* 기준이 바뀌면 기존 이력 단가가 즉시 새 기준으로 다시 계산된다 (저장 단가 없이 매번 계산) */
-    if(oldBasis!==basis) toast('비교 기준을 '+oldBasis+' → '+basis+'로 바꿨어요 · 기존 이력 단가도 다시 계산됩니다');
+    if(oldBasis!==basis){
+      var bad=db.records.filter(function(r){ return r.productCode===p.code && !unitCompat(r.unit, basis, r.packCount); }).length;
+      toast(bad
+        ? '비교 기준을 '+oldBasis+' → '+basis+'로 바꿨어요 · 단위가 맞지 않는 이력 '+bad+'건은 단가 표시에서 빠집니다'
+        : '비교 기준을 '+oldBasis+' → '+basis+'로 바꿨어요 · 기존 이력 단가도 다시 계산됩니다');
+    }
     renderAll();
     if(ui.tab==='report') renderReport(false);
     return;
