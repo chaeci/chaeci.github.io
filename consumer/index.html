@@ -153,6 +153,10 @@
   .pay-head{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#2B4C7E;flex-wrap:wrap}
   .pay-value{font-size:19px;font-weight:800;color:#1D4ED8;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px}
   .pay-desc{font-size:10.5px;color:#475467;font-weight:600;line-height:1.45}
+  .pay-box.deduct{border-color:#E7DFC9;background:#FEFCF5}
+  .pay-box.deduct .pay-head{color:#7A5B12}
+  .pay-box.deduct .pay-value{color:#8A6414}
+  .pay-box.deduct .pay-desc{color:#7A5B12}
 
   .tog-list{display:flex;flex-direction:column;gap:7px}
   .tog{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);border-radius:11px;background:#FBFCFE;min-width:0}
@@ -167,6 +171,28 @@
   .tog-side input{width:88px;height:34px;font-size:13px;text-align:right;padding:0 8px}
   .tog-side input.name{width:76px;text-align:left;font-size:12px}
   .tog-side .u{font-size:11px;color:var(--muted);font-weight:700}
+
+  /* ===== v1.3: 멀티 쿠폰 ===== */
+  .coupon-box{display:flex;flex-direction:column;gap:7px;border:1px solid #D9E7E0;background:#F6FBF8;border-radius:11px;padding:9px 10px;min-width:0}
+  .coupon-rows{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .coup-row{display:flex;align-items:center;gap:5px;min-width:0}
+  .coup-row .c-name{flex:1 1 auto;min-width:0;height:34px;font-size:12px;padding:0 8px;border-radius:8px}
+  .coup-row .c-amt{flex:0 0 84px;width:84px;height:34px;font-size:13px;text-align:right;padding:0 7px;border-radius:8px}
+  .coup-row .u{font-size:11px;color:var(--muted);font-weight:700;flex:0 0 auto}
+  .coup-row .c-del{flex:0 0 auto;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--bad);font-size:12px;display:grid;place-items:center;font-weight:700}
+  .coup-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .coup-sum{font-size:11.5px;font-weight:800;color:var(--brand-ink);background:var(--brand-soft);border-radius:7px;padding:4px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .coup-sum.zero{background:#F0F3F8;color:var(--muted)}
+
+  /* ===== v1.3: 포인트 더하기/차감 모드 ===== */
+  .point-mode{display:flex;flex-direction:column;gap:6px;border:1px solid #DDE5F7;background:#F7F9FF;border-radius:11px;padding:9px 10px;min-width:0}
+  .point-mode .seg{background:#E4E9F4;height:auto;padding:3px}
+  .point-mode .seg button{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.2;padding:0 4px}
+  .point-mode .seg button b{font-size:11.5px;font-weight:800;white-space:nowrap}
+  .point-mode .seg button span{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .point-mode .seg button.on span{color:#1D4ED8}
+  .mode-hint{font-size:11px;color:var(--ink2);font-weight:600;line-height:1.55}
+  .mode-hint b{font-weight:800;color:#1D4ED8}
 
   .fuel-box{border:1px solid #E7DFC9;background:#FEFCF5;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:9px}
   .fuel-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#7A5B12}
@@ -436,13 +462,13 @@
           <div class="qty-total" id="qtyTotal">용량과 개수를 입력하면 총량이 계산됩니다.</div>
         </div>
         <div class="field">
-          <label class="lab" for="gross">④ 구매금액 <span class="opt">(할인 전)</span></label>
+          <label class="lab" for="gross">④ 구매금액 <span class="opt" id="grossOpt">(할인 전)</span></label>
           <div class="money"><input type="text" id="gross" inputmode="numeric" placeholder="0"><span class="u">원</span></div>
         </div>
 
         <div class="span2 up-card">
           <div class="up-top">
-            <span class="lab" style="margin:0">⑤ 단위별 단가 <span class="opt">자동 계산</span></span>
+            <span class="lab" style="margin:0">⑤ 단위별 단가 <span class="opt">자동 계산</span> <span class="badge point" id="upPointBadge" hidden>포인트 더함</span></span>
             <span class="up-basis" id="upBasis">1L 기준</span>
           </div>
           <div class="up-value" id="upValue">—</div>
@@ -466,8 +492,14 @@
         <div class="span2 tog-list">
           <div class="tog">
             <label class="switch"><input type="checkbox" id="couponOn" aria-label="쿠폰 할인 사용"><i></i></label>
-            <span class="tog-label">⑧ 쿠폰 할인</span>
-            <span class="tog-side"><input type="text" id="couponAmt" inputmode="numeric" placeholder="0" aria-label="쿠폰 할인액" disabled><span class="u">원</span></span>
+            <span class="tog-label">⑧ 쿠폰 할인 <span class="opt" id="couponSumLabel"></span></span>
+          </div>
+          <div class="coupon-box" id="couponBox" hidden>
+            <div class="coupon-rows" id="couponRows"></div>
+            <div class="coup-foot">
+              <button type="button" class="btn ghost small" id="btnAddCoupon">+ 쿠폰 추가</button>
+              <span class="coup-sum zero" id="couponSum">총 0원 · 0장</span>
+            </div>
           </div>
           <div class="tog">
             <label class="switch"><input type="checkbox" id="cardOn" aria-label="카드 할인 사용"><i></i></label>
@@ -478,6 +510,13 @@
             <label class="switch"><input type="checkbox" id="pointOn" aria-label="포인트 사용"><i></i></label>
             <span class="tog-label">⑩ 포인트 사용 <span class="opt" style="font-weight:600;color:var(--muted)">(적립금·캐시)</span></span>
             <span class="tog-side"><input type="text" id="pointAmt" inputmode="numeric" placeholder="0" aria-label="사용 포인트" disabled><span class="u">원</span></span>
+          </div>
+          <div class="point-mode" id="pointModeWrap" hidden>
+            <div class="seg" role="group" aria-label="포인트 계산 방식">
+              <button type="button" data-pmode="add" aria-pressed="false"><b>실결제에 더하기</b><span>구매 후 · 영수증</span></button>
+              <button type="button" data-pmode="deduct" aria-pressed="false"><b>정가에서 차감</b><span>구매 전 · 비교</span></button>
+            </div>
+            <div class="mode-hint" id="pointModeHint"></div>
           </div>
           <div class="tog">
             <span class="tog-label" style="flex:0 0 auto">⑪ 배송비</span>
@@ -491,15 +530,15 @@
 
         <div class="span2" style="border-top:1px dashed var(--line);padding-top:11px">
           <div class="field">
-            <label class="lab" for="net">⑫ 실질 구매금액 <span class="opt">단가·그래프 기준</span></label>
+            <label class="lab" for="net"><span id="netLab">⑫ 실질 구매금액</span> <span class="opt" id="netOpt">단가·그래프 기준</span> <span class="badge point" id="netModeBadge" hidden>포인트 더함</span></label>
             <div class="money"><input type="text" id="net" inputmode="numeric" placeholder="0" style="height:46px;font-size:19px;font-weight:800;color:#0B5340;background:#F7FBF9;border-color:#CFE6DC"><span class="u">원</span></div>
             <div class="hint" id="netCalc">구매금액 − 쿠폰 − 카드할인 + 배송비</div>
             <button type="button" class="linkbtn" id="btnRecalc" hidden>자동 계산으로 되돌리기</button>
           </div>
           <div class="pay-box" id="payBox">
-            <div class="pay-head">🧾 카드/현금 실결제액 <span class="badge paid">영수증 대조용</span></div>
+            <div class="pay-head"><span id="payHead">🧾 카드/현금 실결제액</span> <span class="badge paid" id="payBadge">영수증 대조용</span></div>
             <div class="pay-value" id="payValue">—</div>
-            <div class="pay-desc" id="payDesc">실질 구매금액 − 사용 포인트</div>
+            <div class="pay-desc" id="payDesc">실질 구매금액과 같아요</div>
           </div>
         </div>
 
@@ -606,7 +645,7 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v1.2 · 단가 = 실질 구매금액 기준<br>(쿠폰·카드할인·배송비 반영, 사용 포인트 포함)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
+  <p class="foot">채씨네 알뜰소비장터 v1.3 · 단가 = ⑫ 금액 기준<br>(쿠폰(여러 장)·카드할인·배송비 반영 · 포인트는 더하기/차감 선택)<br>모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -777,6 +816,23 @@ function unitPrice(net, qty, unit, basis, packCount){
 function uid(){ return 'b-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 
 /* ================= 저장소 ================= */
+/* v1.3: 쿠폰 배열 정리 — coupons: [{name, amount}] / 예전 단일 coupon 금액도 받아준다 */
+function normalizeCoupons(arr, fallback){
+  var out=[];
+  if(Array.isArray(arr)){
+    arr.forEach(function(c){
+      var a=Number(c && c.amount);
+      if(!isFinite(a) || a<0) a=0;
+      var n=String((c && c.name)||'').slice(0,20);
+      if(a>0 || n) out.push({name:n, amount:Math.round(a)});
+    });
+  }
+  if(!out.length){
+    var f=Number(fallback);
+    if(isFinite(f) && f>0) out.push({name:'쿠폰', amount:Math.round(f)});
+  }
+  return out.slice(0,10);
+}
 function normalizePurchase(p){
   var unit = UNITS.indexOf(p.unit)>=0? p.unit : '개';
   /* v1.1: ③ 수량 분리 입력 — unitAmount(낱개 용량) × packCount(개수). 기존 단일 qty 레코드는 unitAmount=qty, packCount=1 */
@@ -790,24 +846,46 @@ function normalizePurchase(p){
   unitAmt = Math.round(unitAmt*1000)/1000;
   pack = Math.round(pack*1000)/1000;
   var q = Math.round(unitAmt*pack*1000)/1000;
-  var gross=Number(p.gross)||0, coupon=Number(p.coupon)||0, card=Number(p.card)||0, ship=Number(p.ship)||0;
-  var net = (p.net==null || p.net==='') ? Math.max(0, gross-coupon-card+ship) : Number(p.net);
-  if(!isFinite(net)) net=0;
+  var gross=Number(p.gross)||0, card=Number(p.card)||0, ship=Number(p.ship)||0;
+  /* v1.3: 쿠폰 멀티 — coupons 배열과 coupon(합계)를 함께 관리 */
+  var coupons=normalizeCoupons(p.coupons, (p.coupon!=null? p.coupon : p.couponAmount));
+  var coupon=Math.round(couponSumOf(coupons));
+  var pm=(p.pointMode==='add'||p.pointMode==='deduct')? p.pointMode : '';
+  var paidBase=Math.max(0, gross-coupon-card+ship);
   /* v1.1: 포인트 사용 여부·사용액 (기존 레코드는 0 / false로 하위 호환) */
   var used = Number(p.usedPoints); if(!isFinite(used) || used<0) used=0;
   var usePoint = (p.usePoint===true || p.usePoint==='true' || p.usePoint===1 || used>0);
   if(!usePoint) used=0;
-  if(used>net) used=net;
+  if(gross>0 && used>gross) used=gross;
+  /* v1.3: 포인트 모드별 실질/실제결제
+     add    → 실질 = 결제베이스 + 포인트, 카드/현금 = 결제베이스
+     deduct → 실질 = 결제베이스 − 포인트, 카드/현금 = 결제베이스
+     레거시(v1.1·v1.2, pointMode 없음) → 실질 = 결제베이스, 카드/현금 = 실질 − 포인트 */
+  var net, paid;
+  if(pm==='add'){
+    net = (p.net==null || p.net==='')? Math.max(0, paidBase+used) : Number(p.net);
+    paid = paidBase;
+  }else if(pm==='deduct'){
+    net = (p.net==null || p.net==='')? Math.max(0, paidBase-used) : Number(p.net);
+    paid = paidBase;
+  }else{
+    net = (p.net==null || p.net==='')? paidBase : Number(p.net);
+    paid = Math.max(0, net-used);
+  }
+  if(!isFinite(net)) net=0;
+  if(!isFinite(paid)) paid=0;
   return {
     id: p.id? String(p.id) : uid(),
     productCode: String(p.productCode||''),
     channel: p.channel==='online'? 'online':'offline',
     store: String(p.store||'').slice(0,40),
     qty: q, unitAmount: unitAmt, packCount: pack, unit: unit,
-    gross: gross, coupon: coupon, card: card, cardName: String(p.cardName||'').slice(0,20),
+    gross: gross, coupon: coupon, couponAmount: coupon, coupons: coupons,
+    card: card, cardName: String(p.cardName||'').slice(0,20),
     ship: ship, shipFree: p.shipFree!==false,
     net: net,
-    usePoint: usePoint, usedPoints: used, paid: Math.max(0, net-used),
+    pointMode: pm,
+    usePoint: usePoint, usedPoints: used, paid: paid,
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.date||'')? p.date : todayISO(),
     url: String(p.url||''),
     memo: String(p.memo||'').slice(0,60),
@@ -926,7 +1004,7 @@ function loadDB(){
     }
   }catch(e){}
   if(!db){
-    db=seedData();
+    db=normalizeDB(seedData());
     try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e2){}
   }
   return db;
@@ -946,6 +1024,7 @@ var ui = {
   couponOn:false,
   cardOn:false,
   pointOn:false,
+  pointMode:'add',
   shipPaid:false,
   netManual:false,
   editing:null,
@@ -959,9 +1038,11 @@ var pendingProductSelect=null;
 var el = {};
 ['receiptBox','receiptText','btnParse','btnSampleCoupang','btnSampleFuel','btnSamplePoint','btnClearReceipt','parseResult',
  'purchaseForm','formTitle','editBadge','formErr','store','storeList','prodSearch','prodSelect','btnNewProduct',
- 'prodHint','forceFuel','unitAmount','packCount','packLine','packUnitLabel','qtyTotal','unit','gross','upBasis','upValue','upSub','urlField','url','date','memo',
- 'couponOn','couponAmt','cardOn','cardName','cardAmt','pointOn','pointAmt','shipAmtWrap','shipAmt','net','netCalc','btnRecalc',
- 'payBox','payValue','payDesc',
+ 'prodHint','forceFuel','unitAmount','packCount','packLine','packUnitLabel','qtyTotal','unit','gross','grossOpt','upBasis','upValue','upSub','upPointBadge','urlField','url','date','memo',
+ 'couponOn','couponBox','couponRows','couponSum','couponSumLabel','btnAddCoupon',
+ 'cardOn','cardName','cardAmt','pointOn','pointAmt','pointModeWrap','pointModeHint',
+ 'shipAmtWrap','shipAmt','net','netLab','netOpt','netModeBadge','netCalc','btnRecalc',
+ 'payBox','payHead','payBadge','payValue','payDesc',
  'fuelBox','fuelType','fuelLiters','fuelPrice','btnSave','btnReset','btnCancelEdit',
  'repSearch','repSelect','repMain','btnReportAdd',
  'prodList','btnAddProduct','histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fPoint','fQ','btnClearFilters',
@@ -1054,12 +1135,28 @@ function upOf(p){
   if(!prod) return null;
   return unitPrice(p.net, p.qty, p.unit, prod.basis, packCountOf(p));
 }
-/* v1.1: 포인트 — 실질 구매금액(net)은 단가 기준, 카드/현금 실결제액은 포인트를 뺀 값 */
+/* v1.1: 포인트 — 실질 구매금액(net)은 단가 기준, 카드/현금 실결제액은 별도 저장 */
 function usedPointsOf(p){ var n=Number(p&&p.usedPoints); return isFinite(n)&&n>0? n:0; }
 function hasPoint(p){ return usedPointsOf(p)>0; }
-function paidOf(p){ return Math.max(0, (Number(p&&p.net)||0) - usedPointsOf(p)); }
+function paidOf(p){
+  var pd=Number(p&&p.paid);
+  if(p && p.paid!=null && isFinite(pd) && pd>=0) return Math.round(pd);
+  return Math.max(0, (Number(p&&p.net)||0) - usedPointsOf(p));
+}
+/* v1.3: ⑫ 금액의 기준 이름 — 차감(구매 전)은 “예상 결제액” */
+function netLabelOf(p){ return (hasPoint(p) && p.pointMode==='deduct')? '예상 ' : '실질 '; }
 function pointBadgeHtml(p){
-  return hasPoint(p)? '<span class="badge point">포인트 '+fmtInt(usedPointsOf(p))+'원</span>' : '';
+  if(!hasPoint(p)) return '';
+  var m=p.pointMode;
+  var sign = (m==='add')? '+ ' : (m==='deduct'? '− ' : '');
+  return '<span class="badge point">포인트 '+sign+fmtInt(usedPointsOf(p))+'원</span>';
+}
+/* v1.3: 쿠폰 표기 — 2장 이상이면 장수도 함께 */
+function couponText(p){
+  var t=Number(p&&(p.couponAmount!=null? p.couponAmount : p.coupon))||0;
+  if(t<=0) return '';
+  var n=(p.coupons && p.coupons.length)? p.coupons.length : 0;
+  return '쿠폰 '+won(t)+(n>1? '('+n+'장)':'');
 }
 /* v1.1: 낱개 용량 × 개수 표기 */
 function packLabel(unit){
@@ -1088,17 +1185,25 @@ function bigUnitText(qty, unit){
 }
 
 /* ================= 제품 셀렉트 채우기 ================= */
+/* v1.3: 제품 선택 목록은 제품명 가나다순(한글 정렬) — PRD 코드는 뒤쪽 보조 표기 */
+function sortProductsByName(list){
+  return list.slice().sort(function(a,b){
+    var c=String(a.name||'').localeCompare(String(b.name||''),'ko');
+    if(c) return c;
+    return a.code<b.code? -1 : a.code>b.code? 1 : 0;
+  });
+}
 function fillProdSelect(selectEl, query, keep){
   var q=(query||'').trim().toLowerCase();
-  var list=db.products.filter(function(p){
+  var list=sortProductsByName(db.products.filter(function(p){
     return !q || p.name.toLowerCase().indexOf(q)>=0 || p.code.toLowerCase().indexOf(q)>=0;
-  });
+  }));
   var cur = keep || selectEl.value;
   var html;
   if(!list.length){ html='<option value="">검색 결과 없음</option>'; }
   else{
     html=list.map(function(p){
-      return '<option value="'+p.code+'">'+p.code+' · '+esc(p.name)+'</option>';
+      return '<option value="'+p.code+'">'+esc(p.name)+' · '+p.code+'</option>';
     }).join('');
   }
   selectEl.innerHTML=html;
@@ -1114,6 +1219,80 @@ function renderStoreList(){
   el.storeList.innerHTML=Object.keys(names).sort(function(a,b){ return a.localeCompare(b,'ko'); })
     .map(function(s){ return '<option value="'+esc(s)+'"></option>'; }).join('');
 }
+
+/* ================= v1.3: 멀티 쿠폰 ================= */
+function couponRowHtml(c){
+  c=c||{};
+  return '<div class="coup-row">'
+    + '<input type="text" class="c-name" placeholder="쿠폰명 (선택)" maxlength="20" aria-label="쿠폰명" value="'+esc(c.name||'')+'">'
+    + '<input type="text" class="c-amt" inputmode="numeric" placeholder="0" aria-label="쿠폰 금액" value="'+(Number(c.amount)>0? fmtInt(c.amount):'')+'">'
+    + '<span class="u">원</span>'
+    + '<button type="button" class="c-del" aria-label="쿠폰 삭제">✕</button>'
+    + '</div>';
+}
+function addCouponRow(c, focus){
+  var tmp=document.createElement('div');
+  tmp.innerHTML=couponRowHtml(c);
+  var row=tmp.firstChild;
+  el.couponRows.appendChild(row);
+  var amt=row.querySelector('.c-amt');
+  bindMoney(amt, recalc);
+  row.querySelector('.c-del').addEventListener('click', function(){
+    row.parentNode.removeChild(row);
+    if(!el.couponRows.children.length) addCouponRow(null, true);
+    recalc();
+  });
+  if(focus) amt.focus();
+  return row;
+}
+function readCoupons(){
+  var out=[];
+  $$('#couponRows .coup-row').forEach(function(r){
+    var name=String(r.querySelector('.c-name').value||'').trim().slice(0,20);
+    var amt=Math.max(0, Math.round(toNum(r.querySelector('.c-amt').value)));
+    if(name || amt>0) out.push({name:name, amount:amt});
+  });
+  return out.slice(0,10);
+}
+function couponSumOf(list){
+  list=list||readCoupons();
+  return list.reduce(function(s,c){ return s+(Number(c.amount)||0); },0);
+}
+function updateCouponSum(){
+  var list=ui.couponOn? readCoupons():[];
+  var total=couponSumOf(list);
+  el.couponSum.textContent='총 '+won(total)+' · '+list.length+'장';
+  el.couponSum.className='coup-sum'+(total>0? '':' zero');
+  el.couponSumLabel.textContent = (ui.couponOn && list.length)? '('+list.length+'장 '+won(total)+')' : '';
+}
+
+/* ================= v1.3: 포인트 모드(더하기/차감) ================= */
+function pointModeLabel(mode, forBadge){
+  var add=(mode==='add');
+  if(forBadge) return add? '포인트 더함':'포인트 차감';
+  return add? '포인트 더함(구매 후)':'포인트 차감(구매 전)';
+}
+function setPointMode(mode){
+  ui.pointMode = (mode==='deduct')? 'deduct' : 'add';
+  $$('#pointModeWrap [data-pmode]').forEach(function(b){
+    var on=b.getAttribute('data-pmode')===ui.pointMode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  el.pointModeHint.innerHTML = (ui.pointMode==='add')
+    ? '구매 후 기록 — ④에 <b>영수증·결제이력 금액</b>을 넣고 포인트를 <b>더해</b> 실질가를 복원해요.'
+    : '구매 전 비교 — ④에 <b>쇼핑몰 정가</b>를 넣고 포인트를 <b>빼서</b> 예상 결제액을 비교해요.';
+  el.pointModeWrap.hidden = !ui.pointOn;
+}
+$$('#pointModeWrap [data-pmode]').forEach(function(b){
+  b.addEventListener('click', function(){
+    setPointMode(b.getAttribute('data-pmode'));
+    ui.netManual=false;
+    el.btnRecalc.hidden=true;
+    recalc();
+  });
+});
+el.btnAddCoupon.addEventListener('click', function(){ addCouponRow(null, true); recalc(); });
 
 /* ================= 폼: 구매 방식 / 토글 ================= */
 function setChannel(ch){
@@ -1145,8 +1324,8 @@ $$('#panel-record [data-ship]').forEach(function(b){
 });
 el.couponOn.addEventListener('change', function(){
   ui.couponOn=el.couponOn.checked;
-  el.couponAmt.disabled=!ui.couponOn;
-  if(!ui.couponOn) el.couponAmt.value='';
+  el.couponBox.hidden=!ui.couponOn;
+  if(ui.couponOn && !el.couponRows.children.length) addCouponRow(null, false);
   recalc();
 });
 el.cardOn.addEventListener('change', function(){
@@ -1160,6 +1339,9 @@ el.pointOn.addEventListener('change', function(){
   ui.pointOn=el.pointOn.checked;
   el.pointAmt.disabled=!ui.pointOn;
   if(!ui.pointOn) el.pointAmt.value='';
+  setPointMode(ui.pointMode);
+  ui.netManual=false;
+  el.btnRecalc.hidden=true;
   recalc();
 });
 
@@ -1193,7 +1375,6 @@ function bindMoney(input, onInput){
   });
 }
 bindMoney(el.gross, function(){ ui.netManual=false; el.btnRecalc.hidden=true; recalc(); });
-bindMoney(el.couponAmt, recalc);
 bindMoney(el.shipAmt, recalc);
 bindMoney(el.cardAmt, recalc);
 bindMoney(el.pointAmt, recalc);
@@ -1260,38 +1441,79 @@ function toggleFuelBox(){
 }
 el.forceFuel.addEventListener('change', function(){ toggleFuelBox(); recalc(); });
 
-/* ================= 계산 ================= */
-function calcNet(){
+/* ================= 계산 =================
+   v1.3: 포인트 사용 모드
+   - add    (구매 후) : 실질 = ④ + 포인트 − 쿠폰합계 − 카드할인 + 배송비 / 카드·현금 실결제 = ④ − 쿠폰합계 − 카드할인 + 배송비
+   - deduct (구매 전) : 예상 결제 = ④ − 쿠폰합계 − 카드할인 − 포인트 + 배송비 / 포인트 포함 원래 실질가 = ④ − 쿠폰합계 − 카드할인 + 배송비 */
+function calcAmounts(){
   var gross=toNum(el.gross.value);
-  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
-  var card=ui.cardOn? toNum(el.cardAmt.value):0;
-  var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
-  return Math.max(0, gross-coupon-card+ship);
-}
-function recalc(){
-  var gross=toNum(el.gross.value);
-  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
+  var coupons=ui.couponOn? readCoupons():[];
+  var coup=couponSumOf(coupons);
   var card=ui.cardOn? toNum(el.cardAmt.value):0;
   var points=ui.pointOn? toNum(el.pointAmt.value):0;
   var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
-  var auto=Math.max(0, gross-coupon-card+ship);
+  var paidBase=Math.max(0, gross-coup-card+ship);
+  var mode=(ui.pointMode==='deduct')? 'deduct' : 'add';
+  var autoNet = (mode==='add')? Math.max(0, paidBase+points) : Math.max(0, paidBase-points);
+  return {gross:gross, coupons:coupons, coup:coup, card:card, points:points, ship:ship,
+          paidBase:paidBase, autoNet:autoNet, mode:mode};
+}
+function recalc(){
+  var a=calcAmounts();
+  var gross=a.gross, coup=a.coup, card=a.card, points=a.points, ship=a.ship;
+  var mode=a.mode, paid=a.paidBase;
+
+  updateCouponSum();
 
   if(!ui.netManual){
-    var want = (gross>0 || coupon>0 || card>0 || ship>0) ? auto.toLocaleString('ko-KR') : '';
+    var want = (gross>0 || coup>0 || card>0 || ship>0 || points>0)? Math.round(a.autoNet).toLocaleString('ko-KR') : '';
     if(el.net.value!==want) el.net.value=want;
   }
-  var net = ui.netManual? toNum(el.net.value) : auto;
-  var paid = Math.max(0, net-points);
+  var net = ui.netManual? toNum(el.net.value) : Math.round(a.autoNet);
 
-  el.netCalc.innerHTML = '구매금액 '+won(gross)+' − 쿠폰 '+won(coupon)+' − 카드 '+won(card)+' + 배송 '+won(ship)
-    + (points>0? ' <b style="color:#3538CD">· 포인트 '+fmtInt(points)+'원 포함</b>':'')
-    + (ui.netManual? ' <b style="color:#0B5340">· 직접 수정</b>':'');
-
-  /* 카드/현금 실결제액: 영수증에 찍힌 금액과 대조하는 값 */
-  if(points>0){
-    el.payValue.textContent = won(paid);
-    el.payDesc.textContent = '실질 '+won(net)+' − 포인트 '+won(points)+' · 영수증의 결제금액과 대조하세요';
+  /* ④ 라벨·모드 배지 */
+  el.grossOpt.textContent = (points>0 && mode==='add')? '(영수증 금액)' : '(할인 전)';
+  var showMode = points>0;
+  el.netModeBadge.hidden=!showMode;
+  el.upPointBadge.hidden=!showMode;
+  if(showMode){
+    el.netModeBadge.textContent=pointModeLabel(mode, true);
+    el.upPointBadge.textContent=pointModeLabel(mode, true);
+    el.netLab.textContent = (mode==='add')? '⑫ 실질 구매금액' : '⑫ 예상 결제액';
+    el.netOpt.textContent = '단가·그래프 기준';
   }else{
+    el.netLab.textContent='⑫ 실질 구매금액';
+    el.netOpt.textContent='단가·그래프 기준';
+  }
+
+  /* 계산식 안내 */
+  var chain='구매금액 '+won(gross);
+  if(coup>0) chain+=' − 쿠폰 '+won(coup);
+  if(card>0) chain+=' − 카드 '+won(card);
+  if(points>0) chain+=(mode==='add'? ' + 포인트 ':' − 포인트 ')+won(points);
+  if(ship>0) chain+=' + 배송 '+won(ship);
+  el.netCalc.innerHTML = chain
+    + (points>0? ' <b style="color:'+(mode==='add'? '#0B5340':'#8A6414')+'">· '+esc(pointModeLabel(mode))+'</b>':'')
+    + (ui.netManual? ' <b style="color:#0B5340">· 직접 수정</b>':'')
+    + ((points>0 && mode==='add' && (coup>0||card>0))? '<div style="margin-top:3px">쿠폰·카드할인이 ④에 이미 반영된 금액이면 0원으로 두세요.</div>':'');
+
+  /* 영수증 대조용 금액: as-is = ④ − 쿠폰 − 카드 + 배송 (포인트 미포함) */
+  if(points>0 && mode==='add'){
+    el.payBox.classList.remove('deduct');
+    el.payHead.innerHTML='🧾 카드/현금 실결제액';
+    el.payBadge.textContent='영수증 대조용';
+    el.payValue.textContent = paid>0? won(paid) : '—';
+    el.payDesc.textContent = '실질 '+won(net)+' − 포인트 '+won(points)+' · 영수증의 결제금액과 대조하세요';
+  }else if(points>0 && mode==='deduct'){
+    el.payBox.classList.add('deduct');
+    el.payHead.innerHTML='💳 포인트 포함 원래 실질가';
+    el.payBadge.textContent='포인트 미사용 기준';
+    el.payValue.textContent = paid>0? won(paid) : '—';
+    el.payDesc.textContent = '예상 결제 '+won(net)+' + 포인트 '+won(points)+' · 포인트를 안 썼다면 '+won(paid);
+  }else{
+    el.payBox.classList.remove('deduct');
+    el.payHead.innerHTML='🧾 카드/현금 실결제액';
+    el.payBadge.textContent='영수증 대조용';
     el.payValue.textContent = net>0? won(net) : '—';
     el.payDesc.textContent = '포인트 사용 없음 · 실질 구매금액과 같아요';
   }
@@ -1328,7 +1550,7 @@ function recalc(){
     el.upSub.classList.add('warn');
   }else if(!(qty>0)){
     el.upValue.textContent='—';
-    el.upSub.textContent='수량을 입력하면 '+basis+'당 단가가 계산됩니다. (실질 '+won(net)+')';
+    el.upSub.textContent='수량을 입력하면 '+basis+'당 단가가 계산됩니다. ('+((points>0&&mode==='deduct')?'예상 ':'실질 ')+won(net)+')';
     el.upSub.classList.remove('warn');
   }else if(!(net>0)){
     el.upValue.textContent='—';
@@ -1345,11 +1567,12 @@ function recalc(){
     }else{
       el.upValue.textContent=upText(up,basis);
       var sub=[];
-      sub.push('실질 '+won(net)+(points>0? '(포인트 '+fmtInt(points)+'원 포함)':'')
+      sub.push(((points>0&&mode==='deduct')? '예상 ':'실질 ')+won(net)
+        + (points>0? (mode==='add'? '(포인트 '+fmtInt(points)+'원 더함)':'(포인트 '+fmtInt(points)+'원 차감)'):'')
         + (packBased? ' ÷ '+fmtQtyG(pack)+'개(낱개)' : ' ÷ '+fmtQtyG(qty)+unit));
       if(packBased) sub.push('1개 = '+fmtQtyG(unitAmt)+unit+' 1'+(packLabel(unit)||'개')+' 기준');
       else if(pack>1) sub.push('1'+(packLabel(unit)||'개')+'당 '+fmtPrice(net/pack));
-      if(points>0) sub.push('카드/현금 '+won(paid));
+      if(points>0) sub.push(((mode==='add')? '카드/현금 ':'포인트 포함 ')+won(paid));
       if(basis==='1L') sub.push('100ml당 '+fmtPrice(up/10));
       if(basis==='100ml') sub.push('1L당 '+fmtPrice(up*10));
       if(basis==='100g') sub.push('1kg당 '+fmtPrice(up*10));
@@ -1420,10 +1643,15 @@ function setForm(p){
   el.url.value=p.url||'';
   el.date.value=p.date||todayISO();
   el.memo.value=p.memo||'';
-  el.couponOn.checked=!!(p.coupon>0);
+  /* v1.3: 쿠폰 멀티 — coupons 배열 우선, 예전 단일 coupon 금액은 1장으로 복원 */
+  var cs=(Array.isArray(p.coupons) && p.coupons.length)? p.coupons
+        : ((Number(p.coupon)>0)? [{name:'', amount:Number(p.coupon)}] : []);
+  el.couponRows.innerHTML='';
+  cs.forEach(function(c){ addCouponRow(c); });
+  if(!cs.length) addCouponRow(null);
+  el.couponOn.checked=cs.length>0;
   ui.couponOn=el.couponOn.checked;
-  el.couponAmt.disabled=!ui.couponOn;
-  el.couponAmt.value=p.coupon? fmtInt(p.coupon):'';
+  el.couponBox.hidden=!ui.couponOn;
   el.cardOn.checked=!!(p.card>0);
   ui.cardOn=el.cardOn.checked;
   el.cardName.disabled=!ui.cardOn;
@@ -1435,14 +1663,17 @@ function setForm(p){
   ui.pointOn=el.pointOn.checked;
   el.pointAmt.disabled=!ui.pointOn;
   el.pointAmt.value=pts? fmtInt(pts):'';
+  setPointMode((p.pointMode==='add'||p.pointMode==='deduct')? p.pointMode : 'add');
   setShipPaid(!!(p.ship>0));
   el.shipAmt.value=p.ship? fmtInt(p.ship):'';
   el.forceFuel.checked = p.forceFuel||false;
   el.fuelType.value=p.fuelType||'휘발유';
   el.fuelLiters.value=p.fuelLiters? fmtQty(p.fuelLiters):'';
 
-  var auto=Math.max(0, (p.gross||0)-(p.coupon||0)-(p.card||0)+(p.ship||0));
-  ui.netManual = (p.net!=null && p.net!=='' && Math.abs((p.net||0)-auto)>0.5);
+  var coupSum=couponSumOf(readCoupons());
+  var paidBase=Math.max(0, (p.gross||0)-coupSum-(p.card||0)+(p.ship||0));
+  var autoNet=(ui.pointMode==='add')? Math.max(0, paidBase+pts) : Math.max(0, paidBase-pts);
+  ui.netManual = (p.net!=null && p.net!=='' && Math.abs((p.net||0)-autoNet)>0.5);
   el.net.value = p.net!=null && p.net!==''? fmtInt(p.net):'';
   el.btnRecalc.hidden=!ui.netManual;
   el.formErr.hidden=true;
@@ -1504,12 +1735,8 @@ bindUnitFix(el.upSub);
 bindUnitFix(el.formErr);
 function collectForm(){
   var p=prodByCode(el.prodSelect.value);
-  var gross=toNum(el.gross.value);
-  var coupon=ui.couponOn? toNum(el.couponAmt.value):0;
-  var card=ui.cardOn? toNum(el.cardAmt.value):0;
-  var points=ui.pointOn? toNum(el.pointAmt.value):0;
-  var ship=ui.shipPaid? toNum(el.shipAmt.value):0;
-  var net=ui.netManual? toNum(el.net.value) : Math.max(0, gross-coupon-card+ship);
+  var a=calcAmounts();
+  var net= ui.netManual? toNum(el.net.value) : Math.round(a.autoNet);
   var fuel=fuelModeOn();
   return {
     productCode: p? p.code:'',
@@ -1519,14 +1746,15 @@ function collectForm(){
     packCount: Math.max(1, Math.round(toNum(el.packCount.value)||1)),
     qty: Math.round(toNum(el.unitAmount.value)*(Math.max(1, Math.round(toNum(el.packCount.value)||1)))*1000)/1000,
     unit: el.unit.value,
-    gross: gross,
-    coupon: coupon,
-    card: card,
+    gross: a.gross,
+    coupon: a.coup, couponAmount: a.coup, coupons: a.coupons,
+    card: a.card,
     cardName: ui.cardOn? el.cardName.value.trim():'',
-    ship: ship,
+    ship: a.ship,
     shipFree: !ui.shipPaid,
     net: net,
-    usePoint: points>0, usedPoints: points, paid: Math.max(0, net-points),
+    pointMode: a.mode,
+    usePoint: a.points>0, usedPoints: a.points, paid: a.paidBase,
     date: el.date.value,
     url: ui.channel==='online'? el.url.value.trim():'',
     memo: el.memo.value.trim(),
@@ -1546,7 +1774,12 @@ el.purchaseForm.addEventListener('submit', function(e){
   if(!data.date) errs.push({msg:'구매일을 입력해 주세요.', target:el.date});
   if(!(data.gross>0)) errs.push({msg:'구매금액(할인 전)을 입력해 주세요.', target:el.gross});
   if(data.net<0 || !isFinite(data.net)) errs.push({msg:'실질 구매금액이 올바르지 않습니다.', target:el.net});
-  if(data.usePoint && data.usedPoints>data.net) errs.push({msg:'사용 포인트('+won(data.usedPoints)+')가 실질 구매금액('+won(data.net)+')보다 클 수 없어요.', target:el.pointAmt});
+  if(data.usePoint && data.pointMode==='deduct' && data.usedPoints>data.paid){
+    errs.push({msg:'사용 포인트('+won(data.usedPoints)+')가 결제금액('+won(data.paid)+')보다 클 수 없어요.', target:el.pointAmt});
+  }
+  if(data.coupon>data.gross && data.gross>0){
+    errs.push({msg:'쿠폰 합계('+won(data.coupon)+')가 구매금액보다 클 수 없어요.', target:el.gross});
+  }
   if(prod && data.qty>0 && !unitCompat(data.unit, prod.basis, data.packCount)){
     errs.push({msg:'수량 단위('+data.unit+')가 비교 기준('+prod.basis+')과 종류가 달라요. 단위를 '+naturalUnit(prod.basis)+'로 바꿔 주세요.', target:el.unit, fix:naturalUnit(prod.basis)});
   }
@@ -1569,7 +1802,7 @@ el.purchaseForm.addEventListener('submit', function(e){
     var np=normalizePurchase(data);
     db.purchases.push(np);
     saveDB();
-    toast('기록을 저장했어요 · 실질 '+won(np.net)+(hasPoint(np)? ' (카드/현금 '+won(paidOf(np))+')':''));
+    toast('기록을 저장했어요 · '+netLabelOf(np)+won(np.net)+(hasPoint(np)? ' ('+(np.pointMode==='deduct'? '포인트 포함 ':'카드/현금 ')+won(paidOf(np))+')':''));
     ui.reportCode=data.productCode;
     resetForm(true);
   }
@@ -1588,8 +1821,8 @@ function editPurchase(id){
   setForm({
     productCode:p.productCode, channel:p.channel, store:p.store,
     unitAmount:p.unitAmount, packCount:p.packCount, qty:p.qty, unit:p.unit,
-    gross:p.gross, coupon:p.coupon, card:p.card, cardName:p.cardName, ship:p.ship,
-    net:p.net, usePoint:p.usePoint, usedPoints:p.usedPoints,
+    gross:p.gross, coupon:p.coupon, coupons:p.coupons, card:p.card, cardName:p.cardName, ship:p.ship,
+    net:p.net, usePoint:p.usePoint, usedPoints:p.usedPoints, pointMode:(p.pointMode==='add'? 'add':'deduct'),
     date:p.date, url:p.url, memo:p.memo, fuelType:p.fuelType, fuelLiters:p.fuelLiters,
     forceFuel: !!p.fuelLiters
   });
@@ -1606,7 +1839,7 @@ function deletePurchase(id){
   var prod=prodByCode(p.productCode);
   confirmDialog({
     title:'구매 이력 삭제',
-    message:(prod?prod.name:'')+'\n'+fmtDate(p.date)+' · '+p.store+' · 실질 '+won(p.net)+(hasPoint(p)? ' (포인트 '+won(usedPointsOf(p))+' · 카드/현금 '+won(paidOf(p))+')':'')+'\n\n이 기록을 삭제할까요? 되돌릴 수 없습니다.',
+    message:(prod?prod.name:'')+'\n'+fmtDate(p.date)+' · '+p.store+' · '+netLabelOf(p)+won(p.net)+(hasPoint(p)? ' (포인트 '+won(usedPointsOf(p))+(p.pointMode==='deduct'? ' 차감':' 더함')+' · '+(p.pointMode==='deduct'? '포인트 포함 ':'카드/현금 ')+won(paidOf(p))+')':'')+'\n\n이 기록을 삭제할까요? 되돌릴 수 없습니다.',
     okText:'삭제', danger:true
   }).then(function(ok){
     if(!ok) return;
@@ -1971,20 +2204,28 @@ function applyParsed(r){
     el.unitAmount.value=fmtQty(r.unitAmount||r.qty);
     el.packCount.value=fmtQty(r.packCount||1);
   }
-  if(r.gross!=null) el.gross.value=fmtInt(r.gross);
-  if(r.coupon){ el.couponOn.checked=true; ui.couponOn=true; el.couponAmt.disabled=false; el.couponAmt.value=fmtInt(r.coupon); }
+  /* v1.3: 앞서 입력•분석된 할인 상태를 영수증 기준으로 초기화 */
+  el.couponRows.innerHTML=''; addCouponRow(null);
+  el.couponOn.checked=false; ui.couponOn=false; el.couponBox.hidden=true;
+  el.cardOn.checked=false; ui.cardOn=false; el.cardName.value=''; el.cardAmt.value='';
+  el.cardName.disabled=true; el.cardAmt.disabled=true;
+  if(r.coupon){ el.couponOn.checked=true; ui.couponOn=true; el.couponBox.hidden=false;
+    el.couponRows.innerHTML=''; addCouponRow({name:'쿠폰', amount:r.coupon}); }
   if(r.card){ el.cardOn.checked=true; ui.cardOn=true; el.cardName.disabled=false; el.cardAmt.disabled=false; el.cardAmt.value=fmtInt(r.card); if(r.cardName) el.cardName.value=r.cardName; }
-  if(r.points){ el.pointOn.checked=true; ui.pointOn=true; el.pointAmt.disabled=false; el.pointAmt.value=fmtInt(r.points); }
-  else { el.pointOn.checked=false; ui.pointOn=false; el.pointAmt.disabled=true; el.pointAmt.value=''; }
+  /* v1.3: 영수증의 금액 구성을 포인트 모드에 맞춰 배치
+     - 상품금액을 알면(포인트 차감 전) → ④ = 상품금액 − 포인트 (쿠폰·카드할인은 ⑧⑨로)
+     - 결제금액만 알면 → ④ = 결제금액 그대로 */
+  var ptsN=Number(r.points)||0;
+  var grossN=Number(r.gross);
+  if(isFinite(grossN) && grossN>0){ el.gross.value=fmtInt(Math.max(0, grossN-ptsN)); }
+  else if(r.net!=null){ el.gross.value=fmtInt(r.net); }
+  if(r.points){ el.pointOn.checked=true; ui.pointOn=true; el.pointAmt.disabled=false; el.pointAmt.value=fmtInt(r.points); setPointMode('add'); }
+  else { el.pointOn.checked=false; ui.pointOn=false; el.pointAmt.disabled=true; el.pointAmt.value=''; setPointMode('add'); }
+  ui.netManual=false; el.btnRecalc.hidden=true;
   if(r.shipFree){ setShipPaid(false); }
   else if(r.ship){ setShipPaid(true); el.shipAmt.value=fmtInt(r.ship); }
   if(r.fuelType){ el.fuelType.value=r.fuelType; }
   if(r.fuelLiters){ el.fuelLiters.value=fmtQty(r.fuelLiters); }
-
-  /* 실질 구매금액(포인트 포함)을 그대로 쓰고, 없으면 자동 계산 */
-  var real=(r.real!=null && r.real>0)? r.real : r.net;
-  if(real!=null && real>0){ el.net.value=fmtInt(real); ui.netManual=true; el.btnRecalc.hidden=false; }
-  else { ui.netManual=false; el.btnRecalc.hidden=true; }
 
   /* 제품 */
   if(r.matchedCode){
@@ -2069,7 +2310,7 @@ function chartCardHtml(prod, rows){
     + '<div class="sec-head"><h2>단가 추이</h2><span class="badge cat">'+esc(prod.basis)+' 기준 · '+n+'회</span></div>'
     + '<div class="chart-box"><div id="chartHost"></div><div class="chart-tip" id="chartTip"></div></div>'
     + '<div class="chart-legend"><span><i></i>실질 구매 단가</span><span><i class="dash"></i>평균 '+fmtPrice(avg)+'</span><span>점을 누르면 상세</span></div>'
-    + '<div class="chart-note">실질 구매금액(쿠폰·카드할인·배송비 반영, 사용 포인트 포함)을 기준 단위로 나눈 값입니다.</div>'
+    + '<div class="chart-note">단가 기준 = ⑫ 금액입니다. 쿠폰·카드할인·배송비를 반영하고, 포인트는 <b>더하기(구매 후)</b>면 실질가에 더하고 <b>차감(구매 전)</b>이면 예상 결제액에서 빼서 계산합니다.</div>'
     + '</div>';
 }
 function storeTableHtml(prod, rows){
@@ -2115,10 +2356,10 @@ function recentListHtml(prod, rows){
         var p=r.p;
         return '<div class="hist" data-edit="'+esc(p.id)+'">'
           + '<div class="hist-main">'
-            + '<div class="hist-top"><b>'+esc(p.store)+'</b><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.coupon?'<span class="badge">쿠폰</span>':'')+(p.card?'<span class="badge">카드</span>':'')+pointBadgeHtml(p)+(p.shipFree?'':'<span class="badge">배송</span>')+'</div>'
+            + '<div class="hist-top"><b>'+esc(p.store)+'</b><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.coupon?'<span class="badge">쿠폰'+(p.coupons&&p.coupons.length>1? ' '+p.coupons.length+'장':'')+'</span>':'')+(p.card?'<span class="badge">카드</span>':'')+pointBadgeHtml(p)+(p.shipFree?'':'<span class="badge">배송</span>')+'</div>'
             + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+qtyText(p)+'</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
           + '</div>'
-          + '<div class="hist-price">'+upText(r.up,prod.basis)+'<small>실질 '+won(p.net)+(hasPoint(p)? ' · 카드/현금 '+won(paidOf(p)):'')+'</small></div>'
+          + '<div class="hist-price">'+upText(r.up,prod.basis)+'<small>'+netLabelOf(p)+won(p.net)+(hasPoint(p)? ' · '+(p.pointMode==='deduct'? '포인트 포함 ':'카드/현금 ')+won(paidOf(p)):'')+'</small></div>'
         + '</div>';
       }).join('')+'</div>'
     + '</div>';
@@ -2264,7 +2505,7 @@ function bindTip(rows, prod, X, Y, width, host){
     var best=0, bd=1e9;
     rows.forEach(function(r,i){ var d=Math.abs(X(i)-px); if(d<bd){ bd=d; best=i; } });
     var r=rows[best];
-    tip.innerHTML='<b>'+fmtDate(r.p.date)+'</b><br>'+esc(r.p.store)+' · '+CH_LABEL[r.p.channel]+'<br>'+upText(r.up,prod.basis)+'<br>실질 '+won(r.p.net)+(hasPoint(r.p)? '<br>포인트 '+won(usedPointsOf(r.p))+' · 카드/현금 '+won(paidOf(r.p)):'');
+    tip.innerHTML='<b>'+fmtDate(r.p.date)+'</b><br>'+esc(r.p.store)+' · '+CH_LABEL[r.p.channel]+'<br>'+upText(r.up,prod.basis)+'<br>'+netLabelOf(r.p)+won(r.p.net)+(hasPoint(r.p)? '<br>포인트 '+won(usedPointsOf(r.p))+'('+(r.p.pointMode==='deduct'? '차감':'더함')+') · '+(r.p.pointMode==='deduct'? '포인트 포함 ':'카드/현금 ')+won(paidOf(r.p)):'');
     tip.style.display='block';
     var tw=tip.offsetWidth, th=tip.offsetHeight;
     var lx=X(best)*scale, ly=Y(r.up)*scale;
@@ -2290,11 +2531,12 @@ window.addEventListener('resize', function(){
 
 /* ================= 관리: 제품 목록 ================= */
 function renderProducts(){
-  el.prodList.innerHTML=db.products.map(function(p){
+  /* v1.3: 제품 마스터는 제품명 가나다순 — 제품명을 앞세우고 코드는 보조 */
+  el.prodList.innerHTML=sortProductsByName(db.products).map(function(p){
     var n=db.purchases.filter(function(x){ return x.productCode===p.code; }).length;
     return '<div class="prod-item">'
       + '<div class="pi-main">'
-        + '<div class="pi-top"><span class="code">'+p.code+'</span><span>'+esc(p.name)+'</span></div>'
+        + '<div class="pi-top"><span>'+esc(p.name)+'</span><span class="code">'+p.code+'</span></div>'
         + '<div class="pi-sub"><span class="badge cat">'+esc(p.category)+'</span><span>비교 '+esc(p.basis)+'</span><span>이력 '+n+'건</span>'+(p.memo?'<span>'+esc(p.memo)+'</span>':'')+'</div>'
       + '</div>'
       + '<div class="pi-acts"><button type="button" data-pedit="'+p.code+'">수정</button><button type="button" class="danger" data-pdel="'+p.code+'">삭제</button></div>'
@@ -2334,7 +2576,7 @@ function renderHistory(){
   var sumPaid=list.reduce(function(s,p){ return s+paidOf(p); },0);
   var sumPts=list.reduce(function(s,p){ return s+usedPointsOf(p); },0);
   el.histCount.textContent=db.purchases.length+'건 저장';
-  el.filterCnt.textContent=list.length+'건 · '+(sumPts>0? '실질 '+won(sum)+' (카드/현금 '+won(sumPaid)+')' : '합계 '+won(sum));
+  el.filterCnt.textContent=list.length+'건 · 합계 '+won(sum)+(sumPts>0? ' · 포인트 사용 '+fmtInt(sumPts)+'원':'');
 
   if(!list.length){
     el.histList.innerHTML='<div class="empty"><b>조건에 맞는 이력이 없습니다</b>필터를 바꾸거나 「기록」 탭에서 새로 저장해 보세요.</div>';
@@ -2346,10 +2588,10 @@ function renderHistory(){
     var up=upOf(p);
     return '<div class="hist" data-hid="'+esc(p.id)+'">'
       + '<div class="hist-main">'
-        + '<div class="hist-top"><span class="code">'+p.productCode+'</span><b>'+esc(prod?prod.name:p.productCode)+'</b><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.fuelType?'<span class="badge">'+esc(p.fuelType)+'</span>':'')+pointBadgeHtml(p)+'</div>'
-        + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+esc(p.store)+'</span><span>'+qtyText(p)+'</span><span>실질 '+won(p.net)+'</span>'
-          + (hasPoint(p)? '<span>카드/현금 '+won(paidOf(p))+'</span>':'')
-          + (p.coupon?'<span>쿠폰 '+won(p.coupon)+'</span>':'')+(p.card?'<span>카드 '+won(p.card)+'</span>':'')+(p.ship?'<span>배송 '+won(p.ship)+'</span>':'')
+        + '<div class="hist-top"><b>'+esc(prod?prod.name:p.productCode)+'</b><span class="code">'+p.productCode+'</span><span class="badge '+p.channel+'">'+CH_LABEL[p.channel]+'</span>'+(p.fuelType?'<span class="badge">'+esc(p.fuelType)+'</span>':'')+pointBadgeHtml(p)+'</div>'
+        + '<div class="hist-sub"><span>'+fmtDate(p.date)+'</span><span>'+esc(p.store)+'</span><span>'+qtyText(p)+'</span><span>'+netLabelOf(p)+won(p.net)+'</span>'
+          + (hasPoint(p)? '<span>'+(p.pointMode==='deduct'? '포인트 포함 ':'카드/현금 ')+won(paidOf(p))+'</span>':'')
+          + (p.coupon?'<span>'+esc(couponText(p))+'</span>':'')+(p.card?'<span>카드 '+won(p.card)+'</span>':'')+(p.ship?'<span>배송 '+won(p.ship)+'</span>':'')
           + (p.url?'<a class="lnk" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">구매 링크 ↗</a>':'')
         + '</div>'
       + '</div>'
@@ -2446,6 +2688,7 @@ function renderAll(){
 function init(){
   setChannel('offline');
   setShipPaid(false);
+  setPointMode(ui.pointMode);
   fillProdSelect(el.prodSelect,'',db.products[0]?db.products[0].code:'');
   fillProdSelect(el.repSelect,'',db.products[0]?db.products[0].code:'');
   el.repSelect.value=db.products[0]?db.products[0].code:'';
