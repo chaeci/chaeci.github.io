@@ -3418,6 +3418,7 @@ $$('[data-alloc]').forEach(function(b){
   });
 });
 el.cartCouponOn.addEventListener('change', function(){
+  el.cartErr.hidden=true;
   el.cartCouponBox.hidden=!el.cartCouponOn.checked;
   if(el.cartCouponOn.checked && !cart.coupons.length) cart.coupons.push({name:'', amount:0});
   if(el.cartCouponOn.checked) renderCartCoupons();
@@ -3458,12 +3459,14 @@ el.cartCouponRows.addEventListener('click', function(e){
   recalcCart();
 });
 el.cartCardOn.addEventListener('change', function(){
+  el.cartErr.hidden=true;
   el.cartCardName.disabled=!el.cartCardOn.checked;
   el.cartCardAmt.disabled=!el.cartCardOn.checked;
   if(!el.cartCardOn.checked){ el.cartCardName.value=''; el.cartCardAmt.value=''; }
   recalcCart();
 });
 el.cartPointOn.addEventListener('change', function(){
+  el.cartErr.hidden=true;
   el.cartPointAmt.disabled=!el.cartPointOn.checked;
   if(!el.cartPointOn.checked) el.cartPointAmt.value='';
   recalcCart();
@@ -3484,6 +3487,7 @@ bindCartMoney(el.cartShipAmt);
 el.cartStore.addEventListener('input', function(){ cart.store=el.cartStore.value; });
 el.cartDate.addEventListener('change', function(){ cart.date=el.cartDate.value; });
 el.btnCartAdd.addEventListener('click', function(){
+  el.cartErr.hidden=true;
   cartAddItem();
   renderCartRows();
   var rows=$$('#cartRows .crow');
@@ -3507,6 +3511,7 @@ el.cartForm.addEventListener('submit', function(e){ e.preventDefault(); });
 el.cartRows.addEventListener('input', function(e){
   var t=e.target;
   var row=t.closest? t.closest('.crow'):null; if(!row) return;
+  el.cartErr.hidden=true;
   var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
   if(t.classList.contains('c-search')){
     it.search=t.value;
@@ -3533,6 +3538,7 @@ el.cartRows.addEventListener('input', function(e){
 el.cartRows.addEventListener('change', function(e){
   var t=e.target;
   var row=t.closest? t.closest('.crow'):null; if(!row) return;
+  el.cartErr.hidden=true;
   var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
   if(t.classList.contains('c-prod')){
     it.code=t.value||'';
@@ -3556,6 +3562,7 @@ el.cartRows.addEventListener('click', function(e){
   if(!b) return;
   var row=b.closest('.crow'); if(!row) return;
   var it=cartItemByKey(row.getAttribute('data-key')); if(!it) return;
+  el.cartErr.hidden=true;
   if(b.hasAttribute('data-cnew')){
     cart.addKey=it.key;
     openProductModal(null, it.label||it.search||'');
