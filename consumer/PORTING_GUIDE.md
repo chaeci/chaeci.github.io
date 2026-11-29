@@ -1,8 +1,8 @@
-# 채씨네 알뜰소비장터 v2.0 — 내부 서버 포팅 가이드
+# 채씨네 알뜰소비장터 v2.3 — 내부 서버 포팅 가이드
 
 > 대상: `chaeci.github.io/consumer` (단일 HTML + localStorage) → 사내/개인 서버
 > (Nginx + FastAPI + SQLite) 이관
-> 작성: 2026-11-29 · 앱 버전 v2.0
+> 작성: 2026-11-29 · 앱 버전 v2.3 (2026-11-30)
 
 이 문서는 지금 GitHub Pages에서 도는 **한 파일짜리 앱**(`consumer/index.html`)을
 성준 님 내부 서버(Ubuntu + Nginx + Python)로 옮길 때 필요한 **아키텍처·데이터 모델·API 명세·
@@ -33,6 +33,20 @@
 | 수정 취소 | `수정 취소`·뒤로가기 시 기록 폼을 통째로 비움(수정 id·품목·금액·쿠폰·카드·포인트·메모·URL·구매처, 구매일은 당일) | 프런트 전용 |
 | 영수증 매장명 | 지점명을 떼고 대표 브랜드명으로 정규화(`롯데마트 계양점` → `롯데마트`, `이마트 성수점` → `이마트`). 같은 이름·구분 구매처는 하나로 합치고 기존 기록의 구매처명도 앱 로드 시 1회 정리 | **서버**: `POST /records` 저장 전에 같은 정규화 적용 권장(브랜드 사전 `BRANCH_BRANDS`) |
 
+### v2.3 변경점 (2026-11-30)
+
+카테고리가 "고정 4개 enum"에서 **사용자가 관리하는 코드 목록**이 되고, 구매 이력 필터가 정리되었습니다.
+가격 감시 스케줄러는 **설계만** 넣었습니다(앱 UI에는 크롤링 버튼 없음, §8).
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 카테고리 코드화 | `db.categories`(기본 `식품·생필품·주유·육아/기타`)가 **유일한 기준**. `코드 관리`에 3번째 서브탭 `카테고리 관리`를 두고 `+ 카테고리 추가` 모달로 추가·이름 수정·삭제 | `categories` 테이블 추가, `products.category`를 `categories(name)` FK로(기존 `CHECK IN (…)` 제거) |
+| 카테고리 이름 수정 | 이름을 바꾸면 그 카테고리를 쓰던 **제품 카테고리와 구매 이력 필터 결과**가 함께 바뀜(이력은 제품을 참조하므로 자동). 메모리에 있던 필터 선택값도 새 이름으로 이동 | `UPDATE categories SET name=…` + `ON UPDATE CASCADE`(또는 트랜잭션에서 `products` 일괄 UPDATE) |
+| 사용 중 카테고리 삭제 | 제품·이력이 걸려 있으면 **대체 카테고리 선택 모달**을 띄워 옮긴 뒤 삭제. 미사용이면 확인만. 카테고리는 최소 1개 유지 | 서버에서도 `DELETE /api/categories/{name}?replace=…`로 트랜잭션 처리 |
+| 연동 지점 | 제품 등록/수정 모달의 카테고리 `<select>`와 구매 이력의 카테고리 필터가 **같은 목록**을 다시 그린다(`fillCatSelect`). 백업 JSON에도 `categories` 포함 | 프런트 전용(가져오기 시 `categories` 없으면 기본값) |
+| 구매 이력 필터 | 상단은 **날짜(시작~종료) + 검색어**만, 조회 결과 바로 위에 **온·오프라인 + 카테고리** 2개만 콤팩트하게. **포인트 전체/사용/미사용 필터 제거** | `GET /api/records`의 `point` 쿼리 파라미터는 더 이상 쓰지 않음(무시하거나 삭제) |
+| 가격 감시(설계) | 앱 UI에는 넣지 않음. 메인은 **뽐뿌·알구몬 같은 핫딜 게시판 키워드 감시 + 텔레그램 알림**(§8), 보조로 구매 URL 현재가 재확인(역대 최저가 ±5%). 테이블·스케줄러·봇 차단 주의사항은 §8 | 신규 테이블 `hotdeal_watches`·`hotdeal_alerts`(메인), `price_watch`·`price_history`(보조), `GET /api/hotdeal/alerts`, `GET /api/watch/alerts` |
+
 ---
 
 ## 1. 지금 구조 (v2.0)
@@ -44,7 +58,7 @@ consumer/index.html
 │   ├─ #panel-record   통합 기록(1행=단건, N행=다건 일괄)
 │   ├─ #panel-report   제품별 단가 리포트(최근 구매 제품 기본 선택 + SVG 차트)
 │   ├─ #panel-history  구매 이력(필터·수정·삭제)
-│   └─ #panel-codes    코드 관리(제품코드 / 구매처 / 데이터 관리)
+│   └─ #panel-codes    코드 관리(제품코드 / 구매처 / 카테고리 / 데이터 관리)
 └─ <script>  IIFE 한 덩어리
     ├─ 계산      unitPrice(금액, 총량, 단위, 비교기준, 개수)
     ├─ 저장      localStorage 'consumerReport.v2' (JSON 한 덩어리)
@@ -80,6 +94,7 @@ renderReport()/renderHistory() 는 저장된 값이 아니라
 
 | 개체 | 의미 | 앱 내 배열 |
 |---|---|---|
+| `categories` | **카테고리 코드 목록**(식품·생필품·주유·육아/기타 기본) | `db.categories[]` (문자열 배열) |
 | `products` | 제품 코드 마스터(비교 기준 포함) | `db.products[]` |
 | `stores` | 구매처 마스터(온라인/오프라인) | `db.stores[]` |
 | `records` | **품목 1건의 구매 기록** | `db.records[]` |
@@ -90,13 +105,27 @@ renderReport()/renderHistory() 는 저장된 값이 아니라
 
 ### 2.2 필드 정의 (앱 JSON = API JSON)
 
+#### category (v2.3)
+
+앱에서는 **이름 문자열의 배열**로 저장합니다(`{version:2, categories:["식품",…], …}`).
+서버는 순서(`sort_order`)와 생성일을 가진 테이블로 두는 것을 권장합니다.
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `name` | string | 카테고리명(20자, 중복 불가, PK) |
+| `sort_order` | int | 목록 표시 순서(기본값 1~4) |
+| `created_at` | string | `YYYY-MM-DD` |
+
+> 기본 카테고리 4개는 DB가 비었을 때만 넣습니다(사용자가 지운 것을 되살리지 않음).
+> 카테고리는 최소 1개를 유지하고, 사용 중인 카테고리를 지울 때는 대체 카테고리로 제품을 옮긴 뒤 삭제합니다.
+
 #### product
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `code` | string | `PRD-0001` 형식. 자동 채번 |
 | `name` | string | 표준 제품명(40자) |
-| `category` | enum | `식품` `생필품` `주유` `육아/기타` |
+| `category` | string | `categories.name` (v2.3부터 자유 목록, 기본 `식품` `생필품` `주유` `육아/기타`) |
 | `basis` | enum | 비교 기준: `1개` `100g` `100ml` `1L` `1매` |
 | `memo` | string | 메모(60자) |
 | `createdAt` | string | `YYYY-MM-DD` |
@@ -174,11 +203,23 @@ PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 
+CREATE TABLE IF NOT EXISTS categories (
+  name        TEXT PRIMARY KEY,              -- 20자 이내
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO categories(name, sort_order, created_at) VALUES
+  ('식품', 1, date('now')),
+  ('생필품', 2, date('now')),
+  ('주유', 3, date('now')),
+  ('육아/기타', 4, date('now'));
+
 CREATE TABLE IF NOT EXISTS products (
   code        TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
   category    TEXT NOT NULL DEFAULT '육아/기타'
-              CHECK (category IN ('식품','생필품','주유','육아/기타')),
+              REFERENCES categories(name) ON UPDATE CASCADE,   -- v2.3: 고정 enum → 카테고리 코드
   basis       TEXT NOT NULL DEFAULT '1개'
               CHECK (basis IN ('1개','100g','100ml','1L','1매')),
   memo        TEXT NOT NULL DEFAULT '',
@@ -272,7 +313,19 @@ CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id)
 | PATCH | `/api/products/{code}` | `{name?, category?, basis?, memo?}` | `{product}` — basis 변경 시 이력 재계산은 클라이언트/조회 시 계산 |
 | DELETE | `/api/products/{code}` | `?with_records=true` | `204` (기본: 이력 있으면 `409`) |
 
-### 3.3 구매처
+### 3.3 카테고리 (v2.3)
+
+| Method | Path | Body / Query | 응답 |
+|---|---|---|---|
+| GET | `/api/categories` | — | `[{name, sortOrder, createdAt}]` (`sort_order` asc) |
+| POST | `/api/categories` | `{name, sortOrder?}` | `201 {category}` (중복 이름 `409`, 20자 제한) |
+| PATCH | `/api/categories/{name}` | `{name}` (이름 변경) | `{category, movedProducts:n}` — `products.category`도 함께 갱신 |
+| DELETE | `/api/categories/{name}` | `?replace=생필품` | `204` — 사용 중이면 `replace` 필수(`409 {inUse:{products,records}}`), 트랜잭션에서 제품을 옮긴 뒤 삭제. 마지막 1개는 `409` |
+
+이름 변경·대체 삭제는 **한 트랜잭션**으로 처리하세요. 기록(`records`)에는 카테고리를 저장하지 않고
+`product_code`로 제품을 거쳐 읽으므로, 제품만 바꾸면 구매 이력 필터에도 바로 반영됩니다.
+
+### 3.4 구매처
 
 | Method | Path | Body | 응답 |
 |---|---|---|---|
@@ -281,11 +334,11 @@ CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id)
 | PATCH | `/api/stores/{id}` | `{name?, channel?, memo?}` | `{store}` |
 | DELETE | `/api/stores/{id}` | — | `204` (이력의 store 문자열은 그대로 유지) |
 
-### 3.4 기록
+### 3.5 기록
 
 | Method | Path | Body / Query | 응답 |
 |---|---|---|---|
-| GET | `/api/records` | `product, from, to, channel, store, category, point(yes/no), q, limit(30), offset(0)` | `{total, records:[{record}]}` (date desc, createdAt desc) |
+| GET | `/api/records` | `product, from, to, channel, store, category, q, limit(30), offset(0)` (v2.3: `point` 제거) | `{total, records:[{record}]}` (date desc, createdAt desc) |
 | GET | `/api/records/{id}` | — | `{record}` |
 | POST | `/api/records` | `{record}` 또는 `{records:[…]}` (다건 일괄, 트랜잭션 1회) | `201 {records:[…]}` |
 | PATCH | `/api/records/{id}` | `{record}` (부분 수정) | `{record}` |
@@ -295,20 +348,20 @@ CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id)
 
 `POST /api/records`는 `records[].coupons`를 `record_coupons`에 함께 저장합니다.
 
-### 3.5 백업/복원
+### 3.6 백업/복원
 
 | Method | Path | Body | 설명 |
 |---|---|---|---|
-| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, products, stores, records}` (다운로드) |
+| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, categories, products, stores, records}` (다운로드) |
 | POST | `/api/backup/restore` | 위와 같은 JSON | **현재 데이터를 교체**(트랜잭션). v1 백업(`purchases`)도 허용 |
 
-### 3.6 시드 데이터 정리
+### 3.7 시드 데이터 정리
 
 | Method | Path | 설명 |
 |---|---|---|
 | DELETE | `/api/admin/seed-data` | v1.x 예시 데이터만 삭제. 시드 기록 ID `b-1001~b-1006, b-1101~b-1106, b-1201~b-1205, b-1301~b-1305, b-1401~b-1405` 와, 시드 제품 코드 `PRD-0001~PRD-0006`(생성일 `2026-05-01` + 남은 이력 0건)만. 사용자 데이터는 보존 |
 
-### 3.7 예시 (FastAPI)
+### 3.8 예시 (FastAPI)
 
 ```python
 # app/main.py
@@ -351,7 +404,8 @@ def auth(authorization: str = Header(default="")):
 class Product(BaseModel):
     code: Optional[str] = None
     name: str = Field(min_length=1, max_length=40)
-    category: Literal["식품", "생필품", "주유", "육아/기타"] = "육아/기타"
+    # v2.3: 고정 Literal 대신 categories 테이블에 존재하는 이름인지 트랜잭션 안에서 확인
+    category: str = Field(default="육아/기타", min_length=1, max_length=20)
     basis: Literal["1개", "100g", "100ml", "1L", "1매"] = "1개"
     memo: str = ""
 
@@ -394,6 +448,8 @@ class Record(BaseModel):
 @app.post("/api/products", dependencies=[Depends(auth)])
 def create_product(p: Product):
     with tx() as c:
+        if not c.execute("SELECT 1 FROM categories WHERE name=?", (p.category,)).fetchone():
+            raise HTTPException(422, "unknown category")
         code = p.code or c.execute(
             "SELECT 'PRD-'||printf('%04d', COALESCE(MAX(CAST(substr(code,5) AS INTEGER)),0)+1) FROM products"
         ).fetchone()[0]
@@ -639,7 +695,10 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 * **통합 기록**: 1행=단건, `+ 품목 추가`=다건. 저장 시 1건이면 단건, N건이면 같은 `group_id`로 일괄 저장.
 * **영수증 자동 분석**: ①롯데마트 `001~` 블록(품목별 `[L_할인]`·`[번들]`) ②품목 줄 텍스트
   ③쿠팡/주유 문자. 다품목이면 **정가 기준(list)**, 1건이면 **영수증 기준(receipt)**으로 채움.
-* **구매처 연동**: `stores`에서 현재 구분(온/오프라인)의 구매처를 칩·드롭다운으로 제공, 직접 입력 허용.
+* **구매처 연동**: 기록 화면은 **검색 입력 + 자동완성 팝오버 + 「+ 신규」** 한 줄. 구분(온·오프라인)은 고른 구매처의 `channel`을 따라가고, 미등록 이름만 토글로 고른다. 저장 시 미등록 구매처는 `stores`에 자동 등록.
+* **카테고리 코드화(v2.3)**: `코드 관리` 3서브탭(제품코드·구매처·카테고리). `카테고리 관리`에서 추가·이름 수정·삭제하고, 이름을 바꾸면 제품 카테고리와 이력 필터가 함께 바뀐다. 사용 중인 카테고리는 **대체 카테고리로 옮긴 뒤** 삭제. 제품 모달의 카테고리 `<select>`와 이력의 카테고리 필터가 같은 `db.categories`를 본다.
+* **구매 이력 필터(v2.3)**: 상단은 **날짜 + 검색어**, 결과 바로 위에 **온·오프라인 + 카테고리** 2개만. 포인트 사용/미사용 필터는 없다.
+* **뒤로가기(레이어)**: 모달·수정 진입마다 `history.pushState` 한 칸, `popstate`에서 맨 위 레이어 하나만 닫는다. 화면에서 닫을 때는 `history.back()`으로 되돌린다. 뒤로가기 대상: 제품 모달, 구매처 모달, **카테고리 모달, 카테고리 삭제 모달**, 확인 모달, 이력·리포트의 수정 진입. 구매처 자동완성 팝오버는 레이어가 아니라 Esc로만 닫힌다.
 * **리포트 기본 선택**: 가장 최근 구매일(`date` desc, 동일 날짜면 `createdAt` desc)의 제품.
 * **단위 자동**: 제품 선택/신규 등록 시 `basis`에 맞춰 `100g→g, 100ml→ml, 1L→L, 1매→매, 1개→개`.
 * **기준 변경 재계산**: 저장 단가를 캐시하지 말고 조회 시 `basis`로 계산(현재 방식).
@@ -649,9 +708,488 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 
 ---
 
-## 8. 체크리스트
+## 8. 핫딜 게시판 키워드 감시 + 텔레그램 알림 (v2.3 메인 자동화)
+
+> **방향 전환**: 내가 산 상품 URL을 계속 다시 긁는 방식(§8.9 보조안)보다,
+> **뽐뿌·알구몬 같은 핫딜 게시판을 10~30분마다 가볍게 훑어 키워드·기준가에 맞는 글만 텔레그램으로 받는 것**이
+> 훨씬 안정입니다. 가격을 이미 사람이 정리해 올리고, 게시판 목록/RSS 수준이라 봇 차단 부담도 적습니다.
+> 이 감시는 **내부 서버(Ubuntu + Nginx + Python)** 에서 돌고, 앱(`index.html`)에는 아직 UI를 넣지 않습니다
+> (가짜 크롤링·텔레그램 버튼 금지). 앱 연동은 v2.4에서 `GET /api/hotdeal/alerts` 배지로 붙입니다.
+
+### 8.1 동작 흐름
+
+```
+[앱/관리자] 감시 키워드 등록        hotdeal_watches (키워드, 상한가, 기준단가, 활성)
+        ↓  10~30분마다 (cron 또는 APScheduler)
+[서버] 뽐뿌 RSS / (가능하면) 목록 조회 — 도메인당 1요청, ETag 사용
+        ↓
+키워드 매칭(제목+요약, 제외어 지원) → 가격 파싱 → 상한가/기준단가 이하인지
+        ↓
+중복 제외 (source + 게시글 번호/URL UNIQUE) → hotdeal_alerts 기록
+        ↓
+텔레그램 sendMessage (내부 서버 .env의 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)
+```
+
+* **감시 주기**: 10~30분(기본 15분). 뽐뿌 RSS는 한 번에 수십 건이라 15분이면 충분합니다.
+* **알림은 한 번만**: 같은 게시글(`source`+`post_key`)은 `UNIQUE`로 막고, 같은 키워드는 쿨다운(기본 6시간)을 둡니다.
+* **가격 없는 글**: `[나눔]`, `[정보]`처럼 가격이 없으면 `max_price` 조건이 있는 감시에서는 건너뜁니다.
+
+### 8.2 테이블 (SQLite, 앱 DB와 같은 파일)
+
+```sql
+-- 감시 키워드. product_code는 선택(내 제품과 연결하면 단가 비교·이력에 함께 표시)
+CREATE TABLE IF NOT EXISTS hotdeal_watches (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  keyword        TEXT    NOT NULL,                 -- 예: '삼다수', '기저귀 4팩'
+  exclude_words  TEXT    NOT NULL DEFAULT '',       -- 쉼표 구분. 예: '중고,리퍼'
+  product_code   TEXT    REFERENCES products(code) ON DELETE SET NULL,
+  max_price      INTEGER,                           -- 총액 상한(원). NULL이면 가격 조건 없음
+  max_unit_price REAL,                              -- 기준단가 상한(원). 예: 1L당 700
+  basis          TEXT    NOT NULL DEFAULT '',       -- '100g' '100ml' '1L' '1개' (제품 basis와 동일)
+  enabled        INTEGER NOT NULL DEFAULT 1,
+  interval_min   INTEGER NOT NULL DEFAULT 15,
+  cooldown_min   INTEGER NOT NULL DEFAULT 360,      -- 같은 키워드 재알림 최소 간격
+  last_checked_at TEXT,
+  created_at     TEXT    NOT NULL
+);
+
+-- 발송한 알림. (source, post_key) UNIQUE가 중복 알림 방지의 핵심
+CREATE TABLE IF NOT EXISTS hotdeal_alerts (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  watch_id        INTEGER NOT NULL REFERENCES hotdeal_watches(id) ON DELETE CASCADE,
+  source          TEXT    NOT NULL,                 -- 'ppomppu' | 'algumon' | …
+  post_key        TEXT    NOT NULL,                  -- 게시글 번호 또는 URL 해시
+  url             TEXT    NOT NULL,
+  title           TEXT    NOT NULL,
+  price           INTEGER,                           -- 파싱된 가격(원). 실패 시 NULL
+  unit_price      REAL,                              -- 기준단가로 환산한 값(가능할 때)
+  matched_keyword TEXT    NOT NULL,
+  sent_at         TEXT,                              -- NULL이면 발송 실패/대기
+  created_at      TEXT    NOT NULL,
+  UNIQUE(source, post_key)
+);
+
+CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_recent ON hotdeal_alerts(created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_watch  ON hotdeal_alerts(watch_id, created_at DESC);
+```
+
+> `hotdeal_alerts`는 **발송 기록이자 중복 방지 장치**입니다. `INSERT OR IGNORE` 후 `rowcount==0`이면
+> 이미 보낸 글이므로 텔레그램을 보내지 않습니다.
+
+### 8.3 소스: 무엇을 어떻게 볼까
+
+| 소스 | 방법 | 확인 결과 (2026-11-30) |
+|---|---|---|
+| **뽐뿌게시판** | RSS `https://www.ppomppu.co.kr/rss.php?id=ppomppu` | ✅ 공개 RSS 정상. 제목에 `(22,910원/무배)`처럼 가격이 들어옴 |
+| **알구몬** | ❌ HTML 긁기 비추천 — 사이트가 `잠시만요, 요청을 확인중이에요` 봇 확인 페이지를 반환. `/rss`는 404 | 알구몬은 자체 **키워드 알림(텔레그램 연동)** 기능이 있으니 그쪽에 키워드를 걸고, 우리 서버는 뽐뿌 RSS를 본다 |
+| 클리앙/루리웹 등 | 각 사이트가 제공하는 RSS가 있으면 `SOURCES`에 추가 | RSS 경로는 개편으로 바뀔 수 있어 `.env`/DB 설정값으로 둔다 |
+
+* RSS 주소는 코드에 박지 말고 `SOURCES`/환경변수로 두세요(사이트 개편 대응).
+* **알구몬 자체 알림을 쓰면** 우리 스케줄러는 뽐뿌만 돌려도 충분합니다. 두 알림이 겹치지 않게
+  알구몬 쪽 키워드와 `hotdeal_watches` 키워드를 같은 목록으로 관리하세요.
+
+### 8.4 파이썬 스케줄러 — `app/hotdeal.py` (복붙용)
+
+`pip install httpx feedparser beautifulsoup4 apscheduler`
+
+```python
+# app/hotdeal.py — v2.3 핫딜 게시판 키워드 감시 → 텔레그램
+import os, re, html, sqlite3, asyncio, hashlib, logging
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse, parse_qs
+
+import httpx, feedparser
+
+log = logging.getLogger("hotdeal")
+KST = timezone(timedelta(hours=9))
+
+DB       = os.environ.get("CONSUMER_DB", "/var/lib/consumer/app.db")
+TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")     # ★ 내부 서버 .env에 이미 있는 값
+TG_CHAT  = os.environ.get("TELEGRAM_CHAT_ID", "")       # ★ 내부 서버 .env에 이미 있는 값
+UA       = os.environ.get("HOTDEAL_UA", "consumer-hotdeal-watch/1.0 (personal use)")
+
+SOURCES = {
+    # 뽐뿌게시판 RSS — 제목 예: "[G마켓] … 1kg x 3팩 (22,910원/무배)"
+    "ppomppu": os.environ.get("PPOMPPU_RSS", "https://www.ppomppu.co.kr/rss.php?id=ppomppu"),
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS hotdeal_watches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  keyword TEXT NOT NULL,
+  exclude_words TEXT NOT NULL DEFAULT '',
+  product_code TEXT REFERENCES products(code) ON DELETE SET NULL,
+  max_price INTEGER,
+  max_unit_price REAL,
+  basis TEXT NOT NULL DEFAULT '',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  interval_min INTEGER NOT NULL DEFAULT 15,
+  cooldown_min INTEGER NOT NULL DEFAULT 360,
+  last_checked_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hotdeal_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  watch_id INTEGER NOT NULL REFERENCES hotdeal_watches(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
+  post_key TEXT NOT NULL,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL,
+  price INTEGER,
+  unit_price REAL,
+  matched_keyword TEXT NOT NULL,
+  sent_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(source, post_key)
+);
+CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_recent ON hotdeal_alerts(created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_watch ON hotdeal_alerts(watch_id, created_at DESC);
+"""
+
+
+def now_kst() -> str:
+    return datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def conn():
+    c = sqlite3.connect(DB, timeout=5)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA busy_timeout=5000")
+    return c
+
+
+def init_db():
+    with conn() as c:
+        c.executescript(SCHEMA)
+
+
+def load_watches():
+    with conn() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM hotdeal_watches WHERE enabled=1")]
+
+
+# ---------- 가격·수량 파싱 ----------
+def parse_price(text: str):
+    """제목/요약에서 첫 번째 '12,900원' 형태를 뽑는다. (22,910원/무배) → 22910"""
+    if not text:
+        return None
+    m = re.search(r"([0-9][0-9,]{2,})\s*원", text)
+    return int(m.group(1).replace(",", "")) if m else None
+
+
+def unit_price(title: str, price: int, basis: str):
+    """제목의 '1kg x 3팩' 같은 표기로 기준단가를 계산. 불가능하면 None."""
+    if not price or not basis:
+        return None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\s*[x×*]\s*(\d+)", title, re.I)
+    if m:
+        amt, unit, n = float(m.group(1)), m.group(2).lower(), float(m.group(3))
+        total = amt * n * (1000 if unit in ("kg", "l") else 1)   # g·ml 로 환산
+        dim = "mass" if unit in ("kg", "g") else "vol"
+    else:
+        m2 = re.search(r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b", title, re.I)
+        if not m2:
+            return None
+        amt, unit = float(m2.group(1)), m2.group(2).lower()
+        total = amt * (1000 if unit in ("kg", "l") else 1)
+        dim = "mass" if unit in ("kg", "g") else "vol"
+    base = {"100g": ("mass", 100), "100ml": ("vol", 100), "1L": ("vol", 1000), "1kg": ("mass", 1000)}
+    if basis not in base or base[basis][0] != dim or total <= 0:
+        return None
+    return price / (total / base[basis][1])
+
+
+# ---------- 소스 읽기 ----------
+async def fetch_posts(client: httpx.AsyncClient, url: str):
+    """RSS 1회 조회. 304면 빈 목록."""
+    r = await client.get(url, headers={"User-Agent": UA})
+    if r.status_code == 304:
+        return []
+    if r.status_code in (403, 429):
+        raise RuntimeError(f"blocked:{r.status_code}")
+    r.raise_for_status()
+    feed = feedparser.parse(r.content)
+    out = []
+    for e in feed.entries:
+        link = e.get("link", "")
+        q = parse_qs(urlparse(link).query)
+        key = q.get("no", [""])[0] or hashlib.sha1(link.encode()).hexdigest()
+        out.append({"key": key, "title": html.unescape(e.get("title", "")),
+                    "summary": html.unescape(e.get("summary", "")), "link": link})
+    return out
+
+
+# ---------- 매칭·중복 ----------
+def matches(w, post):
+    hay = (post["title"] + " " + post["summary"]).lower()
+    if w["keyword"].lower() not in hay:
+        return False
+    for ex in [x.strip().lower() for x in (w["exclude_words"] or "").split(",") if x.strip()]:
+        if ex in hay:
+            return False
+    return True
+
+
+def save_alert(w, source, post, price, uprice) -> bool:
+    """중복이면 False. 쿨다운(기본 6시간) 안에 같은 키워드로 보낸 적이 있어도 False."""
+    with conn() as c:
+        last = c.execute(
+            "SELECT created_at FROM hotdeal_alerts WHERE watch_id=? AND sent_at IS NOT NULL "
+            "ORDER BY id DESC LIMIT 1", (w["id"],)).fetchone()
+        if last:
+            t = datetime.strptime(last["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST)
+            if datetime.now(KST) - t < timedelta(minutes=int(w["cooldown_min"] or 360)):
+                return False
+        cur = c.execute(
+            "INSERT OR IGNORE INTO hotdeal_alerts"
+            "(watch_id, source, post_key, url, title, price, unit_price, matched_keyword, created_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?)",
+            (w["id"], source, post["key"], post["link"], post["title"][:200],
+             price, uprice, w["keyword"], now_kst()))
+        return cur.rowcount > 0
+
+
+# ---------- 텔레그램 ----------
+async def send_telegram(text: str, disable_preview: bool = True) -> bool:
+    """내부 서버 .env의 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 사용. 토큰은 로그에 남기지 않는다."""
+    if not TG_TOKEN or not TG_CHAT:
+        log.warning("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 가 없습니다 — 발송 건너뜀")
+        return False
+    url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
+    payload = {"chat_id": TG_CHAT, "text": text, "parse_mode": "HTML",
+               "disable_web_page_preview": disable_preview}
+    for attempt in range(3):
+        try:
+            async with httpx.AsyncClient(timeout=10) as c:
+                r = await c.post(url, json=payload)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            if r.status_code == 200 and body.get("ok"):
+                return True
+            if r.status_code == 429:                      # 초당/분당 제한
+                wait = int(body.get("parameters", {}).get("retry_after", 3))
+                log.warning("telegram 429 — %ss 대기", wait)
+                await asyncio.sleep(wait)
+                continue
+            log.error("telegram %s: %s", r.status_code, r.text[:200])
+            return False
+        except Exception as e:                            # 네트워크 오류만 재시도
+            log.warning("telegram 오류(%s회): %s", attempt + 1, e)
+            await asyncio.sleep(2 ** attempt)
+    return False
+
+
+def alert_text(w, post, price, uprice):
+    lines = [f"🔥 <b>{html.escape(post['title'][:140])}</b>"]
+    if price:
+        tail = f" · {w['basis']}당 {uprice:,.0f}원" if uprice else ""
+        lines.append(f"가격 <b>{price:,}원</b>{tail}")
+    cond = []
+    if w["max_price"]:
+        cond.append(f"상한 {w['max_price']:,}원")
+    if w["max_unit_price"]:
+        cond.append(f"기준단가 {w['max_unit_price']:,.0f}원 이하")
+    lines.append(f"키워드 «{html.escape(w['keyword'])}»" + (" · " + " / ".join(cond) if cond else ""))
+    lines.append(html.escape(post["link"]))
+    return "\n".join(lines)
+
+
+# ---------- 1회 실행 ----------
+async def tick():
+    watches = load_watches()
+    if not watches:
+        return
+    async with httpx.AsyncClient(follow_redirects=True, timeout=20) as client:
+        for source, url in SOURCES.items():
+            if not url:
+                continue
+            try:
+                posts = await fetch_posts(client, url)
+            except Exception as e:
+                log.warning("소스 %s 조회 실패: %s", source, e)
+                continue
+            for post in posts:
+                for w in watches:
+                    if not matches(w, post):
+                        continue
+                    price = parse_price(post["title"]) or parse_price(post["summary"])
+                    if w["max_price"] and (price is None or price > w["max_price"]):
+                        continue
+                    up = unit_price(post["title"], price, w["basis"])
+                    if w["max_unit_price"] and (up is None or up > w["max_unit_price"]):
+                        continue
+                    if not save_alert(w, source, post, price, up):
+                        continue
+                    ok = await send_telegram(alert_text(w, post, price, up))
+                    if ok:
+                        with conn() as c:
+                            c.execute("UPDATE hotdeal_alerts SET sent_at=? WHERE source=? AND post_key=?",
+                                      (now_kst(), source, post["key"]))
+                    await asyncio.sleep(1.2)          # 텔레그램 초당 제한 회피
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    init_db()
+    asyncio.run(tick())
+```
+
+### 8.5 스케줄러에 거는 두 가지 방법
+
+**① cron (추천 — 장애가 앱 프로세스와 분리됨)**
+
+```cron
+# /etc/cron.d/consumer-hotdeal
+*/15 * * * * www-data cd /opt/consumer && flock -n /tmp/hotdeal.lock \
+  .venv/bin/python -m app.hotdeal >> /var/log/consumer/hotdeal.log 2>&1
+```
+
+```bash
+sudo mkdir -p /var/log/consumer && sudo chown www-data /var/log/consumer
+set -a; . /etc/consumer.env; set +a   # 수동 테스트
+cd /opt/consumer && .venv/bin/python -m app.hotdeal
+```
+
+**② APScheduler (FastAPI 안에서)**
+
+```python
+# app/main.py 에 추가
+import os
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+import app.hotdeal as hotdeal
+
+sched = AsyncIOScheduler(timezone="Asia/Seoul")
+sched.add_job(hotdeal.tick, "interval",
+              minutes=int(os.environ.get("HOTDEAL_INTERVAL_MIN", 15)),
+              jitter=180, max_instances=1, coalesce=True)
+
+@app.on_event("startup")
+def _start():
+    hotdeal.init_db()
+    sched.start()
+
+@app.on_event("shutdown")
+def _stop():
+    sched.shutdown(wait=False)
+```
+
+> uvicorn을 `--workers 1`로 두세요. 워커가 여러 개면 같은 알림이 중복으로 나갑니다
+> (그래도 `UNIQUE(source, post_key)`가 최종 방어선입니다).
+
+### 8.6 텔레그램 환경변수 (내부 서버 `.env`)
+
+성준 님 내부 서버의 `/etc/consumer.env`에 이미 있는 두 값을 그대로 읽습니다. **코드·깃·문서에 토큰을 쓰지 마세요.**
+
+```ini
+# /etc/consumer.env  (chmod 600, 소유자 root)
+CONSUMER_DB=/var/lib/consumer/app.db
+CONSUMER_TOKEN=<앱 API 토큰>
+TELEGRAM_BOT_TOKEN=<봇 토큰>
+TELEGRAM_CHAT_ID=<성준 님 chat id 또는 알림방 id>
+HOTDEAL_INTERVAL_MIN=15
+PPOMPPU_RSS=https://www.ppomppu.co.kr/rss.php?id=ppomppu
+```
+
+```ini
+# /etc/systemd/system/consumer.service 안
+EnvironmentFile=/etc/consumer.env
+```
+
+```bash
+# 적용·확인 (토큰이 화면에 남지 않게 주의)
+sudo systemctl restart consumer
+set -a; . /etc/consumer.env; set +a
+curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe" | head -c 300; echo
+# 실제 발송 테스트
+curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+  -d chat_id="${TELEGRAM_CHAT_ID}" -d text="알뜰소비장터 감시 테스트 ✅" | head -c 300; echo
+```
+
+* 값이 비어 있으면 `send_telegram()`이 경고만 남기고 건너뜁니다(스케줄러는 계속 돎).
+* 봇 토큰·chat id가 서버에 아직 없다면: BotFather에서 `/newbot` → 토큰 발급 → 봇에게 `/start` →
+  `https://api.telegram.org/bot<TOKEN>/getUpdates`의 `chat.id`를 `TELEGRAM_CHAT_ID`에 넣습니다.
+  단체방이면 chat id가 `-100…`처럼 음수이고, 봇을 방에 먼저 초대해야 합니다.
+* 토큰이 새면 BotFather `/revoke`로 즉시 교체하고 `.env`를 바꾼 뒤 재시작하세요.
+* **전송 제한**: 같은 채팅에 초당 1건·분당 20건 수준. 위 코드처럼 발송 사이 `sleep(1.2)`를 둡니다.
+
+### 8.7 봇 차단·약관 주의 (핫딜 게시판)
+
+1. **RSS 우선**. 뽐뿌처럼 공개 RSS가 있으면 HTML 목록을 긁지 마세요. 요청 1회로 끝나 부하가 가장 적습니다.
+2. **간격**: 10~30분에 1회, 도메인당 동시 1요청. 새벽에 몰아 돌리지 말고 `jitter`를 둡니다.
+3. **조건부 GET**: `If-None-Match`/`If-Modified-Since`로 304면 파싱을 건너뜁니다(트래픽 절감).
+4. **차단 신호**: 403·429·캡차 페이지(`잠시만요, 요청을 확인중이에요`)를 만나면 그 소스를 **30분 → 2시간 → 6시간**
+   백오프하고, 3회 연속이면 자동 비활성 + 텔레그램으로 상태를 알립니다. 조용한 실패가 가장 위험합니다.
+5. **로그인·유료 게시판 금지**: 회원 전용·비공개 게시판은 대상이 아닙니다. 공개 목록만 봅니다.
+6. **저장 범위**: 제목·가격·링크만 저장하고 본문 전체를 복제하지 않습니다. 알림에는 원문 링크를 답니다.
+7. **User-Agent**: 용도가 드러나는 값을 쓰고, IP 회전·프록시 우회는 약관 위반 소지가 있어 기본 미사용.
+8. **사이트 개편**: 파서가 깨지면 `last_status`/실패 카운트를 남겨 다음 날 바로 알 수 있게 합니다.
+
+### 8.8 API (서버 → 앱·관리자)
+
+| Method | Path | Body / Query | 설명 |
+|---|---|---|---|
+| GET | `/api/hotdeal/watches` | — | 감시 키워드 목록 + 최근 알림 수 |
+| POST | `/api/hotdeal/watches` | `{keyword, excludeWords?, productCode?, maxPrice?, maxUnitPrice?, basis?, intervalMin?}` | 키워드 등록 |
+| PATCH | `/api/hotdeal/watches/{id}` | `{enabled?, maxPrice?, maxUnitPrice?, excludeWords?}` | 켜기/끄기·조건 변경 |
+| DELETE | `/api/hotdeal/watches/{id}` | — | 삭제(알림 기록은 CASCADE) |
+| GET | `/api/hotdeal/alerts` | `unread=1&limit=20` | `{alerts:[{id, productCode, keyword, title, price, unitPrice, url, sentAt, read}]}` |
+| POST | `/api/hotdeal/alerts/{id}/read` | — | 읽음 처리(앱 배지용) |
+| POST | `/api/hotdeal/tick` | — | 즉시 1회 조회(관리자·테스트). 429/403이면 `{status:"blocked"}` |
+
+### 8.9 (보조) 구매 URL 현재가 재확인 — `price_watch`
+
+핫딜 게시판에 잘 안 올라오는 품목만 쓰는 **2순위** 설계입니다. 쿠팡·네이버는 봇 차단과 동적 렌더링이 강해서
+`httpx` → (실패 시) Playwright 순으로 시도하고, 실패는 정상 상태로 기록합니다.
+
+```sql
+CREATE TABLE IF NOT EXISTS price_watch (
+  id             TEXT PRIMARY KEY,               -- pw-…
+  product_code   TEXT NOT NULL REFERENCES products(code) ON DELETE CASCADE,
+  url            TEXT NOT NULL,
+  store          TEXT NOT NULL DEFAULT '',
+  selector       TEXT NOT NULL DEFAULT '',        -- 가격 텍스트 CSS 선택자(비우면 JSON-LD/meta)
+  enabled        INTEGER NOT NULL DEFAULT 1,
+  interval_min   INTEGER NOT NULL DEFAULT 360,
+  alert_ratio    REAL NOT NULL DEFAULT 0.05,      -- 역대 최저가 대비 +5%
+  last_price     INTEGER,
+  last_status    TEXT NOT NULL DEFAULT 'new',     -- new|ok|oos|blocked|parse_fail|error
+  last_checked_at TEXT,
+  last_alert_at  TEXT,
+  fail_count     INTEGER NOT NULL DEFAULT 0,
+  created_at     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS price_history (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  watch_id   TEXT NOT NULL REFERENCES price_watch(id) ON DELETE CASCADE,
+  price      INTEGER NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'ok',
+  checked_at TEXT NOT NULL
+);
+```
+
+* 규칙: `last_price <= MIN(price_history.price) * (1 + alert_ratio)` 이고 `last_price < COALESCE(last_alert_price, 1e12)`일 때만 알림.
+  같은 watch는 24시간에 1회. `품절`이면 `status='oos'`로 기록하고 알림에서 제외.
+* 파싱 순서: `JSON-LD offers.price` → `meta[property=product:price:amount]` → 사용자가 지정한 `selector`.
+  정가/판매가가 같이 있으면 **판매가**를 쓰고, 통화·천 단위를 검증합니다.
+* `GET /api/watch/alerts?unread=1` → `{alerts:[{productCode, productName, store, price, minPrice, ratio, unitPrice, url, checkedAt}]}`.
+  문구 예: `제주삼다수 2L×6 · 쿠팡 8,900원 (역대 최저 9,000원의 99%)`.
+* Playwright 폴백은 `headless=True`, 모바일 UA·viewport, `wait_until="domcontentloaded"` 후 0.8~1.8초 랜덤 대기.
+  로그인 필요한 회원가는 다루지 않습니다(계정 공유·약관 위반 위험).
+
+### 8.10 앱 연동은 다음 버전에
+
+이번 v2.3의 `index.html`에는 **감시·텔레그램 UI를 넣지 않았습니다**. v2.4에서:
+
+1. 앱을 열 때 `GET /api/hotdeal/alerts?unread=1` 1회 → 구매 이력 탭 배지·상단 배너.
+2. `코드 관리 → 카테고리 관리` 옆에 `가격 감시` 서브탭(키워드·상한가·기준단가 등록, 켜기/끄기).
+3. 알림을 누르면 원문 링크 + 내 제품 리포트(단가 추이)로 연결.
+
+---
+
+## 9. 체크리스트
 
 - [ ] SQLite DDL 적용 + `PRAGMA journal_mode=WAL` 확인
+- [ ] 카테고리 CRUD(추가·이름 변경 시 `products.category` 동반 갱신·사용 중 삭제는 `replace` 트랜잭션)
 - [ ] `/api/health` 200
 - [ ] 제품/구매처/기록 CRUD + 다건 트랜잭션
 - [ ] `/api/backup` → `/api/backup/restore` 왕복 후 데이터 동일
@@ -661,3 +1199,7 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 - [ ] HTTPS·토큰·CSP·`noindex` 확인
 - [ ] `.backup` 크론 + 복원 리허설
 - [ ] 412px 모바일에서 가로 스크롤 0 확인
+- [ ] 모달·수정 진입 **모든 레이어가 뒤로가기 1번에 닫히고 앱을 나가지 않는지** 확인
+- [ ] 핫딜 스케줄러: `python -m app.hotdeal` 수동 1회 → 텔레그램 수신 확인, 같은 글 2번 실행 시 중복 발송 0건
+- [ ] `/etc/consumer.env`에 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID` 존재(권한 600), 코드에 토큰 없음
+- [ ] 뽐뿌 RSS 304/차단(403·429) 시 백오프·자동 비활성 동작 확인

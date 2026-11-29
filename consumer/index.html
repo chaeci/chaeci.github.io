@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.2 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.3 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.2 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.3 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -300,6 +300,15 @@
   .filter-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin-bottom:9px}
   .filter-foot .cnt{font-size:11px;color:var(--muted);font-weight:700;flex:1 1 100%}
   .filter-foot .right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  /* ===== v2.3: 구매 이력 필터 정리 (날짜+검색 위 / 온·오프라인+카테고리 결과 바로 위) ===== */
+  .filters.hist-dates{grid-template-columns:1fr;margin-bottom:9px}
+  .filters.hist-dates .full{grid-column:1 / -1}
+  .hist-bar{margin:0 0 9px}
+  .hb-sels{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .hb-sels select{height:34px;font-size:12px;border-radius:9px;padding:0 8px;min-width:0}
+  .hb-line{display:flex;align-items:flex-start;gap:8px;margin-top:6px}
+  .hb-line .cnt{flex:1 1 auto;min-width:0;font-size:11px;color:var(--muted);font-weight:700;line-height:1.5}
+  .hb-line .linkbtn{flex:0 0 auto;font-size:10.5px;white-space:nowrap}
 
   /* ===== 모달/토스트 ===== */
   .modal{position:fixed;inset:0;z-index:80;background:rgba(16,24,40,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -381,7 +390,7 @@
 
   /* ===== v2.0: 코드 관리 서브탭 · 구매처 ===== */
   .subtabs{display:flex;gap:6px;margin-bottom:2px}
-  .subtabs button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:700;color:var(--ink2);min-width:0}
+  .subtabs button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;color:var(--ink2);min-width:0;padding:0 2px;white-space:nowrap}
   .subtabs button.on{background:var(--brand-soft);color:var(--brand-ink);border-color:#CFE6DC}
   .store-item{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:11px;padding:9px 10px;background:#fff;min-width:0}
   .store-item + .store-item{margin-top:7px}
@@ -666,37 +675,31 @@
         <h2>구매 이력</h2>
         <span class="meta" id="histCount"></span>
       </div>
-      <div class="filters">
+      <!-- v2.3: 위에는 날짜 + 검색어만 -->
+      <div class="filters hist-dates">
         <div class="range full">
           <input type="date" id="fFrom" aria-label="시작일">
           <span>~</span>
           <input type="date" id="fTo" aria-label="종료일">
         </div>
-        <select id="fCat" aria-label="카테고리 필터">
-          <option value="">전체 카테고리</option>
-          <option value="식품">식품</option>
-          <option value="생필품">생필품</option>
-          <option value="주유">주유</option>
-          <option value="육아/기타">육아/기타</option>
-        </select>
-        <select id="fCh" aria-label="구매 방식 필터">
-          <option value="">온·오프라인 전체</option>
-          <option value="online">온라인</option>
-          <option value="offline">오프라인</option>
-        </select>
-        <select id="fPoint" aria-label="포인트 사용 필터">
-          <option value="">포인트 전체</option>
-          <option value="yes">포인트 사용</option>
-          <option value="no">포인트 미사용</option>
-        </select>
         <input type="text" id="fQ" class="full" placeholder="제품·구매처·메모 검색" aria-label="이력 검색">
       </div>
-      <div class="filter-foot">
-        <span class="cnt" id="filterCnt"></span>
-        <span class="right">
-          <span class="muted" style="font-size:10.5px">행을 누르면 수정</span>
+      <!-- v2.3: 조회 결과 바로 위에 온·오프라인 + 카테고리 2개만 -->
+      <div class="hist-bar">
+        <div class="hb-sels">
+          <select id="fCh" aria-label="온·오프라인 필터">
+            <option value="">온·오프라인 전체</option>
+            <option value="online">온라인</option>
+            <option value="offline">오프라인</option>
+          </select>
+          <select id="fCat" aria-label="카테고리 필터">
+            <option value="">전체 카테고리</option>
+          </select>
+        </div>
+        <div class="hb-line">
+          <span class="cnt" id="filterCnt"></span>
           <button type="button" class="linkbtn" id="btnClearFilters">필터 초기화</button>
-        </span>
+        </div>
       </div>
       <div class="hist-list" id="histList"></div>
     </div>
@@ -707,6 +710,7 @@
     <div class="subtabs" role="tablist" aria-label="코드 관리 하위 메뉴">
       <button type="button" role="tab" class="on" data-sub="products" aria-selected="true">제품코드 관리</button>
       <button type="button" role="tab" data-sub="stores" aria-selected="false">구매처 관리</button>
+      <button type="button" role="tab" data-sub="categories" aria-selected="false">카테고리 관리</button>
     </div>
 
     <div class="card" id="subProducts">
@@ -739,6 +743,15 @@
       <p class="hint" style="margin-top:9px">여기 등록한 구매처가 기록 화면의 구매처 검색 목록에 그대로 나옵니다. 기록 화면에서 직접 입력한 구매처도 저장과 동시에 이 목록에 자동으로 등록됩니다.</p>
     </div>
 
+    <div class="card" id="subCategories" hidden>
+      <div class="sec-head">
+        <h2>카테고리 관리 <span class="meta" id="catCount"></span></h2>
+        <button type="button" class="btn primary small" id="btnAddCategory">+ 카테고리 추가</button>
+      </div>
+      <div class="prod-list" id="catList"></div>
+      <p class="hint" style="margin-top:9px">여기서 추가·이름 수정·삭제한 카테고리가 <b>제품 등록·수정 모달</b>과 <b>구매 이력 카테고리 필터</b>에 그대로 반영됩니다. 이름을 바꾸면 그 카테고리를 쓰던 <b>제품·이력</b>도 함께 바뀌고, 사용 중인 카테고리를 지우면 <b>대체 카테고리</b>로 옮겨 드려요.</p>
+    </div>
+
     <div class="card">
       <div class="sec-head">
         <h2>데이터 관리</h2>
@@ -757,11 +770,11 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.2 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.3 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
   (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
-  (구매처 관리 「+ 구매처 추가」모달 · 전체/온라인/오프라인 필터 + 거래처명 검색)<br>
-  (영수증 매장명은 지점을 떼고 대표 브랜드명으로: 롯데마트 계양점 → 롯데마트)<br>
+  (코드 관리 = 제품코드 / 구매처 / 카테고리 3탭 · 카테고리 추가·이름 수정·대체 삭제)<br>
+  (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
@@ -830,6 +843,39 @@
   </div>
 </div>
 
+<!-- v2.3: 카테고리 등록·이름 수정 모달 -->
+<div class="modal" id="catModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <h3 id="catModalTitle">카테고리 추가</h3>
+    <div class="field">
+      <label class="lab" for="catName">카테고리 이름 <span class="req">*</span></label>
+      <input type="text" id="catName" maxlength="20" placeholder="예: 음료/주류">
+    </div>
+    <p class="hint" id="catModalHint">제품 등록 모달의 카테고리 목록과 구매 이력 카테고리 필터에 바로 반영됩니다.</p>
+    <div class="modal-err" id="catErr"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="btnCatClose">취소</button>
+      <button type="button" class="btn primary" id="btnCatSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- v2.3: 사용 중인 카테고리 삭제(대체 카테고리 지정) -->
+<div class="modal" id="catDelModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="catDelTitle">
+    <h3 id="catDelTitle">카테고리 삭제</h3>
+    <p id="catDelMsg"></p>
+    <div class="field">
+      <label class="lab" for="catDelPick">대체 카테고리</label>
+      <select id="catDelPick"></select>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="btnCatDelClose">취소</button>
+      <button type="button" class="btn primary" id="btnCatDelOk">옮기고 삭제</button>
+    </div>
+  </div>
+</div>
+
 <!-- 확인 모달 -->
 <div class="modal" id="confirmModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
@@ -849,10 +895,13 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.2';
+var APP_VERSION='2.3';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
-var CATS=['식품','생필품','주유','육아/기타'];
+/* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
+   아래는 저장 데이터를 처음 만날 때 넣는 기본값이다. */
+var DEFAULT_CATS=['식품','생필품','주유','육아/기타'];
+var CATS=DEFAULT_CATS;   /* 이전 버전 호환용 별칭 */
 var UNITS=['개','g','kg','ml','L','매'];
 var BASES=['1개','100g','100ml','1L','1매'];
 var BASE_INFO={
@@ -1056,6 +1105,21 @@ function normalizeRecord(p){
     createdAt: p.createdAt || new Date().toISOString()
   };
 }
+/* v2.3: 카테고리 목록 정리 — 공백·중복 제거, 20자·40개 제한, 비면 기본값 */
+function normalizeCategories(arr){
+  var out=[], seen={};
+  if(Array.isArray(arr)){
+    arr.forEach(function(c){
+      var n=String((c && c.name!=null)? c.name : (c==null? '':c)).replace(/\s+/g,' ').trim().slice(0,20);
+      if(!n) return;
+      var k=n.toLowerCase();
+      if(seen[k]) return; seen[k]=1;
+      out.push(n);
+    });
+  }
+  if(!out.length) return DEFAULT_CATS.slice();
+  return out.slice(0,40);
+}
 function normalizeStore(s){
   var ch=(s && s.channel==='online')? 'online':'offline';
   return {
@@ -1067,16 +1131,22 @@ function normalizeStore(s){
   };
 }
 function normalizeDB(d){
-  var out={version:2, products:[], stores:[], records:[], storesSeeded:String((d&&d.storesSeeded)||'')};
+  var cats=normalizeCategories(d && d.categories);
+  var out={version:2, categories:cats, products:[], stores:[], records:[], storesSeeded:String((d&&d.storesSeeded)||'')};
   var seen={};
   ((d&&d.products)||[]).forEach(function(p){
     if(!p || !p.code || !p.name) return;
     var code=String(p.code).toUpperCase();
     if(seen[code]) return; seen[code]=1;
+    /* v2.3: 제품의 카테고리는 db.categories 안에 있어야 한다.
+       목록에 없는 카테고리(옛 데이터·가져온 백업)는 지우지 않고 목록에 더한다. */
+    var cat=String(p.category==null? '':p.category).replace(/\s+/g,' ').trim().slice(0,20);
+    if(cat && out.categories.indexOf(cat)<0) out.categories.push(cat);
+    if(!cat) cat=(out.categories.indexOf('육아/기타')>=0)? '육아/기타' : out.categories[0];
     out.products.push({
       code: code,
       name: String(p.name).slice(0,40),
-      category: CATS.indexOf(p.category)>=0? p.category : '육아/기타',
+      category: cat,
       basis: BASES.indexOf(p.basis)>=0? p.basis : '1개',
       memo: String(p.memo||'').slice(0,60),
       createdAt: p.createdAt || todayISO()
@@ -1221,8 +1291,10 @@ var el={};
  'couponRecBadge','cardRecBadge','allocBox','allocCountBadge','allocHint','sumBox',
  'btnSave','btnReset','btnCancelEdit',
  'repSearch','repSelect','repMain','btnReportAdd','repHint',
- 'histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fPoint','fQ','btnClearFilters',
- 'subProducts','subStores','prodList','prodSearch','prodCount','btnAddProduct',
+ 'histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fQ','btnClearFilters',
+ 'subProducts','subStores','subCategories','prodList','prodSearch','prodCount','btnAddProduct',
+ 'catList','catCount','btnAddCategory','catModal','catModalTitle','catName','catModalHint','catErr','btnCatClose','btnCatSave',
+ 'catDelModal','catDelTitle','catDelMsg','catDelPick','btnCatDelClose','btnCatDelOk',
  'storeCount','storeManSeg','storeSearch','btnAddStore','storeListItems',
  'statRow','btnExport2','btnImport2','btnPurgeSeed','btnExportTop','btnImportTop','fileImport',
  'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
@@ -1346,7 +1418,7 @@ function showTab(name){
   $('#panel-codes').hidden = name!=='codes';
   if(name==='report') renderReport(prev!=='report');
   if(name==='history'){ ui.histLimit=30; renderHistory(); }
-  if(name==='codes'){ renderProducts(); renderStores(); renderStats(); }
+  if(name==='codes'){ renderProducts(); renderStores(); renderCategories(); renderStats(); }
   window.scrollTo(0,0);
 }
 $$('.tab-btn').forEach(function(b){
@@ -1360,8 +1432,9 @@ $$('.tab-btn').forEach(function(b){
     showTab(name);
   });
 });
+var SUBTABS=['products','stores','categories'];
 function showSub(name){
-  ui.subTab = (name==='stores')? 'stores':'products';
+  ui.subTab = SUBTABS.indexOf(name)>=0? name : 'products';
   $$('.subtabs button').forEach(function(b){
     var on=b.getAttribute('data-sub')===ui.subTab;
     b.classList.toggle('on',on);
@@ -1369,7 +1442,9 @@ function showSub(name){
   });
   el.subProducts.hidden = ui.subTab!=='products';
   el.subStores.hidden = ui.subTab!=='stores';
+  if(el.subCategories) el.subCategories.hidden = ui.subTab!=='categories';
   if(ui.subTab==='stores') renderStores();
+  else if(ui.subTab==='categories') renderCategories();
   else renderProducts();
   window.scrollTo(0,0);
 }
@@ -2554,7 +2629,8 @@ function openProductModal(code, prefillName, itemKey){
   el.pModalTitle.textContent=p? '제품 수정':'제품 등록';
   el.pCodeLabel.textContent=p? p.code : nextCode();
   el.pName.value=p? p.name : String(prefillName||'').slice(0,40);
-  el.pCat.value=p? p.category : '식품';
+  /* v2.3: 카테고리 셀렉트는 카테고리 관리 데이터로 채운다 */
+  fillCatSelect(el.pCat, p? p.category : null, null);
   el.pBasis.value=p? p.basis : suggestBasis;
   el.pMemo.value=p? p.memo||'' : '';
   el.productErr.textContent='';
@@ -2603,6 +2679,7 @@ function saveProduct(){
   var dup=db.products.some(function(p){ return p.name===name && p.code!==editingProduct; });
   if(dup){ el.productErr.textContent='같은 이름의 제품이 이미 있습니다.'; return; }
   var cat=el.pCat.value, basis=el.pBasis.value, memo=el.pMemo.value.trim();
+  if(!cat || db.categories.indexOf(cat)<0) cat=db.categories[0]||'육아/기타';
   if(editingProduct){
     var p=prodByCode(editingProduct);
     if(!p) return;
@@ -2822,10 +2899,181 @@ function renderStores(){
     });
   });
 }
+/* ================= v2.3: 카테고리 관리 ================= */
+function categoryUsage(name){
+  var codes={}, nprod=0;
+  db.products.forEach(function(p){
+    if(p.category!==name) return;
+    codes[p.code]=1; nprod++;
+  });
+  var nrec=db.records.filter(function(r){ return codes[r.productCode]; }).length;
+  return {products:nprod, records:nrec};
+}
+/* 셀렉트박스(제품 모달 · 이력 필터)를 db.categories로 다시 그린다.
+   keep을 주지 않으면 지금 선택값을 유지하고, 목록에 없으면 비운다(이력)·첫 항목(제품)으로 돌린다. */
+function fillCatSelect(sel, keep, allLabel){
+  if(!sel) return;
+  var cur=(keep!=null)? keep : sel.value;
+  var h='';
+  if(allLabel!=null) h+='<option value="">'+esc(allLabel)+'</option>';
+  db.categories.forEach(function(c){
+    h+='<option value="'+esc(c)+'">'+esc(c)+'</option>';
+  });
+  sel.innerHTML=h;
+  if(allLabel!=null) sel.value=(cur && db.categories.indexOf(cur)>=0)? cur : '';
+  else sel.value=(cur && db.categories.indexOf(cur)>=0)? cur : (db.categories[0]||'');
+}
+function syncCategorySelects(){
+  fillCatSelect(el.fCat, null, '전체 카테고리');
+  fillCatSelect(el.pCat, null, null);
+}
+function renderCategories(){
+  if(!el.catList) return;
+  if(el.catCount) el.catCount.textContent=db.categories.length+'개';
+  el.catList.innerHTML=db.categories.map(function(c,i){
+    var u=categoryUsage(c);
+    return '<div class="prod-item" data-cat-item="'+i+'">'
+      + '<div class="pi-main">'
+        + '<div class="pi-top"><span class="nm">'+esc(c)+'</span><span class="code">CAT-'+pad2(i+1)+'</span></div>'
+        + '<div class="pi-sub"><span>제품 '+u.products+'개</span><span>이력 '+u.records+'건</span>'
+          + (u.products||u.records? '':'<span>사용 중 아님</span>')+'</div>'
+      + '</div>'
+      + '<div class="pi-acts"><button type="button" data-cedit="'+i+'">수정</button><button type="button" class="danger" data-cdel="'+i+'">삭제</button></div>'
+    + '</div>';
+  }).join('') || '<div class="codes-empty">카테고리가 없습니다. 「+ 카테고리 추가」로 만들어 주세요.</div>';
+  $$('#catList [data-cedit]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      openCategoryModal(db.categories[Number(b.getAttribute('data-cedit'))]);
+    });
+  });
+  $$('#catList [data-cdel]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      deleteCategory(db.categories[Number(b.getAttribute('data-cdel'))]);
+    });
+  });
+}
+var editingCategory=null, categoryLayer=null;
+function openCategoryModal(name){
+  editingCategory=name||null;
+  el.catModalTitle.textContent=name? '카테고리 이름 수정':'카테고리 추가';
+  el.catName.value=name||'';
+  el.catErr.textContent='';
+  if(el.catModalHint){
+    var u=name? categoryUsage(name):null;
+    el.catModalHint.innerHTML=name
+      ? '이름을 바꾸면 이 카테고리를 쓰는 <b>제품 '+u.products+'개 · 이력 '+u.records+'건</b>도 함께 바뀝니다.'
+      : '제품 등록 모달의 카테고리 목록과 구매 이력 카테고리 필터에 바로 반영됩니다.';
+  }
+  el.catModal.hidden=false;
+  if(!categoryLayer){
+    categoryLayer=pushLayer({type:'category', close:function(){
+      categoryLayer=null; el.catModal.hidden=true; editingCategory=null;
+    }});
+  }
+  setTimeout(function(){ el.catName.focus(); if(el.catName.setSelectionRange){ var n=el.catName.value.length; try{ el.catName.setSelectionRange(n,n); }catch(e){} } },40);
+}
+function closeCategoryModal(){
+  if(categoryLayer){ closeLayer(categoryLayer, false); return; }
+  el.catModal.hidden=true; editingCategory=null;
+}
+function saveCategory(){
+  var name=String(el.catName.value||'').replace(/\s+/g,' ').trim().slice(0,20);
+  if(!name){ el.catErr.textContent='카테고리 이름을 입력해 주세요.'; el.catName.focus(); return; }
+  var others=db.categories.filter(function(c){ return c!==editingCategory; });
+  if(others.indexOf(name)>=0){ el.catErr.textContent='같은 이름의 카테고리가 이미 있습니다.'; return; }
+  if(editingCategory){
+    var old=editingCategory, u=categoryUsage(old);
+    db.products.forEach(function(p){ if(p.category===old) p.category=name; });
+    db.categories=db.categories.map(function(c){ return c===old? name:c; });
+    if(el.fCat.value===old) el.fCat.value=name;   /* 이력 필터가 그 카테고리를 보고 있었으면 새 이름으로 */
+    saveDB();
+    closeCategoryModal();
+    syncCategorySelects();
+    renderAll();
+    toast(u.products||u.records
+      ? '«'+old+'» → «'+name+'»로 바꿨어요 · 제품 '+u.products+'개 · 이력 '+u.records+'건 반영'
+      : '카테고리 이름을 «'+name+'»로 바꿨어요');
+    return;
+  }
+  db.categories.push(name);
+  saveDB();
+  closeCategoryModal();
+  syncCategorySelects();
+  renderAll();
+  toast('카테고리를 추가했어요 · '+name);
+}
+function removeCategory(name){
+  db.categories=db.categories.filter(function(c){ return c!==name; });
+  if(el.fCat.value===name) el.fCat.value='';
+  saveDB();
+  syncCategorySelects();
+  ui.histLimit=30;
+  renderAll();
+  toast('카테고리를 삭제했어요 · '+name);
+}
+var catDelTarget=null, catDelLayer=null;
+function openCategoryDelete(name){
+  var use=categoryUsage(name);
+  catDelTarget=name;
+  el.catDelMsg.textContent='«'+name+'» 은(는) 제품 '+use.products+'개 · 구매 이력 '+use.records+'건이 쓰고 있어요.\n아래 대체 카테고리로 옮긴 뒤 삭제합니다.';
+  el.catDelPick.innerHTML=db.categories.filter(function(c){ return c!==name; }).map(function(c){
+    return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
+  }).join('');
+  el.catDelModal.hidden=false;
+  if(!catDelLayer){
+    catDelLayer=pushLayer({type:'catdel', close:function(){
+      catDelLayer=null; el.catDelModal.hidden=true; catDelTarget=null;
+    }});
+  }
+}
+function closeCategoryDelete(){
+  if(catDelLayer){ closeLayer(catDelLayer, false); return; }
+  el.catDelModal.hidden=true; catDelTarget=null;
+}
+function deleteCategory(name){
+  if(!name) return;
+  if(db.categories.length<=1){
+    confirmDialog({title:'카테고리 삭제', message:'카테고리는 최소 1개가 필요합니다.\n새 카테고리를 먼저 추가한 뒤 삭제해 주세요.', okText:'확인'}).then(function(){});
+    return;
+  }
+  var u=categoryUsage(name);
+  if(!u.products && !u.records){
+    confirmDialog({title:'카테고리 삭제', message:'«'+name+'» 을(를) 목록에서 지울까요?\n이 카테고리를 쓰는 제품·이력은 없습니다.', okText:'삭제', danger:true})
+      .then(function(ok){ if(ok) removeCategory(name); });
+    return;
+  }
+  openCategoryDelete(name);
+}
+function confirmCategoryDelete(){
+  var from=catDelTarget, to=el.catDelPick.value;
+  if(!from || !to || to===from) return;
+  var u=categoryUsage(from);
+  db.products.forEach(function(p){ if(p.category===from) p.category=to; });
+  db.categories=db.categories.filter(function(c){ return c!==from; });
+  if(el.fCat.value===from) el.fCat.value=to;
+  saveDB();
+  closeCategoryDelete();
+  syncCategorySelects();
+  ui.histLimit=30;
+  renderAll();
+  toast('«'+from+'» → «'+to+'»로 옮기고 삭제했어요 · 제품 '+u.products+'개 · 이력 '+u.records+'건');
+}
+el.btnAddCategory.addEventListener('click', function(){ openCategoryModal(null); });
+el.btnCatSave.addEventListener('click', saveCategory);
+el.btnCatClose.addEventListener('click', closeCategoryModal);
+el.catModal.addEventListener('click', function(e){ if(e.target===el.catModal) closeCategoryModal(); });
+el.catName.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); saveCategory(); } });
+el.btnCatDelOk.addEventListener('click', confirmCategoryDelete);
+el.btnCatDelClose.addEventListener('click', closeCategoryDelete);
+el.catDelModal.addEventListener('click', function(e){ if(e.target===el.catDelModal) closeCategoryDelete(); });
+
 function renderStats(){
   var sum=db.records.reduce(function(s,r){ return s+(Number(r.net)||0); },0);
   el.statRow.innerHTML='<span class="stat">제품 <b>'+db.products.length+'</b></span>'
     +'<span class="stat">구매처 <b>'+db.stores.length+'</b></span>'
+    +'<span class="stat">카테고리 <b>'+db.categories.length+'</b></span>'
     +'<span class="stat">기록 <b>'+db.records.length+'</b></span>'
     +'<span class="stat">누적 단가기준 <b>'+won(sum)+'</b></span>';
 }
@@ -3702,7 +3950,7 @@ window.addEventListener('resize', function(){
 
 /* ================= 구매 이력 ================= */
 function filteredRecords(){
-  var from=el.fFrom.value, to=el.fTo.value, cat=el.fCat.value, ch=el.fCh.value, pt=el.fPoint.value;
+  var from=el.fFrom.value, to=el.fTo.value, cat=el.fCat.value, ch=el.fCh.value;
   var q=el.fQ.value.trim().toLowerCase();
   return db.records.filter(function(p){
     if(from && p.date<from) return false;
@@ -3710,8 +3958,6 @@ function filteredRecords(){
     var prod=prodByCode(p.productCode);
     if(cat && (!prod || prod.category!==cat)) return false;
     if(ch && p.channel!==ch) return false;
-    if(pt==='yes' && !hasPoint(p)) return false;
-    if(pt==='no' && hasPoint(p)) return false;
     if(q){
       var hay=(p.store+' '+(prod?prod.name+' '+prod.code:'')+' '+(p.memo||'')).toLowerCase();
       if(hay.indexOf(q)<0) return false;
@@ -3765,10 +4011,10 @@ function renderHistory(){
     });
   });
 }
-['fFrom','fTo','fCat','fCh','fPoint'].forEach(function(k){ el[k].addEventListener('change', function(){ ui.histLimit=30; renderHistory(); }); });
+['fFrom','fTo','fCat','fCh'].forEach(function(k){ el[k].addEventListener('change', function(){ ui.histLimit=30; renderHistory(); }); });
 el.fQ.addEventListener('input', function(){ ui.histLimit=30; renderHistory(); });
 el.btnClearFilters.addEventListener('click', function(){
-  el.fFrom.value=''; el.fTo.value=''; el.fCat.value=''; el.fCh.value=''; el.fPoint.value=''; el.fQ.value='';
+  el.fFrom.value=''; el.fTo.value=''; el.fCat.value=''; el.fCh.value=''; el.fQ.value='';
   ui.histLimit=30;
   renderHistory();
 });
@@ -3776,7 +4022,7 @@ el.btnClearFilters.addEventListener('click', function(){
 /* ================= 백업 / 데이터 관리 ================= */
 function exportJSON(){
   var data={app:'consumer-report', version:2, exportedAt:new Date().toISOString(),
-            products:db.products, stores:db.stores, records:db.records};
+            categories:db.categories, products:db.products, stores:db.stores, records:db.records};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
@@ -3862,7 +4108,9 @@ el.btnPurgeSeed.addEventListener('click', purgeSeedData);
 function renderAll(){
   updateHead();
   renderStorePick();
+  syncCategorySelects();
   renderProducts();
+  renderCategories();
   renderStats();
   if(ui.subTab==='stores') renderStores();
   if(ui.tab==='history') renderHistory();
@@ -3913,6 +4161,7 @@ function init(){
   if(syncStoresFromRecords()) storesChanged=true;
   if(storesChanged) saveDB();
   setStoreManChan('all', true);
+  syncCategorySelects();
   setChannel('offline');
   setBasisMode('receipt');
   setAlloc('even', true);
@@ -3925,6 +4174,7 @@ function init(){
   renderStorePick();
   renderProducts();
   renderStores();
+  renderCategories();
   ui.reportCode=latestProductCode();
   renderAll();
   if(db.migratedFromV1){
@@ -3940,6 +4190,7 @@ window.ConsumerApp={
   ui:function(){ return ui; },
   form:function(){ return form; },
   canonStore:function(n){ return canonStoreName(n); },
+  categories:function(){ return db.categories.slice(); },
   layers:function(){ return layerStack.map(function(l){ return l.type; }); },
   historyLen:function(){ return history.length; }
 };
