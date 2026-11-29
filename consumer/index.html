@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.0 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.1 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.0 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.1 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -399,6 +399,29 @@
     .store-add{grid-template-columns:1.4fr 1fr 1.6fr auto}
     .irow-grid{grid-template-columns:1.5fr 1fr 1fr}
   }
+
+  /* ===== v2.1: 수정 모드 상단 고정 액션 바 ===== */
+  .editbar{display:flex;align-items:center;gap:8px;padding:7px 0 9px;border-top:1px solid var(--line2);background:var(--paper)}
+  .eb-txt{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--warn);flex:1 1 auto;min-width:0}
+  .eb-txt .eb-src{font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eb-acts{display:flex;gap:6px;flex:0 0 auto}
+  .eb-acts .btn{height:34px;font-size:12px;padding:0 12px}
+
+  /* ===== v2.1: 구매처 선택(검색 + 드롭박스 + 직접 입력) ===== */
+  .store-pick{display:flex;gap:6px;min-width:0;align-items:center}
+  .store-pick #store{flex:1 1 auto;min-width:0}
+  .store-pick .btn{flex:0 0 auto;height:42px;border-radius:10px}
+  .seg.slim{height:36px}
+  .seg.slim button{font-size:11.5px}
+
+  /* ===== v2.1: 코드 관리 검색 ===== */
+  .codes-search{display:flex;gap:6px;margin-bottom:9px;min-width:0}
+  .codes-search input{height:38px;font-size:12.5px;flex:1 1 auto;min-width:0}
+  .codes-search .seg{flex:0 0 auto;height:38px}
+  .codes-search.stack{flex-wrap:wrap}
+  .codes-search.stack .seg,.codes-search.stack input{flex:1 1 100%}
+  .codes-empty{padding:16px 8px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+  .codes-count{flex:0 0 auto;align-self:center;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -424,6 +447,16 @@
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">구매 이력<span class="mini" id="tabMini"></span></button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="codes">코드 관리</button>
     </nav>
+  </div>
+  <!-- v2.1: 수정 모드 상단 고정 액션 바 (헤더 바로 아래에 붙어 항상 보인다) -->
+  <div class="wrap" id="editBar" hidden>
+    <div class="editbar" role="region" aria-label="수정 모드 도구">
+      <span class="eb-txt">✏️ <b>수정 중</b><span class="eb-src" id="editBarSrc"></span></span>
+      <span class="eb-acts">
+        <button type="button" class="btn ghost small" id="btnCancelEditTop">수정 취소</button>
+        <button type="button" class="btn primary small" id="btnSaveTop">수정 저장</button>
+      </span>
+    </div>
   </div>
 </header>
 
@@ -491,13 +524,23 @@
             <button type="button" data-ch="online" aria-pressed="false">온라인</button>
           </div>
         </div>
-        <div class="field">
-          <label class="lab" for="store">구매처 <span class="req">*</span></label>
-          <input type="text" id="store" list="storeList" placeholder="예: 이마트, 쿠팡" autocomplete="off">
-          <datalist id="storeList"></datalist>
+        <div class="field span2">
+          <span class="lab" id="storeChanLab">구매처 목록 <span class="opt">(전체 / 온라인 / 오프라인으로 걸러 보기)</span></span>
+          <div class="seg slim" role="group" aria-labelledby="storeChanLab" id="storeChanSeg">
+            <button type="button" data-schan="all" class="on" aria-pressed="true">전체</button>
+            <button type="button" data-schan="online" aria-pressed="false">온라인</button>
+            <button type="button" data-schan="offline" aria-pressed="false">오프라인</button>
+          </div>
         </div>
         <div class="field span2">
+          <label class="lab" for="store">구매처 <span class="req">*</span></label>
+          <div class="store-pick">
+            <input type="text" id="store" placeholder="구매처 검색 또는 직접 입력 (예: 쿠팡, 이마트)" autocomplete="off" maxlength="40">
+            <button type="button" class="btn soft small" id="btnNewStore">+ 신규</button>
+          </div>
+          <select id="storeSelect" aria-label="구매처 선택"></select>
           <div class="store-chips" id="storeChips" aria-label="등록된 구매처 빠른 선택"></div>
+          <p class="hint" id="storeHint">목록에서 구매처를 고르면 그 구매처의 온·오프라인 구분이 기록에 자동으로 맞춰져요. 목록에 없는 구매처는 직접 입력하세요 — 저장할 때 「구매처 관리」에 자동 등록됩니다.</p>
         </div>
         <div class="field">
           <label class="lab" for="date">구매일 <span class="req">*</span></label>
@@ -671,6 +714,10 @@
         <h2>제품 코드 마스터</h2>
         <button type="button" class="btn primary small" id="btnAddProduct">+ 제품 추가</button>
       </div>
+      <div class="codes-search">
+        <input type="text" id="prodSearch" placeholder="제품명·제품코드 검색 (예: 생수, PRD-0001)" aria-label="제품명·제품코드 검색" maxlength="40">
+        <span class="codes-count" id="prodCount"></span>
+      </div>
       <div class="prod-list" id="prodList"></div>
       <p class="hint" style="margin-top:9px">비교 기준을 바꾸면(예: 1개 → 100g) 이 제품의 기존 구매 이력 단가도 리포트·이력에서 새 기준으로 다시 계산됩니다.</p>
     </div>
@@ -679,6 +726,14 @@
       <div class="sec-head">
         <h2>구매처 관리</h2>
         <span class="meta" id="storeCount"></span>
+      </div>
+      <div class="codes-search stack">
+        <div class="seg slim" role="group" aria-label="구매처 온·오프라인 필터" id="storeManSeg">
+          <button type="button" data-sman="all" class="on" aria-pressed="true">전체</button>
+          <button type="button" data-sman="online" aria-pressed="false">온라인</button>
+          <button type="button" data-sman="offline" aria-pressed="false">오프라인</button>
+        </div>
+        <input type="text" id="storeSearch" placeholder="거래처명 검색 (예: 이마트)" aria-label="거래처명 검색" maxlength="40">
       </div>
       <div class="store-add">
         <input type="text" id="storeName" placeholder="구매처명 (예: 이마트 양재점)" maxlength="40" aria-label="구매처명">
@@ -690,7 +745,7 @@
         <button type="button" class="btn primary" id="btnAddStore">추가</button>
       </div>
       <div id="storeListItems"></div>
-      <p class="hint" style="margin-top:9px">여기 등록한 구매처가 기록 화면의 구매처 빠른 선택 칩과 드롭다운에 그대로 나타납니다. 기록 화면에서 직접 입력한 구매처는 이력에만 남고 이 목록에는 자동으로 추가되지 않습니다.</p>
+      <p class="hint" style="margin-top:9px">여기 등록한 구매처가 기록 화면의 구매처 빠른 선택 칩과 드롭다운에 그대로 나타납니다. 기록 화면에서 직접 입력한 구매처도 저장과 동시에 이 목록에 자동으로 등록됩니다.</p>
     </div>
 
     <div class="card">
@@ -711,10 +766,10 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.0 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.1 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
-  (기록 / 리포트 / 구매 이력 / 코드 관리 — 제품코드·구매처 관리)<br>
-  (품목 단위 자동 전환 · 제품 기준 변경 시 기존 이력 즉시 재계산)<br>
+  (기록 / 리포트 / 구매 이력 / 코드 관리 — 제품코드·구매처 관리 검색)<br>
+  (구매처 전체/온라인/오프라인 · 미등록 구매처 자동 등록 · 뒤로가기 일원화)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
@@ -802,7 +857,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.0';
+var APP_VERSION='2.1';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 var CATS=['식품','생필품','주유','육아/기타'];
@@ -819,13 +874,20 @@ var UNIT_INFO={
 };
 var CH_LABEL={online:'온라인', offline:'오프라인'};
 
-/* v2.0: 기본 시드 — 제품·구매 이력은 0건. 구매처만 가벼운 초기값 */
+/* v2.0: 기본 시드 — 제품·구매 이력은 0건. 구매처만 가벼운 초기값
+   v2.1: 주요 온라인 업체(쿠팡·네이버쇼핑·SSG닷컴·마켓컬리)를 기본 구매처에 포함 */
 var SEED_PRODUCTS=[];
 var SEED_RECORDS=[];
+var STORES_SEED_TAG='v2.1';
 var DEFAULT_STORES=[
   {name:'쿠팡', channel:'online', memo:''},
+  {name:'네이버쇼핑', channel:'online', memo:''},
+  {name:'SSG닷컴', channel:'online', memo:''},
+  {name:'마켓컬리', channel:'online', memo:''},
   {name:'이마트', channel:'offline', memo:''},
-  {name:'롯데마트', channel:'offline', memo:''}
+  {name:'롯데마트', channel:'offline', memo:''},
+  {name:'홈플러스', channel:'offline', memo:''},
+  {name:'코스트코', channel:'offline', memo:''}
 ];
 /* v1.x 예시 데이터 식별자 — 「기존 테스트 데이터만 삭제」 버튼이 이것만 지운다 */
 var V1_SEED_RECORD_IDS=(function(){
@@ -1013,7 +1075,7 @@ function normalizeStore(s){
   };
 }
 function normalizeDB(d){
-  var out={version:2, products:[], stores:[], records:[]};
+  var out={version:2, products:[], stores:[], records:[], storesSeeded:String((d&&d.storesSeeded)||'')};
   var seen={};
   ((d&&d.products)||[]).forEach(function(p){
     if(!p || !p.code || !p.name) return;
@@ -1052,6 +1114,28 @@ function normalizeDB(d){
   });
   out.products.sort(function(a,b){ return a.code<b.code?-1:1; });
   return out;
+}
+/* v2.1: 기본 구매처(주요 온라인 업체 포함)를 한 번만 채워 넣는다. 사용자가 지운 구매처는 다시 살리지 않는다. */
+function ensureDefaultStores(){
+  if(db.storesSeeded===STORES_SEED_TAG) return false;
+  DEFAULT_STORES.forEach(function(s){
+    var exists=db.stores.some(function(x){ return x.name===s.name; });
+    if(!exists) db.stores.push(normalizeStore(s));
+  });
+  db.storesSeeded=STORES_SEED_TAG;
+  return true;
+}
+/* v2.1: 예전 기록에만 있던 구매처 이름도 「구매처 관리」에 자동 등록해 둔다 */
+function syncStoresFromRecords(){
+  var changed=false;
+  db.records.forEach(function(r){
+    if(!r.store) return;
+    var hit=db.stores.some(function(s){ return s.name===r.store; });
+    if(hit) return;
+    db.stores.push(normalizeStore({name:r.store, channel:r.channel, memo:''}));
+    changed=true;
+  });
+  return changed;
 }
 function loadDB(){
   var db=null;
@@ -1096,6 +1180,11 @@ var db=loadDB();
 var ui={
   tab:'record', subTab:'products',
   channel:'offline',
+  storeChan:'all',        /* v2.1: 기록 화면 구매처 목록 필터 all|online|offline */
+  storeSel:'',            /* v2.1: 선택한 구매처 id */
+  storeManChan:'all',     /* v2.1: 구매처 관리 필터 */
+  storeManQuery:'',       /* v2.1: 구매처 관리 검색어 */
+  prodQuery:'',           /* v2.1: 제품코드 관리 검색어 */
   basisMode:'receipt',
   couponOn:false, cardOn:false, pointOn:false, shipPaid:false,
   alloc:'even',
@@ -1110,8 +1199,9 @@ var pendingProductSelect=null;
 /* ================= DOM ================= */
 var el={};
 ['headSub','tabMini','savedBanner','savedTitle','savedSub','btnSavedGo','btnSavedClose',
+ 'editBar','editBarSrc','btnCancelEditTop','btnSaveTop',
  'receiptBox','receiptText','btnParse','parseResult','btnClearReceipt',
- 'recordForm','formTitle','editBadge','formErr','chSeg','store','storeList','storeChips','date','memo','urlField','url',
+ 'recordForm','formTitle','editBadge','formErr','chSeg','store','storeSelect','btnNewStore','storeChanSeg','storeChips','date','memo','urlField','url',
  'itemRows','itemCount','btnAddItem','fuelBox','fuelType','fuelLiters','fuelPrice',
  'basisModeWrap','basisModeHint','couponOn','couponBox','couponRows','couponSum','couponSumLabel','btnAddCoupon',
  'cardOn','cardName','cardAmt','pointOn','pointAmt','shipSeg','shipAmtWrap','shipAmt',
@@ -1119,12 +1209,58 @@ var el={};
  'btnSave','btnReset','btnCancelEdit',
  'repSearch','repSelect','repMain','btnReportAdd','repHint',
  'histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fPoint','fQ','btnClearFilters',
- 'subProducts','subStores','prodList','btnAddProduct','storeCount','storeName','storeChannel','storeMemo','btnAddStore','storeListItems',
+ 'subProducts','subStores','prodList','prodSearch','prodCount','btnAddProduct',
+ 'storeCount','storeManSeg','storeSearch','storeName','storeChannel','storeMemo','btnAddStore','storeListItems',
  'statRow','btnExport2','btnImport2','btnPurgeSeed','btnExportTop','btnImportTop','fileImport',
  'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
  'storeModal','sModalTitle','smName','smChannel','smMemo','storeErr','btnSMClose','btnSMSave',
  'confirmModal','cTitle','cMsg','btnCOk','btnCCancel','toast'
 ].forEach(function(id){ el[id]=document.getElementById(id); });
+
+/* ================= v2.1: 레이어 히스토리 스택 =================
+   모달·상세·수정 진입 같은 "레이어"를 열 때마다 history.pushState로 한 칸씩 쌓고,
+   브라우저/안드로이드 뒤로가기(popstate)가 오면 앱을 나가지 않고 맨 위 레이어 하나만 닫는다.
+   레이어를 화면에서 닫을 때는 쌓아 둔 히스토리 한 칸을 history.back()으로 되돌린다. */
+var layerSeq=0, layerStack=[], popGuard=0;
+function pushLayer(opt){
+  opt=opt||{};
+  var L={
+    id:'ly-'+(++layerSeq),
+    type:opt.type||'layer',
+    close:opt.close||function(){}
+  };
+  layerStack.push(L);
+  try{ history.pushState({appLayer:L.id, type:L.type}, ''); }catch(e){}
+  return L;
+}
+function removeLayer(L){
+  var i=layerStack.indexOf(L);
+  if(i>=0) layerStack.splice(i,1);
+}
+function closeLayer(L, fromPop){
+  if(!L || layerStack.indexOf(L)<0) return;
+  removeLayer(L);
+  try{ L.close(); }catch(err){}
+  if(!fromPop){
+    popGuard++;
+    try{ history.back(); }
+    catch(e){ popGuard--; }
+  }
+}
+function topLayer(){ return layerStack.length? layerStack[layerStack.length-1] : null; }
+function restoreScroll(y){
+  var v=Number(y)||0;
+  try{ window.scrollTo(0, v>0? v:0); }catch(e){}
+  /* 브라우저의 히스토리 스크롤 복원이 뒤늦게 덮어쓰는 경우를 한 번 더 바로잡는다 */
+  setTimeout(function(){ try{ window.scrollTo(0, v>0? v:0); }catch(e){} }, 40);
+}
+window.addEventListener('popstate', function(e){
+  if(popGuard>0){ popGuard--; return; }
+  if(!layerStack.length) return;   /* 쌓인 레이어가 없으면 브라우저 기본 동작(앱 나가기)에 맡긴다 */
+  var L=layerStack[layerStack.length-1];
+  removeLayer(L);
+  try{ L.close(); }catch(err){}
+});
 
 /* ================= 토스트 / 확인 ================= */
 var toastTimer=null;
@@ -1134,32 +1270,47 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){ el.toast.classList.remove('on'); }, 2400);
 }
-var confirmResolve=null;
+var confirmResolve=null, confirmLayer=null, confirmValue=false;
 function confirmDialog(opt){
   return new Promise(function(resolve){
     confirmResolve=resolve;
+    confirmValue=false;
     el.cTitle.textContent=opt.title||'확인';
     el.cMsg.textContent=opt.message||'';
     el.btnCOk.textContent=opt.okText||'확인';
     el.btnCOk.className='btn '+(opt.danger?'danger':'primary');
     el.btnCCancel.textContent=opt.cancelText||'취소';
     el.confirmModal.hidden=false;
+    if(!confirmLayer){
+      confirmLayer=pushLayer({type:'confirm', close:function(){
+        confirmLayer=null;
+        var v=confirmValue; confirmValue=false;
+        finishConfirm(v);
+      }});
+    }
     setTimeout(function(){ el.btnCOk.focus(); },30);
   });
 }
-function closeConfirm(v){
+function finishConfirm(v){
   el.confirmModal.hidden=true;
   var r=confirmResolve; confirmResolve=null;
   if(r) r(v);
+}
+/* 화면에서 닫을 때: 히스토리 한 칸도 되돌린다 */
+function closeConfirm(v){
+  confirmValue=!!v;
+  if(confirmLayer) closeLayer(confirmLayer, false);
+  else finishConfirm(confirmValue);
 }
 el.btnCCancel.addEventListener('click', function(){ closeConfirm(false); });
 el.btnCOk.addEventListener('click', function(){ closeConfirm(true); });
 el.confirmModal.addEventListener('click', function(e){ if(e.target===el.confirmModal) closeConfirm(false); });
 document.addEventListener('keydown', function(e){
   if(e.key!=='Escape') return;
-  if(!el.confirmModal.hidden) closeConfirm(false);
-  if(!el.productModal.hidden) closeProductModal();
-  if(!el.storeModal.hidden) closeStoreModal();
+  if(!el.confirmModal.hidden){ closeConfirm(false); return; }
+  if(!el.productModal.hidden){ closeProductModal(); return; }
+  if(!el.storeModal.hidden){ closeStoreModal(); return; }
+  if(ui.editing){ cancelEdit(); return; }
 });
 
 /* ================= 헤더/탭 ================= */
@@ -1186,7 +1337,15 @@ function showTab(name){
   window.scrollTo(0,0);
 }
 $$('.tab-btn').forEach(function(b){
-  b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+  b.addEventListener('click', function(){
+    var name=b.getAttribute('data-tab');
+    /* 수정 중에 다른 탭을 누르면 수정 모드를 접고 이동한다(뒤로가기 레이어도 함께 정리) */
+    if(ui.editing && name!=='record'){
+      editSaving=true;
+      if(editLayer) closeLayer(editLayer, false);
+    }
+    showTab(name);
+  });
 });
 function showSub(name){
   ui.subTab = (name==='stores')? 'stores':'products';
@@ -1313,19 +1472,69 @@ function storesByChannel(ch){
   return db.stores.filter(function(s){ return s.channel===ch; })
     .sort(function(a,b){ return a.name.localeCompare(b.name,'ko'); });
 }
+/* v2.1: 구매처 목록 필터 세그먼트(전체/온라인/오프라인) */
+function setStoreChan(ch, silent){
+  ui.storeChan = (ch==='online'||ch==='offline')? ch : 'all';
+  $$('#storeChanSeg [data-schan]').forEach(function(b){
+    var on=b.getAttribute('data-schan')===ui.storeChan;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  if(!silent) renderStoreChips();
+}
+$$('#storeChanSeg [data-schan]').forEach(function(b){
+  b.addEventListener('click', function(){ setStoreChan(b.getAttribute('data-schan')); });
+});
+/* 검색어 + 구분 필터에 맞는 구매처 목록 */
+function storeCandidates(){
+  var q=String(el.store.value||'').trim().toLowerCase();
+  var out=db.stores.filter(function(s){
+    if(ui.storeChan!=='all' && s.channel!==ui.storeChan) return false;
+    if(q && String(s.name).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  out.sort(function(a,b){ return a.name.localeCompare(b.name,'ko'); });
+  return out;
+}
+function syncStoreSelection(name){
+  name=String(name||'').trim();
+  ui.storeSel='';
+  if(!name) return;
+  var m=db.stores.filter(function(s){ return s.name===name; });
+  if(!m.length) return;
+  var pick=m.filter(function(s){ return s.channel===ui.channel; })[0] || m[0];
+  ui.storeSel=pick.id;
+}
 function renderStoreChips(){
-  var list=storesByChannel(ui.channel);
-  var cur=String(el.store.value||'').trim();
+  var list=storeCandidates();
+  var cur=ui.storeSel;
+  el.storeSelect.innerHTML='<option value="">'+(list.length? '구매처 선택 ('+list.length+'곳)' : '검색 결과 없음 · 직접 입력')+'</option>'
+    + list.map(function(s){
+        return '<option value="'+esc(s.id)+'"'+(s.id===cur? ' selected':'')+'>'+esc(s.name)+' · '+CH_LABEL[s.channel]+'</option>';
+      }).join('');
+  if(cur && !list.some(function(s){ return s.id===cur; })) el.storeSelect.value='';
   el.storeChips.innerHTML = list.length
-    ? list.map(function(s){
-        return '<button type="button" class="chip'+(s.name===cur?' on':'')+'" data-chip="'+esc(s.name)+'" title="'+esc(s.memo||'')+'">'+esc(s.name)+'</button>';
+    ? list.slice(0,24).map(function(s){
+        return '<button type="button" class="chip'+(s.id===cur?' on':'')+'" data-chip="'+esc(s.name)+'" data-chipid="'+esc(s.id)+'" title="'+esc(s.memo||'')+'">'+esc(s.name)+'</button>';
       }).join('')
-    : '<span class="hint">등록된 '+CH_LABEL[ui.channel]+' 구매처가 없어요. 「코드 관리 → 구매처 관리」에서 추가하면 여기에 나타납니다.</span>';
-  var names={};
-  db.stores.forEach(function(s){ if(s.channel===ui.channel) names[s.name]=1; });
-  db.records.forEach(function(r){ if(r.store && r.channel===ui.channel) names[r.store]=1; });
-  el.storeList.innerHTML=Object.keys(names).sort(function(a,b){ return a.localeCompare(b,'ko'); })
-    .map(function(s){ return '<option value="'+esc(s)+'"></option>'; }).join('');
+    : '<span class="hint">'+(ui.storeChan==='all'
+        ? '등록된 구매처가 없어요.'
+        : '등록된 '+CH_LABEL[ui.storeChan]+' 구매처가 없어요.')+(String(el.store.value||'').trim()? ' 검색어를 바꾸거나': '')+' 「+ 신규」로 추가하거나 직접 입력하세요.</span>';
+}
+/* 저장할 구매처 확정: 목록에 없으면 직접 입력값을 그대로 쓴다 */
+function resolveStoreInput(){
+  var name=String(el.store.value||'').trim().slice(0,40);
+  var s=null;
+  if(ui.storeSel){
+    s=db.stores.filter(function(x){ return x.id===ui.storeSel; })[0] || null;
+    if(s && s.name!==name) s=null;
+  }
+  if(!s && name){
+    var m=db.stores.filter(function(x){ return x.name===name; });
+    if(m.length) s=m.filter(function(x){ return x.channel===ui.channel; })[0] || m[0];
+  }
+  if(s) name=s.name;
+  return {name:name, store:s};
 }
 
 /* ================= 공통 기준 / 배분 ================= */
@@ -1451,14 +1660,26 @@ el.btnAddCoupon.addEventListener('click', function(){
   if(last) last.querySelector('.c-amt').focus();
   recalc();
 });
+/* v2.1: 입력할 때마다 state.coupons에 즉시 동기화 — 「+ 쿠폰 추가」·「✕ 삭제」로 다시 그려도 입력값이 남는다 */
+function syncCouponRow(row, target){
+  var rows=$$('#couponRows .coup-row');
+  var idx=rows.indexOf(row);
+  if(idx<0) return;
+  if(!form.coupons[idx]) form.coupons[idx]={name:'', amount:0};
+  if(target.classList.contains('c-name')) form.coupons[idx].name=String(target.value||'').slice(0,20);
+  else if(target.classList.contains('c-amt')) form.coupons[idx].amount=Math.max(0, Math.round(toNum(target.value)));
+}
 el.couponRows.addEventListener('input', function(e){
   var row=e.target.closest('.coup-row'); if(!row) return;
   if(e.target.classList.contains('c-amt')) stripInputChars(e.target, /[^0-9]/g);
+  syncCouponRow(row, e.target);
   recalc();
 });
 el.couponRows.addEventListener('focusout', function(e){
   if(!e.target.classList.contains('c-amt')) return;
   normalizeMoney(e.target);
+  var row=e.target.closest('.coup-row');
+  if(row) syncCouponRow(row, e.target);
   recalc();
 });
 el.couponRows.addEventListener('click', function(e){
@@ -1553,13 +1774,38 @@ function setChannel(ch){
 $$('#chSeg [data-ch]').forEach(function(b){
   b.addEventListener('click', function(){ setChannel(b.getAttribute('data-ch')); });
 });
-el.store.addEventListener('input', renderStoreChips);
+el.store.addEventListener('input', function(){
+  /* 직접 입력하는 중이면 선택 상태를 풀고, 입력값이 등록된 이름과 똑같아지면 다시 선택 */
+  var v=String(el.store.value||'').trim();
+  var cur=ui.storeSel? db.stores.filter(function(s){ return s.id===ui.storeSel; })[0] : null;
+  if(!cur || cur.name!==v){ ui.storeSel=''; syncStoreSelection(v); }
+  renderStoreChips();
+  recalc();
+});
+el.storeSelect.addEventListener('change', function(){
+  var id=el.storeSelect.value;
+  if(!id){ ui.storeSel=''; el.store.value=''; renderStoreChips(); recalc(); return; }
+  var s=db.stores.filter(function(x){ return x.id===id; })[0];
+  if(!s){ ui.storeSel=''; renderStoreChips(); return; }
+  ui.storeSel=s.id;
+  el.store.value=s.name;
+  if(s.channel!==ui.channel) setChannel(s.channel);   /* 선택한 구매처의 온·오프라인 구분을 따라간다 */
+  renderStoreChips();
+  recalc();
+});
 el.storeChips.addEventListener('click', function(e){
   var b=e.target.closest('[data-chip]');
   if(!b) return;
   el.store.value=b.getAttribute('data-chip');
+  var id=b.getAttribute('data-chipid')||'';
+  ui.storeSel=id;
+  var s=id? db.stores.filter(function(x){ return x.id===id; })[0] : null;
+  if(s && s.channel!==ui.channel) setChannel(s.channel);
   renderStoreChips();
   recalc();
+});
+el.btnNewStore.addEventListener('click', function(){
+  openStoreCreate(String(el.store.value||'').trim(), ui.channel);
 });
 
 /* ================= 품목 행 ================= */
@@ -1895,7 +2141,6 @@ function showFormErrors(errs){
 function resetForm(opt){
   opt=opt||{};
   var keepStore=opt.keepStore!==false? String(el.store.value||'').trim() : '';
-  var keepDate=el.date.value||todayISO();
   var ch=ui.channel;
   ui.editing=null;
   ui.couponOn=false; ui.cardOn=false; ui.pointOn=false; ui.shipPaid=false;
@@ -1903,6 +2148,8 @@ function resetForm(opt){
   form.items=[newItem({unit:unitSafe('개')})];
   el.formTitle.textContent='구매 기록';
   el.editBadge.hidden=true;
+  el.editBar.hidden=true;
+  el.editBarSrc.textContent='';
   el.btnCancelEdit.hidden=true;
   el.btnSave.textContent='기록 저장';
   el.formErr.hidden=true;
@@ -1914,11 +2161,16 @@ function resetForm(opt){
   el.memo.value='';
   el.url.value='';
   el.fuelLiters.value='';
+  /* v2.1: 영수증·결제문자 텍스트와 분석 결과 박스도 완전히 비운다 */
+  el.receiptText.value='';
+  el.receiptBox.open=false;
   el.parseResult.hidden=true; el.parseResult.innerHTML='';
-  el.date.value=keepDate;
+  /* v2.1: 구매일은 언제나 당일로 리셋 */
+  el.date.value=todayISO();
   setBasisMode('receipt');
   setChannel(ch);
   el.store.value=keepStore;
+  syncStoreSelection(keepStore);
   renderStoreChips();
   renderCoupons();
   renderItemRows();
@@ -1968,9 +2220,15 @@ function collectRecords(){
 }
 el.recordForm.addEventListener('submit', function(e){
   e.preventDefault();
+  /* v2.1: 구매처 확정 — 등록된 구매처를 골랐으면 그 구분(온·오프라인)을 따라간다 */
+  var rs=resolveStoreInput();
+  if(rs.store){
+    if(rs.store.channel!==ui.channel) setChannel(rs.store.channel);
+    el.store.value=rs.store.name;
+  }
   var c=calcForm();
   var errs=[];
-  if(!el.store.value.trim()) errs.push('구매처를 입력해 주세요.');
+  if(!rs.name) errs.push('구매처를 입력해 주세요.');
   if(!el.date.value) errs.push('구매일을 입력해 주세요.');
   if(!c.n){
     errs.push('품목을 1건 이상 입력해 주세요.');
@@ -1990,6 +2248,25 @@ el.recordForm.addEventListener('submit', function(e){
   if(c.coup+c.card>c.total) errs.push('공통 할인('+won(c.coup+c.card)+')이 상품 합계('+won(c.total)+')보다 클 수 없어요.');
   if(c.points>c.paid) errs.push('포인트('+won(c.points)+')가 할인 반영 금액('+won(c.paid)+')보다 클 수 없어요.');
   if(errs.length){ showFormErrors(errs); return; }
+
+  /* v2.1: 목록에 없는 구매처면 「구매처 관리」에 자동 등록 */
+  if(!rs.store && rs.name){
+    var existing=storeByName(rs.name);
+    if(existing){
+      rs.store=existing;
+      if(existing.channel!==ui.channel) setChannel(existing.channel);
+    }else{
+      var ns=normalizeStore({name:rs.name, channel:ui.channel, memo:''});
+      db.stores.push(ns);
+      rs.store=ns;
+      ui.storeSel=ns.id;
+      el.store.value=ns.name;
+      renderStoreChips();
+      renderStats();
+    }
+  }else if(rs.store){
+    ui.storeSel=rs.store.id;
+  }
 
   var recs=collectRecords();
   var ids=[];
@@ -2018,7 +2295,9 @@ el.recordForm.addEventListener('submit', function(e){
   ui.reportPinned=false;
   ui.reportCode=firstCode||ui.reportCode;
   var wasEdit=!!ui.editing;
-  resetForm({keepStore:true});
+  if(wasEdit) editSaving=true;
+  if(editLayer) closeLayer(editLayer, false);
+  else resetForm({keepStore:true});
   renderAll();
   showSaved(recs.length, savedNet, ids, wasEdit);
   toast(wasEdit? '기록을 수정했어요' : (recs.length>1? recs.length+'건을 한꺼번에 저장했어요' : '기록을 저장했어요'));
@@ -2027,7 +2306,12 @@ el.recordForm.addEventListener('submit', function(e){
    (모바일에서 한 번에 눌리지 않고 두 번 눌러야 저장되던 문제 방지) */
 el.btnSave.addEventListener('mousedown', function(e){ e.preventDefault(); });
 el.btnReset.addEventListener('click', function(){ resetForm({keepStore:false}); toast('입력을 비웠어요'); });
-el.btnCancelEdit.addEventListener('click', function(){ resetForm({keepStore:true}); toast('수정을 취소했어요'); });
+el.btnCancelEdit.addEventListener('click', cancelEdit);
+el.btnCancelEditTop.addEventListener('click', cancelEdit);
+el.btnSaveTop.addEventListener('click', function(){
+  if(el.recordForm.requestSubmit) el.recordForm.requestSubmit();
+  else el.btnSave.click();
+});
 function showSaved(n, net, ids, wasEdit){
   el.savedTitle.textContent = wasEdit? '✅ 수정 저장 완료!' : ('✅ '+n+'건 저장 완료! (단가 기준 '+won(net)+')');
   el.savedSub.textContent = '구매 이력에 저장됐어요'+(n>1? ' · 같은 묶음 '+n+'건으로 기록':'');
@@ -2040,12 +2324,47 @@ el.btnSavedGo.addEventListener('click', function(){
   showTab('history');
 });
 
+/* ================= v2.1: 수정 모드 레이어 =================
+   리포트·구매 이력에서 「수정」으로 기록 탭에 들어오면 히스토리 레이어를 하나 쌓고,
+   뒤로가기(또는 「수정 취소」) 시 수정 모드를 접고 원래 탭·스크롤로 돌아간다. */
+var editLayer=null, editSaving=false;
+var editOrigin={tab:'record', scroll:0, histLimit:30};
+function enterEditLayer(tab, scroll, histLimit){
+  editOrigin={tab:tab||'record', scroll:Number(scroll)||0, histLimit:Number(histLimit)||30};
+  if(editLayer) return editLayer;
+  editLayer=pushLayer({type:'edit', close:function(){
+    editLayer=null;
+    var wasSave=editSaving; editSaving=false;
+    var org=editOrigin;
+    resetForm({keepStore:true});
+    if(wasSave){ restoreScroll(org.scroll); return; }
+    if(org.tab && org.tab!=='record'){
+      if(org.tab==='report') ui.reportPinned=true;
+      if(org.tab==='history') ui.histLimit=org.histLimit;
+      showTab(org.tab);
+      if(org.tab==='history') renderHistory();
+    }
+    restoreScroll(org.scroll);
+  }});
+  return editLayer;
+}
+function cancelEdit(){
+  if(editLayer){ closeLayer(editLayer, false); }
+  else { resetForm({keepStore:true}); }
+  toast('수정을 취소했어요');
+}
+
 function editRecord(id){
   var r=null;
   for(var i=0;i<db.records.length;i++){ if(db.records[i].id===id){ r=db.records[i]; break; } }
   if(!r) return;
   var p=prodByCode(r.productCode);
+  var originTab=(ui.tab==='record')? 'record' : ui.tab;
+  var originScroll=window.scrollY || window.pageYOffset || 0;
+  var originLimit=ui.histLimit;
   showTab('record');
+  resetForm({keepStore:true});
+  enterEditLayer(originTab, originScroll, originLimit);
   ui.editing=id;
   form.items=[newItem({code:r.productCode, unitAmount:r.unitAmount, packCount:r.packCount, unit:r.unit, gross:r.gross, discount:r.itemDiscount||0})];
   form.coupons = (r.coupons && r.coupons.length)? r.coupons.map(function(c){ return {name:c.name, amount:c.amount}; }) : [{name:'',amount:0}];
@@ -2072,14 +2391,17 @@ function editRecord(id){
   setBasisMode(r.priceMode==='list'?'list':'receipt');
   setChannel(r.channel||'offline');
   el.store.value=r.store||'';
+  syncStoreSelection(r.store||'');
   renderStoreChips();
   el.formTitle.textContent='구매 기록 수정';
   el.editBadge.hidden=false;
+  el.editBar.hidden=false;
+  el.editBarSrc.textContent=(originTab==='report'? '리포트' : originTab==='history'? '구매 이력' : '기록')+(p? ' · '+p.name : '');
   el.btnCancelEdit.hidden=false;
   el.formErr.hidden=true;
   renderItemRows();
   recalc();
-  el.recordForm.scrollIntoView({block:'start', behavior:'smooth'});
+  window.scrollTo(0,0);
 }
 function deleteRecord(id){
   var r=null;
@@ -2101,7 +2423,7 @@ function deleteRecord(id){
 }
 
 /* ================= 제품 모달 ================= */
-var editingProduct=null, productTargetItem=null;
+var editingProduct=null, productTargetItem=null, productLayer=null;
 function openProductModal(code, prefillName, itemKey){
   editingProduct=code||null;
   productTargetItem=itemKey||null;
@@ -2119,6 +2441,14 @@ function openProductModal(code, prefillName, itemKey){
   el.pMemo.value=p? p.memo||'' : '';
   el.productErr.textContent='';
   el.productModal.hidden=false;
+  if(!productLayer){
+    productLayer=pushLayer({type:'product', close:function(){
+      productLayer=null;
+      el.productModal.hidden=true;
+      editingProduct=null;
+      productTargetItem=null;
+    }});
+  }
   var hadPrefill=!editingProduct && String(prefillName||'').trim()!=='';
   setTimeout(function(){
     el.pName.focus();
@@ -2128,7 +2458,10 @@ function openProductModal(code, prefillName, itemKey){
     }else{ el.pName.select(); }
   }, 40);
 }
-function closeProductModal(){ el.productModal.hidden=true; editingProduct=null; productTargetItem=null; }
+function closeProductModal(){
+  if(productLayer){ closeLayer(productLayer, false); return; }
+  el.productModal.hidden=true; editingProduct=null; productTargetItem=null;
+}
 function basisForUnit(unit){
   var u=String(unit||'').trim();
   if(u==='kg'||u==='g'||u==='100g') return '100g';
@@ -2212,7 +2545,7 @@ function deleteProduct(code){
 }
 
 /* ================= 구매처 관리 ================= */
-var editingStore=null;
+var editingStore=null, storeLayer=null;
 function openStoreModal(id){
   var s=null;
   for(var i=0;i<db.stores.length;i++){ if(db.stores[i].id===id){ s=db.stores[i]; break; } }
@@ -2224,23 +2557,67 @@ function openStoreModal(id){
   el.smMemo.value=s.memo||'';
   el.storeErr.textContent='';
   el.storeModal.hidden=false;
+  if(!storeLayer){
+    storeLayer=pushLayer({type:'store', close:function(){
+      storeLayer=null; el.storeModal.hidden=true; editingStore=null;
+    }});
+  }
   setTimeout(function(){ el.smName.focus(); },40);
 }
-function closeStoreModal(){ el.storeModal.hidden=true; editingStore=null; }
+/* v2.1: 기록 화면 「+ 신규」 → 구매처 등록 모달 */
+function openStoreCreate(name, channel){
+  editingStore=null;
+  el.sModalTitle.textContent='구매처 등록';
+  el.smName.value=String(name||'').slice(0,40);
+  el.smChannel.value=(channel==='online'||channel==='offline')? channel : (ui.channel||'offline');
+  el.smMemo.value='';
+  el.storeErr.textContent='';
+  el.storeModal.hidden=false;
+  if(!storeLayer){
+    storeLayer=pushLayer({type:'store', close:function(){
+      storeLayer=null; el.storeModal.hidden=true; editingStore=null;
+    }});
+  }
+  setTimeout(function(){ el.smName.focus(); if(el.smName.setSelectionRange){ var n=el.smName.value.length; try{ el.smName.setSelectionRange(n,n); }catch(e){} } },40);
+}
+function closeStoreModal(){
+  if(storeLayer){ closeLayer(storeLayer, false); return; }
+  el.storeModal.hidden=true; editingStore=null;
+}
 function saveStoreEdit(){
   var name=el.smName.value.trim();
   if(!name){ el.storeErr.textContent='구매처명을 입력해 주세요.'; return; }
+  var ch=el.smChannel.value==='online'?'online':'offline';
   var dup=db.stores.some(function(s){ return s.name===name && s.id!==editingStore; });
   if(dup){ el.storeErr.textContent='같은 이름의 구매처가 이미 있습니다.'; return; }
-  db.stores=db.stores.map(function(s){
-    if(s.id!==editingStore) return s;
-    return {id:s.id, name:name, channel:el.smChannel.value==='online'?'online':'offline', memo:el.smMemo.value.trim(), createdAt:s.createdAt};
-  });
+  var created=null, wasEditing=!!editingStore;
+  var editingStoreRef=editingStore;
+  if(wasEditing){
+    db.stores=db.stores.map(function(s){
+      if(s.id!==editingStore) return s;
+      return {id:s.id, name:name, channel:ch, memo:el.smMemo.value.trim(), createdAt:s.createdAt};
+    });
+  }else{
+    created=normalizeStore({name:name, channel:ch, memo:el.smMemo.value.trim()});
+    db.stores.push(created);
+  }
   saveDB();
   closeStoreModal();
   renderStores();
+  if(wasEditing && ui.storeSel===editingStoreRef){
+    /* 수정한 구매처가 기록 화면에서 선택 중이면 이름도 같이 바꿔 준다 */
+    var fixed=db.stores.filter(function(s){ return s.id===editingStoreRef; })[0];
+    if(fixed) el.store.value=fixed.name;
+  }
+  if(created){
+    if(ui.channel!==created.channel) setChannel(created.channel);
+    ui.storeChan='all'; setStoreChan('all', true);
+    ui.storeSel=created.id;
+    el.store.value=created.name;
+  }
   renderStoreChips();
-  toast('구매처를 수정했어요');
+  renderStats();
+  toast(created? '구매처를 등록했어요 · 기록 화면에 바로 반영됩니다' : '구매처를 수정했어요');
 }
 el.btnSMSave.addEventListener('click', saveStoreEdit);
 el.btnSMClose.addEventListener('click', closeStoreModal);
@@ -2258,13 +2635,38 @@ el.btnAddStore.addEventListener('click', function(){
   toast('구매처를 추가했어요 · 기록 화면에 바로 반영됩니다');
 });
 el.storeName.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); el.btnAddStore.click(); } });
+/* v2.1: 구매처 관리 필터 — 전체/온라인/오프라인 + 거래처명 검색 */
+function setStoreManChan(ch, silent){
+  ui.storeManChan = (ch==='online'||ch==='offline')? ch : 'all';
+  $$('#storeManSeg [data-sman]').forEach(function(b){
+    var on=b.getAttribute('data-sman')===ui.storeManChan;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  if(!silent) renderStores();
+}
+$$('#storeManSeg [data-sman]').forEach(function(b){
+  b.addEventListener('click', function(){ setStoreManChan(b.getAttribute('data-sman')); });
+});
+el.storeSearch.addEventListener('input', function(){
+  ui.storeManQuery=el.storeSearch.value;
+  renderStores();
+});
 function renderStores(){
-  el.storeCount.textContent=db.stores.length+'곳';
-  el.storeListItems.innerHTML = db.stores.length
-    ? db.stores.slice().sort(function(a,b){
-        if(a.channel!==b.channel) return a.channel==='online'? -1:1;
-        return a.name.localeCompare(b.name,'ko');
-      }).map(function(s){
+  var q=String(ui.storeManQuery||'').trim().toLowerCase();
+  var list=db.stores.filter(function(s){
+    if(ui.storeManChan!=='all' && s.channel!==ui.storeManChan) return false;
+    if(q && String(s.name).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).slice().sort(function(a,b){
+    if(a.channel!==b.channel) return a.channel==='online'? -1:1;
+    return a.name.localeCompare(b.name,'ko');
+  });
+  el.storeCount.textContent = (q || ui.storeManChan!=='all')
+    ? db.stores.length+'곳 중 '+list.length+'곳'
+    : db.stores.length+'곳';
+  el.storeListItems.innerHTML = list.length
+    ? list.map(function(s){
         var n=db.records.filter(function(r){ return r.store===s.name; }).length;
         return '<div class="store-item" data-sid="'+esc(s.id)+'">'
           + '<div class="pi-main">'
@@ -2274,7 +2676,9 @@ function renderStores(){
           + '<div class="pi-acts"><button type="button" data-sedit="'+esc(s.id)+'">수정</button><button type="button" class="danger" data-sdel="'+esc(s.id)+'">삭제</button></div>'
         + '</div>';
       }).join('')
-    : '<div class="empty">등록된 구매처가 없습니다.</div>';
+    : '<div class="codes-empty">'+(db.stores.length
+        ? '조건에 맞는 구매처가 없습니다.<br>필터를 바꾸거나 검색어를 지워 보세요.'
+        : '등록된 구매처가 없습니다.')+'</div>';
   $$('#storeListItems [data-sedit]').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); openStoreModal(b.getAttribute('data-sedit')); });
   });
@@ -2288,6 +2692,7 @@ function renderStores(){
       confirmDialog({title:'구매처 삭제', message:'“'+s.name+'”을(를) 목록에서 지울까요?\n이미 저장된 구매 이력의 구매처 이름은 그대로 남습니다.', okText:'삭제', danger:true})
         .then(function(ok){
           if(!ok) return;
+          if(ui.storeSel===id) ui.storeSel='';
           db.stores=db.stores.filter(function(x){ return x.id!==id; });
           saveDB(); renderStores(); renderStoreChips(); renderStats();
           toast('구매처를 삭제했어요');
@@ -2764,6 +3169,7 @@ function applyMulti(res){
   if(res.store) el.store.value=res.store;
   if(res.date) el.date.value=res.date;
   setChannel(res.channel||'offline');
+  syncStoreSelection(String(el.store.value||''));
   renderStoreChips();
   ui.couponOn=!!(res.coupons && res.coupons.length) || res.coupon>0;
   el.couponOn.checked=ui.couponOn;
@@ -2803,6 +3209,8 @@ function applyMulti(res){
 function applySingle(r){
   if(r.channel) setChannel(r.channel);
   if(r.store) el.store.value=r.store;
+  syncStoreSelection(String(el.store.value||''));
+  renderStoreChips();
   if(r.date) el.date.value=r.date;
   if(r.url) el.url.value=r.url;
   setBasisMode('receipt');
@@ -3333,7 +3741,13 @@ function renderAll(){
   if(ui.tab==='record'){ renderItemRows(); }
 }
 function renderProducts(){
-  el.prodList.innerHTML=sortProductsByName(db.products).map(function(p){
+  var q=String(ui.prodQuery||'').trim().toLowerCase();
+  var list=sortProductsByName(db.products.filter(function(p){
+    if(!q) return true;
+    return String(p.name).toLowerCase().indexOf(q)>=0 || String(p.code).toLowerCase().indexOf(q)>=0;
+  }));
+  if(el.prodCount) el.prodCount.textContent=(q? db.products.length+'개 중 '+list.length+'개' : db.products.length+'개');
+  el.prodList.innerHTML=list.map(function(p){
     var n=db.records.filter(function(x){ return x.productCode===p.code; }).length;
     return '<div class="prod-item">'
       + '<div class="pi-main">'
@@ -3342,7 +3756,9 @@ function renderProducts(){
       + '</div>'
       + '<div class="pi-acts"><button type="button" data-pedit="'+p.code+'">수정</button><button type="button" class="danger" data-pdel="'+p.code+'">삭제</button></div>'
     + '</div>';
-  }).join('') || '<div class="empty"><b>등록된 제품이 없습니다</b>「+ 제품 추가」로 첫 제품을 등록하거나, 기록 화면에서 영수증을 분석할 때 신규 등록하세요.</div>';
+  }).join('') || '<div class="empty">'+(db.products.length
+      ? '<b>검색 결과가 없습니다</b>제품명이나 제품코드(PRD-)를 다시 확인해 주세요.'
+      : '<b>등록된 제품이 없습니다</b>「+ 제품 추가」로 첫 제품을 등록하거나, 기록 화면에서 영수증을 분석할 때 신규 등록하세요.')+'</div>';
 
   el.prodList.querySelectorAll('[data-pedit]').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); openProductModal(b.getAttribute('data-pedit'),''); });
@@ -3351,9 +3767,21 @@ function renderProducts(){
     b.addEventListener('click', function(e){ e.stopPropagation(); deleteProduct(b.getAttribute('data-pdel')); });
   });
 }
+el.prodSearch.addEventListener('input', function(){
+  ui.prodQuery=el.prodSearch.value;
+  renderProducts();
+});
 
 /* ================= 초기화 ================= */
 function init(){
+  /* 뒤로가기 시 스크롤은 앱이 직접 복원한다(브라우저 자동 복원과 충돌 방지) */
+  try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
+  /* v2.1: 기본 구매처(주요 온라인 업체 포함)·예전 이력의 구매처를 한 번만 정리 */
+  var storesChanged=ensureDefaultStores();
+  if(syncStoresFromRecords()) storesChanged=true;
+  if(storesChanged) saveDB();
+  setStoreChan('all', true);
+  setStoreManChan('all', true);
   setChannel('offline');
   setBasisMode('receipt');
   setAlloc('even', true);
@@ -3364,6 +3792,8 @@ function init(){
   renderCoupons();
   renderItemRows();
   renderStoreChips();
+  renderProducts();
+  renderStores();
   ui.reportCode=latestProductCode();
   renderAll();
   if(db.migratedFromV1){
@@ -3377,7 +3807,9 @@ window.ConsumerApp={
   version:APP_VERSION,
   db:function(){ return db; },
   ui:function(){ return ui; },
-  form:function(){ return form; }
+  form:function(){ return form; },
+  layers:function(){ return layerStack.map(function(l){ return l.type; }); },
+  historyLen:function(){ return history.length; }
 };
 
 })();
