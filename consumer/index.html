@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#F2F4F7">
 <meta name="description" content="우리 집 구매단가 기록장 — 영수증을 붙여넣으면 단가를 계산해 쌓고, 제품별 단가 추이와 구매처별 최저가를 보여줍니다.">
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>소비자리포트 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 지정 ===== */
@@ -1755,6 +1756,12 @@ function kpiHtml(prod, rows){
 }
 function chartCardHtml(prod, rows){
   var n=rows.length;
+  if(n<2){
+    return '<div class="card" style="margin-top:10px">'
+      + '<div class="sec-head"><h2>단가 추이</h2><span class="badge cat">'+esc(prod.basis)+' 기준 · 1회</span></div>'
+      + '<div class="empty">2회 이상 기록하면 단가 추이 그래프가 나타납니다.<br>지금까지 1회 · '+upText(rows[0].up,prod.basis)+'</div>'
+      + '</div>';
+  }
   var avg=rows.reduce(function(s,r){ return s+r.up; },0)/n;
   return '<div class="card" style="margin-top:10px">'
     + '<div class="sec-head"><h2>단가 추이</h2><span class="badge cat">'+esc(prod.basis)+' 기준 · '+n+'회</span></div>'
@@ -1844,8 +1851,8 @@ function renderReport(){
   }
 
   el.repMain.innerHTML = kpiHtml(prod, rows) + chartCardHtml(prod, rows) + storeTableHtml(prod, rows) + recentListHtml(prod, rows);
-  ui.chart={rows:rows, prod:prod};
-  drawChart(rows, prod);
+  ui.chart=(rows.length>1)? {rows:rows, prod:prod} : null;
+  if(rows.length>1) drawChart(rows, prod);
 
   $$('#repMain [data-edit]').forEach(function(node){
     node.addEventListener('click', function(){ editPurchase(node.getAttribute('data-edit')); });
