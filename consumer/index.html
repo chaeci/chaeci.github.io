@@ -3340,6 +3340,7 @@ function cartClearEntries(){
   el.cartPointAmt.value=''; el.cartPointAmt.disabled=true;
   el.cartShipAmtWrap.hidden=true;
   el.cartShipAmt.value=''; el.cartShipAmt.disabled=true;
+  el.cartMemo.value='';
   $$('[data-cship]').forEach(function(x){ var on=x.getAttribute('data-cship')==='free'; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false'); });
   cartAddItem();
   renderCartCoupons();
