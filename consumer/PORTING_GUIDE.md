@@ -1,8 +1,8 @@
-# 채씨네 알뜰소비장터 v2.9 — 내부 서버 포팅 가이드
+# 채씨네 알뜰소비장터 v2.10 — 내부 서버 포팅 가이드
 
 > 대상: `chaeci.github.io/consumer` (단일 HTML + localStorage) → 사내/개인 서버
 > (Nginx + FastAPI + SQLite) 이관
-> 작성: 2026-11-29 · 앱 버전 v2.9 (2026-11-30)
+> 작성: 2026-11-29 · 앱 버전 v2.10 (2026-11-30)
 
 이 문서는 지금 GitHub Pages에서 도는 **한 파일짜리 앱**(`consumer/index.html`)을
 성준 님 내부 서버(Ubuntu + Nginx + Python)로 옮길 때 필요한 **아키텍처·데이터 모델·API 명세·
@@ -114,9 +114,21 @@
 | 모달 뒤로가기 유지 | 제품 등록/수정·구매처·카테고리·감지 설정·확인(`confirmDialog`) 모달은 종전처럼 레이어로 쌓여 뒤로가기에서 모달만 닫히고 환경설정 탭·서브탭이 그대로 유지된다 | 프런트 전용 |
 | 헤더 높이 | 4탭에서도 `syncHeaderHeight()` + `--hdr-h` + `body{padding-top}` 이 그대로 동작(412px 헤더 164px·본문 겹침 0) | 레이아웃 동일하게 |
 
+### v2.10 변경점 (2026-11-30)
+
+**제품코드 관리 = 진입 즉시 전체 목록 + 검색창 옆 「전체 조회」 버튼.** 데이터 구조·저장 키(`consumerReport.v2`)·API 경로·요청 형식은 v2.9와 같습니다. 서버에서 새로 맞출 것은 **「`q` 없이 호출하면 전체 목록」** 하나뿐입니다.
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 진입 시 전체 조회 | 환경설정 → 제품코드 관리로 들어올 때(첫 페이지 로드 포함) `renderSubView('products')` 가 `loadAllProducts()` 를 불러 **검색어(`#prodSearch`·`ui.prodQuery`)를 비우고 전체 제품**을 그린다. 다른 서브탭·다른 탭을 다녀와도 직전 검색어가 남아 빈 화면이 되지 않는다 | `GET /api/products`(**`q` 생략**)가 **전체 `[{product}]`** 를 반환해야 한다. 빈 테이블이면 빈 배열 `[]`(오류 아님) |
+| 「전체 조회」 버튼 | 검색창 오른쪽 `#btnProdAll`(「전체 조회」). 누르면 같은 `loadAllProducts({toast:true})` 가 검색어를 비우고 목록을 다시 조회해 그린 뒤 `전체 제품 N개를 조회했어요` 토스트를 띄운다 | `GET /api/products` 1회(파라미터 없음). `Cache-Control: no-store` 권장 |
+| 서버 모드 교체 지점 | 이 함수 하나만 바꾸면 진입 조회·버튼이 모두 서버 기준이 된다: `db.products = await api('/products'); ui.prodQuery=''; el.prodSearch.value=''; renderProducts();` | §4.1 표의 `loadAllProducts()` 행 |
+| 건수 표시 | `#prodCount` = 전체 `N개`, 검색 중 `N개 중 M개` | 프런트 전용 |
+| 레이아웃 | 412px·360px 모두 검색창 + 「전체 조회」 + 건수가 **한 줄**(입력 38px·버튼 38px·건수 세로 중앙), 가로 넘침 0 · 버튼 줄바꿈 0 | 같은 CSS(`.codes-search .btn`) 사용 |
+
 ---
 
-## 1. 지금 구조 (v2.9)
+## 1. 지금 구조 (v2.10)
 
 ```
 consumer/index.html
@@ -413,7 +425,7 @@ INSERT OR IGNORE INTO settings(key, value) VALUES ('alertConfig', '{}');
 
 | Method | Path | Body / Query | 응답 |
 |---|---|---|---|
-| GET | `/api/products` | `?q=` (이름·코드 검색) | `[{product}]` |
+| GET | `/api/products` | `?q=` (이름·코드 부분 일치 검색) — **생략하면 전체 목록**(v2.10: 제품코드 관리 진입·「전체 조회」가 파라미터 없이 이 호출을 쓴다) | `[{product}]` — 없으면 `[]`(404 아님) |
 | POST | `/api/products` | `{name, category, basis, memo, code?}` | `201 {product}` (code 생략 시 서버 채번) |
 | PATCH | `/api/products/{code}` | `{name?, category?, basis?, memo?}` | `{product}` — basis 변경 시 이력 재계산은 클라이언트/조회 시 계산 |
 | DELETE | `/api/products/{code}` | `?with_records=true` | `204` (기본: 이력 있으면 `409`) |
@@ -599,6 +611,7 @@ def list_records(product: str = "", from_: str = "", to: str = "", channel: str 
 | 현재 함수/위치 | 역할 | 이관 후 |
 |---|---|---|
 | `loadDB()` | 시작 시 localStorage 읽기 + v1 이관 | `await GET /api/state`(products·stores·records·`alertConfig`) 또는 각 목록 병렬 호출 |
+| `loadAllProducts()` (v2.10) | 제품코드 관리 진입·「전체 조회」 — 검색어를 비우고 전체 제품 목록을 다시 그린다 | `db.products = await api('/products')` (**`q` 없이 = 전체**) → `ui.prodQuery=''`·`el.prodSearch.value=''` → `renderProducts()`. 진입과 버튼이 이 함수를 같이 쓰므로 여기만 고치면 된다 |
 | `saveDB()` | 매번 전체 DB 쓰기 | **호출부별 개별 API**: 기록 저장 `POST/PATCH /api/records`, 제품 `POST/PATCH/DELETE`, 구매처 동일 |
 | `persistAlert()` (v2.4) | 알림 설정 저장 | `PUT /api/settings`(alertConfig). `lookbackMultiplier` 포함 |
 | `runSim()` (v2.8) | 판정 테스트(화면 규칙만) | `POST /api/hotdeal/check`(최근 7일·AND 검색·dry-run, §8.11) 결과로 교체 |
@@ -652,7 +665,7 @@ async function saveRecords(recs, editingId) {
 
 ### 4.3 화면 코드 수정 순서
 
-1. `bootstrap()`을 `init()` 앞에 두고, 로딩 스피너/실패 배너 추가.
+1. `bootstrap()`을 `init()` 앞에 두고, 로딩 스피너/실패 배너 추가. **제품코드 관리 첫 화면이 비지 않도록** `loadAllProducts()`(v2.10)를 §4.1대로 `GET /api/products`(파라미터 없음)로 먼저 바꿔 두세요. `bootstrap()`이 실패해도 `renderSubView('products')`·「전체 조회」가 이 함수를 부르므로, 여기만 서버 호출로 바뀌면 진입·버튼 모두 전체 목록을 받아 옵니다.
 2. `recordForm` submit 핸들러: `db.records.push()` 대신 `await saveRecords(recs, ui.editing)` 성공 후
    로컬 `db.records` 갱신(서버 응답 사용).
 3. `deleteRecord`, `saveProduct`, `deleteProduct`, `saveStoreEdit`, `btnAddStore` → 개별 API 호출.
@@ -807,6 +820,7 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 * **품목 행(v2.7)**: 1줄=제품 검색·선택·`+`(신규)·`✎`(제품 수정)·`✕`. **온라인 2줄**=`수량 [ ] [단위] × [ ] 개 | 금액 [ ] 원`, **오프라인 3줄**=수량 줄 + `금액 [ ] 원 | 할인 [ ] 원`(2칸 균등, 할인은 오프라인 전용 — 온라인으로 바뀌면 값 0으로 비우고 줄을 없앤다).
 * **감지 규칙 시뮬레이터(v2.8)**: 감지 대상 카드를 누르면 **등록 키워드의 `,`를 공백으로 바꾼 문자열만** 제목에 넣는다(가짜 가격 없음). ①~③ 예시 버튼만 규칙 확인용 **가상 가격**을 붙인다. 시뮬레이터에는 「정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다(실제 최근 7일 조회는 서버 포팅 후 동작)」를 상시 표시하고, **게시글 작성 시점(최근 7일 이내만 통과)** 선택기로 `⏭ 최근 7일 초과 글`을 걸러 낸다. 판정 결과는 자동 스크롤 + `🕒 방금 판정 완료 · HH:MM:SS` 배지 + 1초 하이라이트로 보여 주고, **뽐뿌 키워드 검색 직링크**(`keyword=` + 키워드 전체를 공백 AND)와 **내 제품 리포트 보기 →**·**제품 수정**을 붙인다. 감지 주기 아래에는 `주기 × 1.5배` 조회 범위(1분 → 1분 30초)와 「동일 게시글 ID 중복 알림 제외」를 표시한다.
 * **상단 바(v2.7)**: 헤더는 `position:fixed` + `body{padding-top:var(--hdr-h)}`. 탭·기록 도구 바 표시/숨김에 맞춰 높이를 다시 재므로 어느 상태에서도 본문이 바 밑에서 시작한다.
+* **제품코드 관리 전체 조회(v2.10)**: `환경설정 → 제품코드 관리`로 들어올 때마다 검색어를 비우고 **전체 제품**을 그린다(첫 페이지 로드 포함). 검색창 오른쪽 `#btnProdAll`「전체 조회」를 누르면 같은 `loadAllProducts()`가 검색어를 지우고 전체 목록을 다시 조회해 `전체 제품 N개를 조회했어요` 토스트를 띄운다. 412px·360px에서 검색창 + 버튼 + 건수(`#prodCount`)가 한 줄·넘침 0.
 * **카테고리 코드화(v2.3)**: `환경설정` 탭의 서브탭(제품코드·구매처·카테고리). `카테고리 관리`에서 추가·이름 수정·삭제하고, 이름을 바꾸면 제품 카테고리와 이력 필터가 함께 바뀐다. 사용 중인 카테고리는 **대체 카테고리로 옮긴 뒤** 삭제. 제품 모달의 카테고리 `<select>`와 이력의 카테고리 필터가 같은 `db.categories`를 본다.
 * **구매 이력 필터(v2.3)**: 상단은 **날짜 + 검색어**, 결과 바로 위에 **온·오프라인 + 카테고리** 2개만. 포인트 사용/미사용 필터는 없다.
 * **뒤로가기(레이어)**: 모달·수정 진입마다 `history.pushState` 한 칸, `popstate`에서 맨 위 레이어 하나만 닫는다. 화면에서 닫을 때는 `history.back()`으로 되돌린다. 뒤로가기 대상: 제품 모달, 구매처 모달, **카테고리 모달, 카테고리 삭제 모달**, 확인 모달, 이력·리포트의 수정 진입. 구매처 자동완성 팝오버는 레이어가 아니라 Esc로만 닫힌다.

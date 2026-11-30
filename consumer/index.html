@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.9 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.10 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.9 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.10 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -442,6 +442,8 @@
   .codes-search{display:flex;gap:6px;margin-bottom:9px;min-width:0}
   .codes-search input{height:38px;font-size:12.5px;flex:1 1 auto;min-width:0}
   .codes-search .seg{flex:0 0 auto;height:38px}
+  /* v2.10: 「전체 조회」 버튼 — 검색창 높이에 맞춰 한 줄 유지 */
+  .codes-search .btn{flex:0 0 auto;height:38px;padding:0 10px;font-size:11.5px;border-radius:9px;white-space:nowrap}
   .codes-search.stack{flex-wrap:wrap}
   .codes-search.stack .seg,.codes-search.stack input{flex:1 1 100%}
   .codes-empty{padding:16px 8px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
@@ -842,6 +844,7 @@
       </div>
       <div class="codes-search">
         <input type="text" id="prodSearch" placeholder="제품명·제품코드 검색 (예: 생수, PRD-0001)" aria-label="제품명·제품코드 검색" maxlength="40">
+        <button type="button" class="btn ghost" id="btnProdAll" title="검색어를 지우고 전체 제품 목록을 다시 불러옵니다" aria-label="제품 전체 조회">전체 조회</button>
         <span class="codes-count" id="prodCount"></span>
       </div>
       <div class="prod-list" id="prodList"></div>
@@ -998,7 +1001,7 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.9 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.10 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
   (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
   (상단 탭은 기록 / 리포트 / 구매 이력 / 환경설정 4개 — 환경설정에서 값을 바꾸고 탭만 눌러 바로 확인)<br>
@@ -1010,6 +1013,7 @@
   (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
   (v2.8 = 정적 웹앱 고지·감지 리스트 클릭 시 키워드만 채움·뽐뿌 공백 AND 검색·판정은 최근 7일 글만·스케줄러 조회 주기 × 1.5배 + 게시글 ID 중복 제외)<br>
   (v2.9 = 환경설정을 메인 4번째 탭으로 복원·헤더 ⚙️ 오버레이·「← 돌아가기」 제거·모달과 서브탭 뒤로가기는 그대로)<br>
+  (v2.10 = 제품코드 관리에 「전체 조회」 버튼 · 환경설정 진입·초기 로드 시 검색어와 무관하게 전체 제품 표시)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
@@ -1193,7 +1197,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.9';
+var APP_VERSION='2.10';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
@@ -1624,7 +1628,7 @@ var el={};
  'btnSave','btnResetTop',
  'repSearch','repSelect','repMain','btnReportAdd','repHint',
  'histList','histCount','filterCnt','fFrom','fTo','fCat','fCh','fQ','btnClearFilters',
- 'subProducts','subStores','subCategories','prodList','prodSearch','prodCount','btnAddProduct',
+ 'subProducts','subStores','subCategories','prodList','prodSearch','btnProdAll','prodCount','btnAddProduct',
  'catList','catCount','btnAddCategory','catModal','catModalTitle','catName','catModalHint','catErr','btnCatClose','btnCatSave',
  'catDelModal','catDelTitle','catDelMsg','catDelPick','btnCatDelClose','btnCatDelOk',
  'storeCount','storeManSeg','storeSearch','btnAddStore','storeListItems',
@@ -1943,7 +1947,8 @@ function renderSubView(name, noScroll){
   if(ui.subTab==='stores') renderStores();
   else if(ui.subTab==='categories') renderCategories();
   else if(ui.subTab==='alerts') renderAlertSettings();
-  else renderProducts();
+  /* v2.10: 제품코드 관리로 들어올 때는 검색어를 비우고 전체 목록을 기본 조회 */
+  else loadAllProducts();
   if(!noScroll) window.scrollTo(0,0);
 }
 function showSub(name){
@@ -5287,6 +5292,20 @@ el.prodSearch.addEventListener('input', function(){
   ui.prodQuery=el.prodSearch.value;
   renderProducts();
 });
+/* v2.10: 전체 조회 — 검색어를 지우고 전체 제품 목록을 즉시 다시 그린다.
+   서버 연동(PORTING_GUIDE §4)에서는 이 함수 하나만 아래처럼 바꾸면
+   진입 시 전체 조회·「전체 조회」 버튼이 모두 서버 기준이 된다.
+     db.products = await api('/products');   // 파라미터 없이 = 전체 목록
+     ui.prodQuery=''; if(el.prodSearch) el.prodSearch.value=''; renderProducts(); */
+function loadAllProducts(opt){
+  ui.prodQuery='';
+  if(el.prodSearch) el.prodSearch.value='';
+  renderProducts();
+  if(opt && opt.toast) toast('전체 제품 '+db.products.length+'개를 조회했어요');
+}
+if(el.btnProdAll){
+  el.btnProdAll.addEventListener('click', function(){ loadAllProducts({toast:true}); });
+}
 
 /* ================= 초기화 ================= */
 function init(){
