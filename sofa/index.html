@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.2 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
+<meta name="description" content="채씨네 소파 v1.3 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.2 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.3 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -91,13 +91,16 @@
   .stage{position:relative;width:100%;aspect-ratio:380/264;margin:4px 0 2px}
   .stage > svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .avatar{position:absolute;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);
-    transition:left .46s cubic-bezier(.34,.08,.2,1), top .46s cubic-bezier(.34,.08,.2,1);
     pointer-events:none;cursor:default}
+  /* 좌석 이동·회전 애니메이션은 「좌↔우 바꾸기」를 눌렀을 때만 (.seat-anim).
+     새로고침 첫 렌더·슬라이더 조작·드래그는 transition 없이 즉시 반영한다(v1.3). */
+  .avatar.seat-anim{transition:left .46s cubic-bezier(.34,.08,.2,1), top .46s cubic-bezier(.34,.08,.2,1)}
   /* 편집 모드에서만 캐릭터를 끌 수 있다(보기 모드는 소파 스크롤·터치 방해 없음) */
   .stage.edit-on .avatar{pointer-events:auto;cursor:grab;touch-action:none}
   .avatar.dragging{transition:none;cursor:grabbing;z-index:6}
   .avatar .char{position:relative;width:100%;height:100%;transform-origin:50% 50%;
-    transition:transform .18s ease;filter:drop-shadow(0 3px 4px rgba(70,58,42,.16))}
+    filter:drop-shadow(0 3px 4px rgba(70,58,42,.16))}
+  .avatar.seat-anim .char{transition:transform .3s ease}
   .avatar.dragging .char{transition:none}
   .avatar .body{position:absolute;inset:0;width:100%;height:100%}
   .avatar .body svg{display:block;width:100%;height:100%;overflow:visible}
@@ -297,6 +300,14 @@
   .ce-face{width:60px;height:60px;border-radius:50%;overflow:hidden;border:2.5px solid #fff;flex:0 0 auto;
     box-shadow:0 2px 7px rgba(70,58,42,.2);background:#FFF7EC}
   .ce-face svg,.ce-face img{width:100%;height:100%;object-fit:cover;display:block}
+  /* 등록된 사진은 눌러서 바로 회전·크롭을 다시 맞춘다 (v1.3) */
+  .ce-face{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .ce-face[data-photo="1"]{box-shadow:0 2px 7px rgba(70,58,42,.2),0 0 0 3px #E7E0D2}
+  .ce-face[data-photo="1"]::after{content:"✎";position:absolute;right:0;bottom:0;width:19px;height:19px;
+    border-radius:50%;background:var(--brand);color:#fff;font-size:10px;line-height:1;display:grid;place-items:center;
+    border:2px solid #fff;box-shadow:0 1px 3px rgba(70,58,42,.3)}
+  .ce-face:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .ce-face:active{transform:scale(.97)}
   .ce-main{flex:1;min-width:0}
   .ce-label{font-size:10.5px;font-weight:800;color:var(--muted)}
   .ce-input{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;
@@ -426,50 +437,50 @@
         <text x="30" y="194" text-anchor="middle" font-size="8.4" font-weight="800" fill="#9F927B" letter-spacing=".4">창가</text>
 
         <!-- 그림자 -->
-        <ellipse cx="168" cy="192" rx="118" ry="12" fill="#8F7E5F" opacity=".16"/>
-        <ellipse cx="300" cy="236" rx="52" ry="9" fill="#8F7E5F" opacity=".14"/>
+        <ellipse cx="162" cy="192" rx="120" ry="12" fill="#8F7E5F" opacity=".16"/>
+        <ellipse cx="326" cy="248" rx="52" ry="9" fill="#8F7E5F" opacity=".14"/>
 
-        <!-- 2인 본체 -->
-        <rect x="64" y="38" width="204" height="46" rx="14" fill="url(#backGrad)"/>
-        <rect x="68" y="36" width="196" height="10" rx="5" fill="#E6DCC6" opacity=".7"/>
-        <rect x="72" y="44" width="90" height="44" rx="11" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
-        <rect x="170" y="44" width="90" height="44" rx="11" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
-        <path d="M76 50c8-5 22-5 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
-        <path d="M174 50c8-5 22-5 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
-        <path d="M72 86h188" stroke="#BFAF90" stroke-width="2.4" opacity=".55"/>
+        <!-- 2인 본체 (등받이는 아담하게 낮춥 · 좌석 폭은 넓게) -->
+        <rect x="56" y="50" width="216" height="36" rx="14" fill="url(#backGrad)"/>
+        <rect x="60" y="48" width="208" height="9" rx="4.5" fill="#E6DCC6" opacity=".7"/>
+        <rect x="62" y="55" width="96" height="31" rx="10" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
+        <rect x="168" y="55" width="96" height="31" rx="10" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
+        <path d="M66 60c8-4 22-4 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
+        <path d="M172 60c8-4 22-4 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
+        <path d="M64 85h196" stroke="#BFAF90" stroke-width="2.4" opacity=".55"/>
 
-        <rect x="64" y="80" width="204" height="66" rx="14" fill="#E7DCC4"/>
-        <rect x="70" y="84" width="92" height="54" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
-        <rect x="170" y="84" width="92" height="54" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
-        <path d="M74 90h84M174 90h84" stroke="#FFFFFF" stroke-width="1.8" opacity=".85"/>
-        <path d="M70 130c26 5 66 5 92 0" stroke="#D9CBB0" stroke-width="1.2" fill="none" opacity=".7"/>
-        <path d="M170 130c26 5 66 5 92 0" stroke="#D9CBB0" stroke-width="1.2" fill="none" opacity=".7"/>
+        <rect x="56" y="80" width="216" height="66" rx="14" fill="#E7DCC4"/>
+        <rect x="60" y="84" width="98" height="54" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
+        <rect x="168" y="84" width="98" height="54" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
+        <path d="M64 90h88M172 90h88" stroke="#FFFFFF" stroke-width="1.8" opacity=".85"/>
+        <path d="M60 130c26 5 70 5 96 0" stroke="#D9CBB0" stroke-width="1.2" fill="none" opacity=".7"/>
+        <path d="M168 130c26 5 70 5 96 0" stroke="#D9CBB0" stroke-width="1.2" fill="none" opacity=".7"/>
 
-        <rect x="64" y="140" width="204" height="20" rx="9" fill="url(#skirtGrad)"/>
-        <path d="M68 142h196" stroke="#E9DFC9" stroke-width="1.6" opacity=".55"/>
+        <rect x="56" y="140" width="216" height="20" rx="9" fill="url(#skirtGrad)"/>
+        <path d="M60 142h208" stroke="#E9DFC9" stroke-width="1.6" opacity=".55"/>
 
         <!-- 다리 -->
-        <path d="M84 160 L77 182" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
+        <path d="M78 160 L71 182" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
         <path d="M250 160 L257 182" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
 
-        <!-- 왼쪽 팔걸이 (뒤에서 앞으로 이어지는 낮은 팔) -->
-        <rect x="46" y="44" width="30" height="110" rx="15" fill="url(#armGrad)" stroke="#C3B396" stroke-width="1"/>
-        <rect x="44" y="40" width="34" height="22" rx="11" fill="#F2EAD8" stroke="#D5C7AD" stroke-width="1"/>
-        <path d="M74 60v86" stroke="#BCAC8F" stroke-width="1.4" opacity=".55"/>
-        <path d="M76 62c2 14 2 62 0 82" stroke="#8F7E5F" stroke-width="4" opacity=".07" fill="none"/>
+        <!-- 왼쪽 팔걸이: 좌석보다 살짝만 높은 낮고 넓은 쿠션형 (높은 기둥 제거) -->
+        <rect x="46" y="70" width="30" height="84" rx="14" fill="url(#armGrad)" stroke="#C3B396" stroke-width="1"/>
+        <rect x="42" y="62" width="38" height="22" rx="11" fill="#F2EAD8" stroke="#D5C7AD" stroke-width="1"/>
+        <path d="M74 72v80" stroke="#BCAC8F" stroke-width="1.4" opacity=".55"/>
+        <path d="M76 74c2 12 2 58 0 74" stroke="#8F7E5F" stroke-width="4" opacity=".07" fill="none"/>
 
-        <!-- 1인 모듈 (오른쪽 앞 · 안쪽을 바라봄) -->
-        <rect x="252" y="104" width="94" height="104" rx="16" fill="#E7DCC4"/>
-        <rect x="256" y="108" width="58" height="94" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
-        <path d="M260 114h50" stroke="#FFFFFF" stroke-width="1.8" opacity=".85"/>
-        <rect x="312" y="110" width="18" height="90" rx="9" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width=".9"/>
-        <rect x="326" y="96" width="24" height="118" rx="12" fill="url(#backGrad)" stroke="#BEAE8F" stroke-width="1"/>
-        <rect x="328" y="100" width="20" height="9" rx="4.5" fill="#E6DCC6" opacity=".55"/>
-        <path d="M312 112v86" stroke="#BFAF90" stroke-width="2" opacity=".45"/>
-        <rect x="252" y="200" width="98" height="20" rx="9" fill="url(#skirtGrad)"/>
-        <path d="M256 202h90" stroke="#E9DFC9" stroke-width="1.6" opacity=".55"/>
-        <path d="M268 220 L261 242" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
-        <path d="M336 220 L343 242" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
+        <!-- 1인 모듈 (오른쪽 앞 · 안쪽을 바라봄 · 2인 본체와 살짝 띄움) -->
+        <rect x="276" y="114" width="94" height="104" rx="16" fill="#E7DCC4"/>
+        <rect x="280" y="118" width="58" height="94" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
+        <path d="M284 124h50" stroke="#FFFFFF" stroke-width="1.8" opacity=".85"/>
+        <rect x="336" y="120" width="18" height="90" rx="9" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width=".9"/>
+        <rect x="350" y="106" width="24" height="118" rx="12" fill="url(#backGrad)" stroke="#BEAE8F" stroke-width="1"/>
+        <rect x="352" y="110" width="20" height="9" rx="4.5" fill="#E6DCC6" opacity=".55"/>
+        <path d="M336 122v86" stroke="#BFAF90" stroke-width="2" opacity=".45"/>
+        <rect x="276" y="210" width="98" height="20" rx="9" fill="url(#skirtGrad)"/>
+        <path d="M280 212h90" stroke="#E9DFC9" stroke-width="1.6" opacity=".55"/>
+        <path d="M292 230 L285 252" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
+        <path d="M360 230 L367 252" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
 
         <!-- TV (정면 방향 안내) -->
         <text x="190" y="248" text-anchor="middle" font-size="8.4" font-weight="800" fill="#9F927B" letter-spacing=".6">TV</text>
@@ -596,7 +607,7 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.2 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.3 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
@@ -612,39 +623,42 @@
     <div class="grp">
       <h3>아이들 이름과 얼굴</h3>
       <div class="child-edit" data-child="a">
-        <div class="ce-face" data-face="a"></div>
+        <div class="ce-face" data-face="a" role="button" tabindex="0" aria-label="큰애 얼굴 사진 넣기"></div>
         <div class="ce-main">
-          <div class="ce-label">큰애</div>
+          <div class="ce-label">큰애 · 여자아이</div>
           <input class="ce-input" type="text" data-name="a" maxlength="12" placeholder="이름" aria-label="큰애 이름">
           <div class="ce-acts">
             <button data-photo="a">사진 선택</button>
+            <button data-reedit="a" hidden>사진 조정</button>
             <button data-reset="a">기본 캐릭터</button>
           </div>
         </div>
       </div>
       <div class="child-edit" data-child="b">
-        <div class="ce-face" data-face="b"></div>
+        <div class="ce-face" data-face="b" role="button" tabindex="0" aria-label="작은애 얼굴 사진 넣기"></div>
         <div class="ce-main">
-          <div class="ce-label">작은애</div>
+          <div class="ce-label">작은애 · 남자아이</div>
           <input class="ce-input" type="text" data-name="b" maxlength="12" placeholder="이름" aria-label="작은애 이름">
           <div class="ce-acts">
             <button data-photo="b">사진 선택</button>
+            <button data-reedit="b" hidden>사진 조정</button>
             <button data-reset="b">기본 캐릭터</button>
           </div>
         </div>
       </div>
       <div class="child-edit" data-child="c">
-        <div class="ce-face" data-face="c"></div>
+        <div class="ce-face" data-face="c" role="button" tabindex="0" aria-label="강아지 얼굴 사진 넣기"></div>
         <div class="ce-main">
           <div class="ce-label">강아지 (1인 모듈)</div>
           <input class="ce-input" type="text" data-name="c" maxlength="12" placeholder="이름" aria-label="강아지 이름">
           <div class="ce-acts">
             <button data-photo="c">사진 선택</button>
+            <button data-reedit="c" hidden>사진 조정</button>
             <button data-reset="c">기본 캐릭터</button>
           </div>
         </div>
       </div>
-      <p class="hint">사진을 고르면 원형 크롭 화면이 열려요. 확대·이동·<b>90° 회전</b>에 <b>세부 회전(±180°)</b>까지 맞춰 얼굴 각도를 살짝 틀 수 있고, 원 안에 맞추면 256×256으로 저장돼요.</p>
+      <p class="hint">동그란 얼굴을 <b>누르면 사진을 다시 고르지 않아도</b> 회전·확대·이동을 다시 맞출 수 있어요. 새 사진은 원형 크롭 화면에서 확대·이동·<b>90° 회전</b>·<b>세부 회전(±180°)</b>을 맞추면 256×256으로 저장돼요.</p>
     </div>
 
     <div class="grp">
@@ -779,50 +793,66 @@
      기본 캐릭터 아바타 (SVG)
      ============================================================ */
   var AV = {
+    /* a = 윤슬(큰애·여자아이): 민트 원피스 + 라벤더 가디건 + 플레어 스커트 */
     a: { skin: "#F9D7BB", hair: "#3E2C24", bg: "#FFF7EC", blush: "#F5A9A0",
-         shirt: "#9FD5C1", shirt2: "#7FC3AA", outer: "#CFC6EE", pants: "#8C82C6", shoe: "#5B5470" },
+         shirt: "#A7DCC8", shirt2: "#87CBB2", outer: "#CFC6EE", skirt: "#B0A3DE", pants: "#8C82C6", shoe: "#5B5470" },
+    /* b = 한슬(작은애·남자아이): 스카이블루 맨투맨 + 데님 반바지 + 스니커즈 */
     b: { skin: "#FADCBF", hair: "#241D1A", bg: "#FFF6E8", blush: "#F7A79F",
-         shirt: "#F49B84", shirt2: "#E77E66", outer: "#F8D98E", pants: "#F2C14E", shoe: "#6B5A4E" },
+         shirt: "#8FD0EA", shirt2: "#6CB8DA", outer: "#BEE6F6", shorts: "#5C7FA8", pants: "#F2C14E", shoe: "#F3EEE2" },
     c: { fur: "#FBF4E8", fur2: "#F1E3CB", ear: "#D9B489", nose: "#3B2F27", bg: "#F3F7F4" }
   };
   /* 얼굴 원이 들어갈 자리 (캐릭터 박스 100×100 기준): left, top, width, height */
   var FACE_BOX = { a: [28, 10, 44, 44], b: [28, 10, 44, 44], c: [25, 7, 50, 50] };
 
-  /* 소파 쿠션 위에 앉은 카툰 몸통 — 머리 자리만 비워 두고 얼굴 원이 그 위에 얹힌다 */
+  /* 소파 쿠션 위에 앉은 카툰 몸통 — 머리 자리만 비워 두고 얼굴 원이 그 위에 얹힌다.
+     a = 윤슬(큰애·여자아이): 민트 원피스 + 라벤더 가디건 + 플레어 스커트 + 단정한 다리
+     b = 한슬(작은애·남자아이): 스카이블루 맨투맨 + 데님 반바지 + 스니커즈 (v1.3에서 여자아이 복장 → 남자아이 복장) */
   function kidBody(id) {
     var c = AV[id] || AV.a;
-    var backHair = id === "b"
-      ? '<path d="M24 34c0-15 11-26 26-26s26 11 26 26c0 5 0 9-1 13h-8c1-4 1-8 1-12-11 5-25 5-36 0 0 5 0 9 1 12h-8c-1-4-1-8-1-13z" fill="' + c.hair + '"/>'
+    var isBoy = id === "b";
+
+    /* 뒤통수·옆머리 실루엣 — 얼굴 원(28~72, 10~54)을 감싼다. 남자아이는 귀밑에서 끝나는 짧은 머리 */
+    var backHair = isBoy
+      ? '<path d="M26 30c0-14 11-23 24-23s24 9 24 23c0 4 0 8-1 12h-4c1-4 1-8 1-12-9 4-25 4-34 0 0 4 0 8 1 12h-4c-1-4-1-8-1-12z" fill="' + c.hair + '"/>'
       : '<path d="M23 34c0-16 12-27 27-27s27 11 27 27c0 10-2 19-5 25h-9c3-7 4-15 4-22-10 5-24 5-34 0 0 7 1 15 4 22h-9c-3-6-5-15-5-25z" fill="' + c.hair + '"/>';
-    var pigtails = id === "b"
-      ? '<circle cx="21" cy="39" r="8" fill="' + c.hair + '"/><circle cx="79" cy="39" r="8" fill="' + c.hair + '"/>' +
-        '<circle cx="21" cy="36" r="3" fill="' + c.outer + '"/><circle cx="79" cy="36" r="3" fill="' + c.outer + '"/>'
-      : "";
-    var torso = id === "b"
-      ? '<path d="M50 50c-8 0-14 4-16 12l-2 10h36l-2-10c-2-8-8-12-16-12z" fill="' + c.shirt + '"/>' +
-        '<path d="M34 71h32l3 15H31z" fill="' + c.outer + '"/>' +
-        '<path d="M35 72h30l1 4H34z" fill="#FFFFFF" opacity=".5"/>' +
-        '<path d="M43 51l7 8 7-8" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".85"/>'
-      : '<path d="M50 49c-8 0-15 4-17 13l-3 22h40l-3-22c-2-9-9-13-17-13z" fill="' + c.shirt + '"/>' +
-        '<path d="M35 56c-4 3-6 7-7 13l-2 16h8l2-29z" fill="' + c.outer + '"/>' +
-        '<path d="M65 56c4 3 6 7 7 13l2 16h-8l-2-29z" fill="' + c.outer + '"/>' +
-        '<path d="M50 49l-5 9 5 7 5-7z" fill="#FFFFFF" opacity=".6"/>';
-    var legs = id === "b"
-      ? '<path d="M41 85h6v7h-6zM53 85h6v7h-6z" fill="' + c.skin + '"/>' +
-        '<ellipse cx="43" cy="93" rx="7" ry="4.4" fill="' + c.shoe + '"/>' +
-        '<ellipse cx="57" cy="93" rx="7" ry="4.4" fill="' + c.shoe + '"/>'
-      : '<path d="M36 82h13v10H36zM51 82h13v10H51z" fill="' + c.pants + '"/>' +
-        '<ellipse cx="42" cy="93" rx="7.4" ry="4.4" fill="' + c.shoe + '"/>' +
-        '<ellipse cx="58" cy="93" rx="7.4" ry="4.4" fill="' + c.shoe + '"/>';
-    var arms = '<path d="M34 58c-4 3-6 8-6 13l1 7" stroke="' + c.shirt + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      '<path d="M29 77v3" stroke="' + c.skin + '" stroke-width="6" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="29.5" cy="82" r="4" fill="' + c.skin + '"/>' +
-      '<path d="M66 58c4 3 6 8 6 13l-1 7" stroke="' + c.shirt + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      '<path d="M71 77v3" stroke="' + c.skin + '" stroke-width="6" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="70.5" cy="82" r="4" fill="' + c.skin + '"/>';
+
+    /* 다리: 여자아이는 단정한 맨다리 + 메리제인, 남자아이는 맨다리 + 스니커즈 */
+    var legs = isBoy
+      ? '<path d="M41 79h6.2v10H41zM52.8 79H59v10h-6.2z" fill="' + c.skin + '"/>' +
+        '<ellipse cx="44" cy="91.6" rx="7" ry="3.9" fill="' + c.shoe + '"/>' +
+        '<ellipse cx="56" cy="91.6" rx="7" ry="3.9" fill="' + c.shoe + '"/>' +
+        '<path d="M37.4 93.8h13.2M49.4 93.8h13.2" stroke="' + c.shorts + '" stroke-width="1.7" stroke-linecap="round"/>'
+      : '<path d="M38 77h11v13H38zM51 77h11v13H51z" fill="' + c.skin + '"/>' +
+        '<ellipse cx="43.5" cy="91.4" rx="6.8" ry="3.6" fill="' + c.shoe + '"/>' +
+        '<ellipse cx="56.5" cy="91.4" rx="6.8" ry="3.6" fill="' + c.shoe + '"/>' +
+        '<path d="M39 88.6h9M52 88.6h9" stroke="' + c.shoe + '" stroke-width="1.8" stroke-linecap="round"/>';
+
+    /* 상의 */
+    var torso = isBoy
+      ? '<path d="M50 49c-9 0-15 5-17 13l-2 12h38l-2-12c-2-8-8-13-17-13z" fill="' + c.shirt + '"/>' +
+        '<path d="M43 50c2 5 12 5 14 0" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".95"/>' +
+        '<path d="M46 52.4v5.4M54 52.4v5.4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>'
+      : '<path d="M50 48c-8 0-14 4-16 11l-1 7h34l-1-7c-2-7-8-11-16-11z" fill="' + c.shirt + '"/>' +
+        '<path d="M42 49c2 6 16 6 16 0 0 5-4 8-8 8s-8-3-8-8z" fill="#FFFFFF" opacity=".85"/>' +
+        '<path d="M35 53c-4 3-6 7-7 12l-2 5h9l2-17z" fill="' + c.outer + '"/>' +
+        '<path d="M65 53c4 3 6 7 7 12l2 5h-9l-2-17z" fill="' + c.outer + '"/>';
+
+    /* 아래: 여자아이는 플레어 스커트, 남자아이는 데님 반바지 */
+    var bottom = isBoy
+      ? '<path d="M32 70h36v8c0 3-2 4-5 4h-8l-2-8-2 8h-8c-3 0-5-1-5-4v-8z" fill="' + c.shorts + '"/>' +
+        '<path d="M33 70h34v2.6H33z" fill="#FFFFFF" opacity=".25" />'
+      : '<path d="M33 63h34l7 17c-12 3-36 3-48 0z" fill="' + c.skirt + '"/>' +
+        '<path d="M33 63h34v3.2H33z" fill="#FFFFFF" opacity=".38"/>' +
+        '<path d="M26.5 79.6c12 3 35 3 47 0" stroke="#FFFFFF" stroke-width="2" opacity=".5" fill="none" stroke-linecap="round"/>';
+
+    var armColor = isBoy ? c.shirt : c.outer;
+    var arms = '<path d="M33 57c-4 3-6 8-6 14l1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="28.5" cy="81" r="4" fill="' + c.skin + '"/>' +
+      '<path d="M67 57c4 3 6 8 6 14l-1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="71.5" cy="81" r="4" fill="' + c.skin + '"/>';
     return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="kid" aria-hidden="true">' +
       '<ellipse cx="50" cy="95" rx="26" ry="4" fill="#8F7E5F" opacity=".16"/>' +
-      backHair + pigtails + legs + torso + arms +
+      backHair + legs + torso + bottom + arms +
       '</svg>';
   }
 
@@ -871,15 +901,19 @@
 
   function kidFaceSVG(id) {
     var c = AV[id] || AV.a;
+    /* 남자아이(b)는 짧은 머리 — 옆머리는 귀밑에서 짧게 끝난다 */
     var sideHair = id === "b"
-      ? '<circle cx="9" cy="54" r="13" fill="' + c.hair + '"/><circle cx="91" cy="54" r="13" fill="' + c.hair + '"/>'
+      ? '<path d="M4 34c0 4 1 8 2 11l6-1c-2-3-2-7-2-10z" fill="' + c.hair + '"/>' +
+        '<path d="M96 34c0 4-1 8-2 11l-6-1c2-3 2-7 2-10z" fill="' + c.hair + '"/>'
       : '<path d="M2 34h13v50H2zM85 34h13v50H85z" fill="' + c.hair + '"/>';
+    /* 앞머리 — 바깥 테두리를 얼굴 원(반지름 50, 중심 50,52)에 딱 붙여 피부가 비치지 않는다.
+       남자아이는 옆으로 쓸어 넘긴 짧은 앞머리, 여자아이는 둥근 단발 앞머리 */
     var fringe = id === "b"
-      ? '<path d="M4 46c2-25 21-42 46-42s44 17 46 42c-7 3-14 1-18-3-9 6-19 6-28 0-9 6-19 6-28 0-4 4-11 6-18 3z" fill="' + c.hair + '"/>'
-      : '<path d="M4 45c2-25 21-41 46-41s44 16 46 41c-6 4-13 2-17-2-9 5-19 5-29 0-10 5-20 5-29 0-4 4-11 6-17 2z" fill="' + c.hair + '"/>';
+      ? '<path d="M0 52a50 50 0 0 1 100 0c-7 3-12 1-16-4-6 6-14 8-22 4-6 4-14 4-21 0-4 5-10 7-16 5-8 4-17 2-25-5z" fill="' + c.hair + '"/>'
+      : '<path d="M0 52a50 50 0 0 1 100 0c-7 5-14 3-20-1-8 5-18 5-26 0-8 5-18 5-26 0-8 5-16 6-28 1z" fill="' + c.hair + '"/>';
     return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="kid" aria-hidden="true">' +
-      '<rect width="100" height="100" fill="' + c.bg + '"/>' +
-      '<circle cx="50" cy="52" r="48" fill="' + c.skin + '"/>' +
+      '<rect width="100" height="100" fill="' + c.hair + '"/>' +
+      '<circle cx="50" cy="52" r="50" fill="' + c.skin + '"/>' +
       sideHair + fringe +
       '<circle cx="36" cy="58" r="4.6" fill="#2A211C"/><circle cx="37.4" cy="56.4" r="1.6" fill="#fff"/>' +
       '<circle cx="64" cy="58" r="4.6" fill="#2A211C"/><circle cx="65.4" cy="56.4" r="1.6" fill="#fff"/>' +
@@ -976,7 +1010,8 @@
         dx: round1(num(tr.dx, base.dx, -OFFSET_MAX, OFFSET_MAX)),
         dy: round1(num(tr.dy, base.dy, -OFFSET_MAX, OFFSET_MAX)),
         scale: Math.round(num(tr.scale, base.scale, 0.5, 2.2) * 100) / 100,
-        rotate: Math.round(num(tr.rotate, base.rotate, -180, 180))
+        /* 회전은 항상 -180~+180으로 정규화(300° 같은 저장값도 -60°로) */
+        rotate: normDeg(num(tr.rotate, base.rotate, -720, 720))
       };
       return { name: name, photo: photo, transform: transform };
     }
@@ -1158,9 +1193,10 @@
   var confirmResolve = null;
 
   var SEATS = {
-    left: { x: 0.305, y: 0.421 },
-    right: { x: 0.568, y: 0.421 },
-    module: { x: 0.747, y: 0.591 }
+    left: { x: 0.287, y: 0.421 },
+    right: { x: 0.571, y: 0.421 },
+    /* 1인 모듈을 오른쪽·앞으로 띄운 위치에 맞춘 시츄 자리 (모듈 좌석 중심) */
+    module: { x: 0.813, y: 0.625 }
   };
   var charSel = "a";
 
@@ -1180,7 +1216,7 @@
     node.style.top = round1(p.y * 100 + dy) + "%";
     node.style.transform = "translate(-50%,-50%) scale(" + t.scale + ")";
     var ch = node.querySelector(".char");
-    if (ch) ch.style.transform = "rotate(" + (Math.round(t.rotate) || 0) + "deg)";
+    if (ch) ch.style.transform = "rotate(" + normDeg(t.rotate) + "deg)";
   }
 
   function recommendFor(date, hist) {
@@ -1730,8 +1766,25 @@
     });
   }
 
+  /* 좌석 이동 애니메이션은 「좌↔우 바꾸기」 한 번에만 켰다가 끈다 */
+  var seatAnimTimer = null;
+  function pulseSeatAnim() {
+    CHAR_IDS.forEach(function (id) {
+      var node = document.getElementById("av" + id.toUpperCase());
+      if (node) node.classList.add("seat-anim");
+    });
+    clearTimeout(seatAnimTimer);
+    seatAnimTimer = setTimeout(function () {
+      CHAR_IDS.forEach(function (id) {
+        var node = document.getElementById("av" + id.toUpperCase());
+        if (node) node.classList.remove("seat-anim");
+      });
+    }, 760);
+  }
+
   async function swapSeats() {
     var next = { left: pending.right, right: pending.left };
+    pulseSeatAnim();
     if (confirmed) {
       var t = todayISO();
       try {
@@ -1859,7 +1912,14 @@
     if (!draftChildren) return;
     CHAR_IDS.forEach(function (id) {
       var el = document.querySelector('.ce-face[data-face="' + id + '"]');
+      if (!el) return;
+      var has = !!(draftChildren[id] && draftChildren[id].photo);
+      el.setAttribute("data-photo", has ? "1" : "0");
+      el.setAttribute("aria-label", nameOf(id) + (has ? " 얼굴 사진 — 눌러서 회전·크롭 조정" : " 얼굴 사진 넣기"));
+      el.title = has ? "눌러서 사진 회전·크롭 조정" : "눌러서 사진 넣기";
       faceInto(el, draftChildren[id]);
+      var btn = document.querySelector('[data-reedit="' + id + '"]');
+      if (btn) btn.hidden = !has;
     });
   }
 
@@ -1876,21 +1936,34 @@
       toast("사진 파일(JPG·PNG)을 골라 주세요", "bad");
       return;
     }
-    var url = URL.createObjectURL(file);
+    openCropSource(id, URL.createObjectURL(file), true);
+  }
+
+  /* 이미 등록된 사진(256×256 data URL)을 파일 선택 없이 바로 크롭 모달에 올린다.
+     원형으로 이미 잘린 사진이라도 가운데 원은 항상 사진으로 덮이므로(내접원이 회전해도 자기 자신)
+     회전만 해도 모서리가 비지 않고, 저장할 때 바깥은 #F7F1E6 배경으로 다시 채운다. */
+  function openCropExisting(id) {
+    var photo = draftChildren && draftChildren[id] && draftChildren[id].photo;
+    if (!photo) return false;
+    openCropSource(id, photo, false);
+    return true;
+  }
+
+  function openCropSource(id, src, revoke) {
     var img = new Image();
     img.onload = function () {
       var w = img.naturalWidth || img.width;
       var h = img.naturalHeight || img.height;
       if (!w || !h) {
-        URL.revokeObjectURL(url);
+        if (revoke) { try { URL.revokeObjectURL(src); } catch (e) { /* noop */ } }
         toast("사진 크기를 읽지 못했어요", "bad");
         return;
       }
-      crop = { id: id, img: img, url: url, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
+      crop = { id: id, img: img, url: revoke ? src : null, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
       $("rCropZoom").value = "1";
       $("vCropZoom").textContent = "1.0x";
       syncCropRotUI();
-      $("cropTitle").textContent = nameOf(id) + " 사진 · 얼굴 맞추기";
+      $("cropTitle").textContent = nameOf(id) + (revoke ? " 사진 · 얼굴 맞추기" : " 사진 · 다시 맞추기");
       layerHooks.cropLayer = function () {
         if (crop.url) { try { URL.revokeObjectURL(crop.url); } catch (e) { /* noop */ } }
         crop.img = null;
@@ -1901,10 +1974,11 @@
       openLayer("cropLayer");
     };
     img.onerror = function () {
-      URL.revokeObjectURL(url);
-      toast("이 사진은 브라우저에서 열 수 없어요. JPG·PNG로 저장해 올려 주세요", "bad");
+      if (revoke) { try { URL.revokeObjectURL(src); } catch (e) { /* noop */ } }
+      toast(revoke ? "이 사진은 브라우저에서 열 수 없어요. JPG·PNG로 저장해 올려 주세요"
+                   : "저장된 사진을 열지 못했어요. 사진을 다시 골라 주세요", "bad");
     };
-    img.src = url;
+    img.src = src;
   }
 
   /* 회전·확대 상태에서 원(지름 = 캔버스)을 완전히 덮도록 이동 범위를 제한 */
@@ -2220,6 +2294,30 @@
         $("filePhoto").click();
       });
     });
+    /* 등록된 사진 클릭·「사진 조정」 → 저장된 사진으로 바로 크롭/회전 모달 (v1.3) */
+    document.querySelectorAll(".ce-face").forEach(function (el) {
+      var faceId = el.getAttribute("data-face");
+      el.addEventListener("click", function () {
+        if (openCropExisting(faceId)) return;
+        draftPhotoFor = faceId;
+        $("filePhoto").value = "";
+        $("filePhoto").click();
+      });
+      el.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        el.click();
+      });
+    });
+    document.querySelectorAll("[data-reedit]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-reedit");
+        if (openCropExisting(id)) return;
+        draftPhotoFor = id;
+        $("filePhoto").value = "";
+        $("filePhoto").click();
+      });
+    });
     $("filePhoto").addEventListener("change", function () {
       var f = this.files && this.files[0];
       if (f && draftPhotoFor) openCrop(draftPhotoFor, f);
@@ -2279,7 +2377,7 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
-    version: "1.2",
+    version: "1.3",
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
