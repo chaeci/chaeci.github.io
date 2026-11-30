@@ -1,12 +1,17 @@
-# 채씨네 알뜰소비장터 v2.11 — 내부 서버 포팅 가이드
+# 채씨네 알뜰소비장터 v2.12 — 내부 서버 포팅 가이드
 
 > 대상: `chaeci.github.io/consumer` (단일 HTML + localStorage) → 사내/개인 서버
 > (Nginx + FastAPI + SQLite) 이관
-> 작성: 2026-11-29 · 앱 버전 v2.11 (2026-11-30)
+> 작성: 2026-11-29 · 앱 버전 v2.12 (2026-11-30 · 듀얼 모드)
 
 이 문서는 지금 GitHub Pages에서 도는 **한 파일짜리 앱**(`consumer/index.html`)을
 성준 님 내부 서버(Ubuntu + Nginx + Python)로 옮길 때 필요한 **아키텍처·데이터 모델·API 명세·
 프런트 이관 절차·배포 예시·보안 주의사항**을 담고 있습니다.
+
+> **v2.12부터는 파일을 따로 고칠 필요가 없습니다.** `index.html` 하나가 부팅할 때
+> `./api/health`로 모드를 스스로 판별해서, GitHub Pages에서는 지금처럼 localStorage로,
+> 내부 서버(같은 `index.html`을 `/consumer/`에 두고 `/api/`를 붙인 곳)에서는 자동으로
+> 서버 API 모드로 동작합니다. 서버는 §3의 API만 맞춰 주면 됩니다(§1.2).
 
 ### v2.1 변경점 (2026-11-29)
 
@@ -139,9 +144,30 @@
 | 뒤로가기 | `showSub('data')` 도 다른 서브탭과 똑같이 `pushLayer({type:'subtab'})` 한 칸 — 뒤로가기에서 직전 서브탭으로 돌아오고, 환경설정 탭을 떠나면 `dropSubtabLayers()` 가 정리한다 | 프런트 전용 |
 | 하단 버전 내역 제거 | 화면 맨 아래 `<p class="foot">`(v2.10 = … v2.9 = … 식 변경 내역 장문 + 더미 고지)를 **삭제**. 버전은 `<title>`·`APP_VERSION='2.11'`·`window.ConsumerApp.version` 에만 남긴다(테스트·진단용) | 프런트 전용 |
 
+### v2.12 변경점 (2026-11-30) — 듀얼 모드 (정적 · 서버 자동 전환)
+
+**`index.html` 수정 없이 `git pull`만으로 정적/서버가 전환됩니다.** 앱이 부팅할 때 모드를 스스로 판별합니다.
+데이터 모델·DB 스키마는 v2.11과 같고, 아래 엔드포인트를 서버가 맞춰 주면 됩니다.
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 모드 감지 | `file:` · `*.github.io` → 바로 정적 모드(probe 생략, 개발자도구 404 로그 없음). 그 밖의 호스트는 `GET ./api/health`를 **1.8초 타임아웃**으로 한 번 호출해 **200 JSON이면 서버 모드**, 실패/비200이면 정적 모드 | `GET /api/health` 200 JSON 필수(§3.1) |
+| 상대경로 | 모든 호출이 `./api/...` — `/consumer/` 같은 **서브패스에서도 그대로** 동작(절대경로 `/api` 금지) | Nginx `location /consumer/api/` 또는 `root` 아래 `api/` 프록시 |
+| 서버 모드 부팅 | `GET ./api/state` 하나로 `products`·`stores`·`categories`·`records`·`alertConfig`+`server`(텔레그램/핫딜 상태)를 받아 화면 구성. `localStorage`는 **읽지도 쓰지도 않음** | `GET /api/state`에 `server.telegramConfigured`·`server.hotdeal` 포함 |
+| 모드 표시 | 헤더 브랜드 옆 배지 `서버`(서버 모드만) · 부제에 `· 서버 저장`. 부팅 실패 시 `#modeErr` 배너 + 「다시 시도」(`GET /api/state` 재조회) | 프런트 전용 |
+| 쓰기 | 기록 `POST/PATCH/DELETE ./api/records`, 제품 `POST/PATCH/DELETE ./api/products`, 구매처 `POST/PATCH/DELETE ./api/stores`, 카테고리 `POST/PATCH/DELETE ./api/categories` — **성공 후 서버 응답으로 화면 갱신**, 실패하면 폼을 비우지 않고 토스트/모달 오류 표시 | §3.2~§3.5 |
+| 알림 설정 | 서버 모드에서는 **토큰·챗 ID 입력칸을 숨기고 서버 `.env` 상태 배지** 표시. `alertConfig`만 `PUT ./api/settings`로 저장(토큰은 전송하지 않음) | `PUT /api/settings`(텔레그램 키 무시) · `GET /api/health`·`/api/state`의 `telegramConfigured` |
+| 텔레그램 테스트 | 「텔레그램 테스트 발송」 → `POST ./api/telegram/test` → 결과를 카드에 표시(성공/미설정/오류) | `POST /api/telegram/test` → `{ok:true,chatId,at}` 또는 409 |
+| RSS 즉시 확인 | 「뽐뿌 RSS 지금 확인」 → `POST ./api/hotdeal/tick` → `신규 알림 N건`·차단 표시 | `POST /api/hotdeal/tick` → `{status:'ok',checked,matched,sent,newAlerts,skippedOld}` / `{status:'blocked',http:403}` |
+| 실시간 조회(최근 7일) | 정적 모드의 「판정 테스트」 버튼이 서버 모드에서는 **「뽐뿌 실시간 조회 (최근 7일)」** 로 바뀌고 `POST ./api/hotdeal/check`를 호출해 **실제 게시글 목록**(제목·작성일·가격·기준단가·통과 여부·원문 링크)을 카드로 그린다. `skippedOld`(7일 이전 제외)와 `blocked`(봇 차단)도 표시. 시뮬레이터의 제목·작성시점 입력은 숨긴다(서버가 7일을 판정) | §8.11 |
+| 발송 내역 | 「최근 핫딜 발송 내역」 = `GET ./api/hotdeal/alerts?limit=20`, 원문 링크·가격/단가·발송 시각·읽음 처리(`POST ./api/hotdeal/alerts/{id}/read`) | §8.8 |
+| 백업 | 내보내기 = `GET ./api/backup` 응답을 JSON 파일로 저장. 가져오기 = `POST ./api/backup/import` 후 `GET ./api/state` 재조회 | 경로가 **`/backup/import`로 통일**(옛 `/backup/restore`는 받지 않아도 됨) |
+| 시드 정리 | `POST ./api/seed/purge` 후 `/api/state` 재조회. 응답의 `removed`로 삭제 건수 토스트 | 경로가 **`/seed/purge`로 통일**(옛 `/admin/seed-data` 호환 유지) |
+
+
 ---
 
-## 1. 지금 구조 (v2.11)
+## 1. 지금 구조 (v2.12 · 듀얼 모드)
 
 ```
 consumer/index.html
@@ -152,13 +178,15 @@ consumer/index.html
 │   ├─ #panel-history  구매 이력(필터·수정·삭제)
 │   └─ #panel-codes    환경설정 탭(제품코드 / 구매처 / 카테고리 / 알림 설정 / 데이터 관리 5서브탭)
 └─ <script>  IIFE 한 덩어리
+    ├─ 모드 감지  detectServerMode()  ./api/health 200 → SERVER_MODE=true
+    ├─ API       api(path,opt) · fetchTimeout(1.8s~) · 상대경로 API_BASE='./api'
     ├─ 계산      unitPrice(금액, 총량, 단위, 비교기준, 개수)
-    ├─ 저장      localStorage 'consumerReport.v2' (JSON 한 덩어리)
+    ├─ 저장      정적: localStorage 'consumerReport.v2' / 서버: ./api/state·CRUD 호출
     ├─ 파서      롯데마트 스마트영수증(001~ 블록) · 품목 줄 · 쿠팡/주유 문자
     └─ 화면      renderReport / renderHistory / renderProducts / renderStores …
 ```
 
-### 저장 키
+### 1.1 저장 키 (정적 모드)
 
 | 키 | 용도 | 비고 |
 |---|---|---|
@@ -166,12 +194,34 @@ consumer/index.html
 | `consumerReport.v1` | v1.x 원본 | **지우지 않음**. v2 키가 없을 때 한 번 읽어 이관 |
 | `consumerReport.v1.cartDraft` 등 | v1.x 임시값 | v2에서 사용하지 않음 |
 
+> 서버 모드에서는 **이 키를 읽지도 쓰지도 않습니다**(이중 저장으로 인한 불일치 방지).
+
+### 1.2 듀얼 모드 동작 (v2.12)
+
+```
+부팅(boot)
+ ├─ location.protocol==='file:'                 → 정적
+ ├─ hostname이 *.github.io                     → 정적(health probe 생략)
+ └─ 그 외 → GET ./api/health (timeout 1.8s)
+      ├─ 200 JSON  → SERVER_MODE=true → GET ./api/state 로 db 구성 → init()
+      └─ 실패/비200 → 정적 → loadDB() localStorage → init()
+```
+
+* 서버 모드에서 화면이 바뀌는 곳: 알림 설정(토큰칸 → `.env` 상태 배지·테스트·RSS 확인·발송 내역),
+  판정 버튼(→ 최근 7일 실제 조회), 데이터 관리 안내문(서버 SQLite), 헤더 배지 `서버`.
+* 서버 모드에서 쓰기는 **먼저 API 호출 → 성공 응답으로 화면 갱신** 순서입니다. 실패하면 입력 폼을 비우지 않고
+  토스트/모달 오류로 알립니다(정적 모드의 "저장 실패 시 입력 보존"과 같은 원칙).
+* `/api/state`가 실패하면 `#modeErr` 배너 + 「다시 시도」가 뜨고, 그동안 빈 상태로 동작합니다
+  (localStorage로 물래 되돌아가 저장을 잃는 일을 막기 위해).
+
 ### 데이터 흐름
 
 ```
 [기록 폼 입력] → recalc() (할인 배분·단가 미리보기)
         ↓ 저장
-collectRecords() → normalizeRecord() → db.records.push() → saveDB() (localStorage)
+collectRecords() → normalizeRecord()
+        ↓ 정적: db.records.push() → saveDB() (localStorage)
+        ↓ 서버: await POST ./api/records {records:[…]} → 응답 records로 db 갱신
         ↓
 renderReport()/renderHistory() 는 저장된 값이 아니라
 "현재 제품의 basis"로 unitPrice()를 매번 다시 계산한다
@@ -426,13 +476,32 @@ INSERT OR IGNORE INTO settings(key, value) VALUES ('alertConfig', '{}');
 
 | Method | Path | 설명 |
 |---|---|---|
-| GET | `/api/state` | 앱이 한 번에 받는 전체 상태(`products`·`stores`·`records`·`categories`·`alertConfig`) |
+| GET | `/api/state` | 앱이 한 번에 받는 전체 상태(`products`·`stores`·`records`·`categories`·`alertConfig`) + **v2.12** `server`(아래 `server` 객체) |
 | GET | `/api/settings` | **v2.4** `alertConfig`(JSON). v2.8은 `lookbackMultiplier` 포함 |
 | PUT | `/api/settings` | `alertConfig` 통째로 저장. `telegramToken`·`telegramChatId`는 받지 말고 `.env`만 쓰도록 무시 |
 
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/api/health` | `{"ok":true,"version":"2.0"}` |
+**v2.12 `GET /api/health`** — 모드 판별용. 200 JSON이면 앱이 서버 모드로 들어간다(1.8초 안에 와야 함).
+
+```json
+{ "ok": true, "app": "consumer-report", "version": "2.12", "mode": "server",
+  "db": "sqlite", "telegram": true, "telegramConfigured": true,
+  "hotdeal": {"sources": ["ppomppu"], "lastTickAt": "2026-11-30 13:20:00", "lastStatus": "ok"},
+  "time": "2026-11-30 13:46:42" }
+```
+
+**v2.12 `GET /api/state`** — 응답에 `server`를 함께 넣으면 앱이 토큰 입력칸 대신 `.env` 배지를 그린다.
+
+```json
+{ "products": [...], "stores": [...], "categories": ["식품", ...], "records": [...],
+  "alertConfig": {...},
+  "server": { "version": "2.12", "mode": "server",
+              "telegramConfigured": true,          /* ← 필수(또는 /api/health의 telegramConfigured) */
+              "hotdeal": {"lastTickAt": "2026-11-30 13:20:00", "lastStatus": "ok", "sent": 3},
+              "counts": {"products": 4, "stores": 8, "records": 12, "categories": 4} } }
+```
+
+> `telegramConfigured`는 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`가 둘 다 있는지 여부(**값은 절대 내리지 않음**).
+> 배열은 모두 앱 JSON 그대로(카멜케이스)로 내린다. `categories`는 **이름 문자열 배열**을 가장 간단하게 쓴다.
 
 ### 3.2 제품
 
@@ -482,14 +551,28 @@ INSERT OR IGNORE INTO settings(key, value) VALUES ('alertConfig', '{}');
 
 | Method | Path | Body | 설명 |
 |---|---|---|---|
-| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, categories, products, stores, records, alertConfig}` (다운로드) |
-| POST | `/api/backup/restore` | 위와 같은 JSON | **현재 데이터를 교체**(트랜잭션). v1 백업(`purchases`)도 허용 |
+| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, categories, products, stores, records, alertConfig}` (앱이 JSON 파일로 저장) |
+| POST | `/api/backup/import` | 위와 같은 JSON | **현재 데이터를 교체**(트랜잭션). v1 백업(`purchases`)도 허용 |
+
+> **v2.12에서 경로 통일**: 옛 문서의 `POST /api/backup/restore` 대신 **`/api/backup/import`** 를 쓴다
+> (앱이 호출하는 경로). `restore`도 같이 받아 두면 기존 서버 구현과 호환된다.
 
 ### 3.7 시드 데이터 정리
 
-| Method | Path | 설명 |
-|---|---|---|
-| DELETE | `/api/admin/seed-data` | v1.x 예시 데이터만 삭제. 시드 기록 ID `b-1001~b-1006, b-1101~b-1106, b-1201~b-1205, b-1301~b-1305, b-1401~b-1405` 와, 시드 제품 코드 `PRD-0001~PRD-0006`(생성일 `2026-05-01` + 남은 이력 0건)만. 사용자 데이터는 보존 |
+* 앱 호출: **`POST /api/seed/purge`** (v2.12에서 경로 통일 · 옛 `/api/admin/seed-data`도 호환 수용 권장)
+* 응답: `{"ok":true, "removed":{"records":2, "products":2}}` → 앱이 `기록 N건 · 제품 M개 삭제` 토스트를 띄우고 `GET /api/state`로 재조회
+* 지우는 범위: v1.x 예시 데이터만. 시드 기록 ID `b-1001~b-1006, b-1101~b-1106, b-1201~b-1205, b-1301~b-1305, b-1401~b-1405` 와, 시드 제품 코드 `PRD-0001~PRD-0006`(생성일 `2026-05-01` + 남은 이력 0건)만. 사용자 데이터는 보존 |
+
+### 3.9 텔레그램 테스트 (v2.12)
+
+| Method | Path | Body | 응답 |
+|---|---|---|---|
+| POST | `/api/telegram/test` | — | `200 {ok:true, chatId:"****4921", at:"2026-11-30 13:52:41"}` · 토큰 미설정/발송 실패는 `409 {error:{message:"TELEGRAM_BOT_TOKEN…"}}` |
+
+* 서버 `.env`의 `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`로 **짧은 테스트 메시지 한 통**을 보낸다.
+* 앱은 응답을 `✅`/`⚠️`로 표시하고 토스트를 띄운다. 실패해도 앱은 계속 동작해야 한다(다른 저장 경로 영향 없음).
+* 토큰·chat id는 **응답에 그대로 담지 않는다**(chat id는 마지막 4자리만).
+
 
 ### 3.8 예시 (FastAPI)
 
@@ -612,79 +695,70 @@ def list_records(product: str = "", from_: str = "", to: str = "", channel: str 
 ```
 
 > 위 코드는 골격입니다. 실제 배포 시에는 `POST /api/records`의 다건 트랜잭션,
-> `PATCH`, `/api/backup/restore`, `/api/admin/seed-data`를 같은 패턴으로 채우면 됩니다.
+> `PATCH`, `/api/backup/import`, `/api/seed/purge`, `/api/hotdeal/check`를 같은 패턴으로 채우면 됩니다.
 > SQL은 **항상 파라미터 바인딩**만 사용하세요(문자열 조합 금지).
 
 ---
 
-## 4. 프런트엔드 localStorage → `fetch` 이관
+## 4. 프런트엔드 dual mode — 이미 들어가 있음 (v2.12)
 
-### 4.1 바꿔야 하는 지점 (한 파일 안에서)
+### 4.1 적용 완료된 지점 (더 고칠 필요 없음)
 
-| 현재 함수/위치 | 역할 | 이관 후 |
+v2.12에서 `index.html` 안에 이관이 **이미 끝났습니다**. 서버만 §3 API를 맞추면 됩니다.
+
+| 함수/위치 | 정적 모드 | 서버 모드 |
 |---|---|---|
-| `loadDB()` | 시작 시 localStorage 읽기 + v1 이관 | `await GET /api/state`(products·stores·records·`alertConfig`) 또는 각 목록 병렬 호출 |
-| `loadAllProducts()` (v2.10) | 제품코드 관리 진입·「전체 조회」 — 검색어를 비우고 전체 제품 목록을 다시 그린다 | `db.products = await api('/products')` (**`q` 없이 = 전체**) → `ui.prodQuery=''`·`el.prodSearch.value=''` → `renderProducts()`. 진입과 버튼이 이 함수를 같이 쓰므로 여기만 고치면 된다 |
-| `saveDB()` | 매번 전체 DB 쓰기 | **호출부별 개별 API**: 기록 저장 `POST/PATCH /api/records`, 제품 `POST/PATCH/DELETE`, 구매처 동일 |
-| `persistAlert()` (v2.4) | 알림 설정 저장 | `PUT /api/settings`(alertConfig). `lookbackMultiplier` 포함 |
-| `runSim()` (v2.8) | 판정 테스트(화면 규칙만) | `POST /api/hotdeal/check`(최근 7일·AND 검색·dry-run, §8.11) 결과로 교체 |
-| `purgeSeedData()` | 시드만 삭제 | `DELETE /api/admin/seed-data` |
-| `exportJSON()` / `pickImport()` | 파일 내보내기/가져오기 | `GET /api/backup` / `POST /api/backup/restore` (+ 파일은 그대로 유지 가능) |
-| `storageOK` | 저장 실패 표시 | 네트워크/서버 오류 배너로 대체 |
+| `boot()` / `detectServerMode()` | `loadDB()`(localStorage) | `GET ./api/health` → `GET ./api/state` |
+| `loadAllProducts()` | 로컬 목록 | `GET ./api/products`(파라미터 없음 = 전체) |
+| `saveDB()` | `localStorage.setItem` | **아무것도 하지 않음**(각 저장 경로가 API 사용) |
+| `recordForm` submit | `db.records.push`+`saveDB()` | `POST ./api/records {records}` / 수정은 `PATCH ./api/records/{id}` → 응답 `records`로 갱신 |
+| `deleteRecord()` | 로컬 필터 | `DELETE ./api/records/{id}` |
+| `saveProduct()` / `deleteProduct()` | 로컬 | `POST ./api/products` / `PATCH ./api/products/{code}` / `DELETE ?with_records=true` |
+| `saveStoreEdit()` / 구매처 삭제 | 로컬 | `POST ./api/stores` / `PATCH ./api/stores/{id}` / `DELETE ./api/stores/{id}` (기록 저장 시 미등록 구매처 자동 등록도 `POST`) |
+| `saveCategory()` / `removeCategory()` / `confirmCategoryDelete()` | 로컬 | `POST ./api/categories` / `PATCH ./api/categories/{name}` / `DELETE ./api/categories/{name}?replace=` |
+| `persistAlert()` | `saveDB()` | `PUT ./api/settings` (`alertConfig`만 · 토큰 미전송) |
+| `runSim()` | 규칙 시뮬레이터 | `runServerCheck()` = `POST ./api/hotdeal/check` (최근 7일) |
+| `exportJSON()` / `fileImport` | 파일 | `GET ./api/backup` / `POST ./api/backup/import` + `GET ./api/state` 재조회 |
+| `purgeSeedData()` | 시드만 삭제 | `POST ./api/seed/purge` + 재조회 |
 
-계산·렌더·파서는 **그대로 재사용**합니다. 서버는 저장만 담당하고, 단가·KPI·차트는
-지금처럼 클라이언트가 현재 `basis`로 계산하면 “기준 변경 즉시 재계산”이 유지됩니다.
+계산·렌더·파서는 양쪽 모드가 **같은 코드**를 씁니다. 서버는 저장만 담당하고,
+단가·KPI·차트는 지금처럼 클라이언트가 현재 `basis`로 계산해 “기준 변경 즉시 재계산”이 유지됩니다.
 
-### 4.2 최소 어댑터 예시
+### 4.2 앱 안의 어댑터 (참고 코드 · 실제 구현과 동일)
 
 ```js
-const API = '/api';
-const TOKEN = window.__CONSUMER_TOKEN__;   // 로그인 후 주입(또는 HttpOnly 쿠키 세션)
+var SERVER_MODE=false, API_BASE='./api';
 
-async function api(path, opt = {}) {
-  const res = await fetch(API + path, {
-    ...opt,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + TOKEN,
-      ...(opt.headers || {}),
-    },
-  });
-  if (res.status === 204) return null;
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.error?.message || ('HTTP ' + res.status));
+function apiUrl(path){ return API_BASE + path; }        // './api' + '/state' → 서브패스에서도 OK
+
+async function api(path, opt){
+  opt = opt || {};
+  var o = {method: opt.method||'GET', headers:{'Accept':'application/json'}, cache:'no-store'};
+  if(opt.body !== undefined){ o.headers['Content-Type']='application/json; charset=utf-8';
+                              o.body = JSON.stringify(opt.body); }
+  var res = await fetchTimeout(apiUrl(path), o, opt.timeout||12000);   // AbortController로 타임아웃
+  var body = res.status===204 ? null : await res.json().catch(()=>null);
+  if(!res.ok){ var e=new Error((body&&body.error&&body.error.message)||('HTTP '+res.status));
+               e.status=res.status; e.body=body; throw e; }
   return body;
 }
 
-/* 시작 */
-async function bootstrap() {
-  const [products, stores, records] = await Promise.all([
-    api('/products'), api('/stores'), api('/records?limit=100000'),
-  ]);
-  db = { version: 2, products, stores, records: records.records };
-  // 첫 이관: 서버가 비어 있고 브라우저에 v2 데이터가 있으면 1회 업로드
-  if (!db.products.length) {
-    const local = localStorage.getItem('consumerReport.v2');
-    if (local) await api('/backup/restore', { method: 'POST', body: local });
-  }
-}
-
-/* 저장: 다건이면 한 트랜잭션 */
-async function saveRecords(recs, editingId) {
-  if (editingId) return api('/records/' + editingId, { method: 'PATCH', body: JSON.stringify(recs[0]) });
-  return api('/records', { method: 'POST', body: JSON.stringify({ records: recs }) });
+async function boot(){
+  SERVER_MODE = await detectServerMode();          // file:/github.io→false, 그 외 ./api/health 200
+  if(SERVER_MODE) await loadServerState();         // GET ./api/state → db 교체
+  init();                                          // 기존 렌더 그대로
 }
 ```
 
-### 4.3 화면 코드 수정 순서
+### 4.3 서버를 붙일 때 확인 순서
 
-1. `bootstrap()`을 `init()` 앞에 두고, 로딩 스피너/실패 배너 추가. **제품코드 관리 첫 화면이 비지 않도록** `loadAllProducts()`(v2.10)를 §4.1대로 `GET /api/products`(파라미터 없음)로 먼저 바꿔 두세요. `bootstrap()`이 실패해도 `renderSubView('products')`·「전체 조회」가 이 함수를 부르므로, 여기만 서버 호출로 바뀌면 진입·버튼 모두 전체 목록을 받아 옵니다.
-2. `recordForm` submit 핸들러: `db.records.push()` 대신 `await saveRecords(recs, ui.editing)` 성공 후
-   로컬 `db.records` 갱신(서버 응답 사용).
-3. `deleteRecord`, `saveProduct`, `deleteProduct`, `saveStoreEdit`, `btnAddStore` → 개별 API 호출.
-4. `renderReport()`의 `latestProductCode()`는 `GET /api/records/latest-product`로 대체 가능(선택).
-5. 실패 처리: 저장 실패 시 **입력 폼을 절대 비우지 않고**(현재 코드와 동일 원칙) 오류 배너 표시.
-6. 오프라인 임시 저장이 필요하면 localStorage에 `pending` 큐를 두고 재전송(선택).
+1. `GET /api/health` → 200 JSON (§3.1). 브라우저에서 `/consumer/api/health` 직접 열어 확인.
+2. `GET /api/state` → `products`·`stores`·`categories`·`records`·`alertConfig`·`server`.
+3. 앱을 열면 헤더에 `서버` 배지가 뜨고 부제에 `· 서버 저장`이 붙는지.
+4. 기록 1건 저장 → 새로고침해도 남는지(+ 브라우저 localStorage에 아무것도 안 쌓이는지).
+5. 알림 설정에서 토큰칸 대신 `.env` 배지가 보이고, 「텔레그램 테스트 발송」이 `✅`로 끝나는지.
+6. 「뽐뿌 RSS 지금 확인」·「뽐뿌 실시간 조회 (최근 7일)」 결과가 실제 게시글로 나오는지.
+7. 실패 처리: 서버를 잠시 내리고 앱을 열면 `#modeErr` 배너 + 「다시 시도」가 뜨고, 저장이 조용히 사라지지 않는지.
 
 ### 4.4 이관 시 주의
 
@@ -693,15 +767,20 @@ async function saveRecords(recs, editingId) {
 * `groupId`는 다건 저장 시 서버에서 한 번만 생성해 모든 행에 같은 값을 넣습니다.
 * 날짜(`date`)는 **사용자 로컬 날짜** 기준 `YYYY-MM-DD`. 서버에서 UTC로 변환하지 마세요.
 * 백업/복원은 반드시 **트랜잭션 1회**로(중간 실패 시 기존 데이터 보존).
+* **경로 인코딩**: 카테고리 이름에 `/`가 들어갈 수 있습니다(예: `육아/기타`). 앱은 `encodeURIComponent`로 보내므로
+  서버도 `%2F`를 분리하지 말고 **세그먼트 단위로 디코딩**해야 합니다(프레임워크 기본 동작은 대개 OK).
+* **기본 구매처 시드**: 정적 모드는 앱이 8곳을 한 번 채우지만, 서버 모드는 서버가 채운 목록을 그대로 씁니다.
+  서버 DB가 비었을 때만 기본 구매처를 넣으세요(사용자가 지운 것을 되살리지 않도록).
 
-### 4.5 로그인·토큰
+### 4.5 로그인·토큰 (v2.12 기준 · 중요)
 
-가장 단순한 형태(성준 님 1인 사용):
+**v2.12 앱은 `Authorization` 헤더를 보내지 않습니다**(로그인 UI가 없음). 그래서 인증은 **앱 전체를 감싸는 층**에서 해야 합니다:
 
-* 서버 환경변수 `CONSUMER_TOKEN`(32자 이상 랜덤) → 기기에 한 번 입력해 localStorage 보관.
-* 더 안전하게: Cloudflare Access / Nginx Basic Auth / WireGuard 중 하나로 **앱 전체를 먼저 잠그고**,
-  FastAPI는 `127.0.0.1`만 listen.
-* 토큰은 URL 쿼리에 넣지 말고 `Authorization` 헤더로만.
+* 권장: **Nginx Basic Auth** 또는 **Cloudflare Access** 또는 **WireGuard/Tailscale**로 `/consumer/` 전체를 잠그고,
+  FastAPI는 `127.0.0.1:8010`만 listen. 브라우저가 한 번 인증하면 `./api/...` 요청에도 같은 세션이 붙습니다.
+* 토큰을 따로 쓰고 싶다면 Nginx에서 `/consumer/api/` 에 `proxy_set_header Authorization "Bearer <TOKEN>";` 를 고정으로 넣으면
+  앱 코드를 바꾸지 않고도 서버만 토큰으로 막을 수 있습니다(토큰은 `.env`·Nginx 설정에만).
+* 토큰·비밀번호를 URL 쿼리에 넣지 마세요(액세스 로그·브라우저 히스토리에 남습니다).
 
 ---
 
@@ -760,6 +839,16 @@ server {
 
     client_max_body_size 2m;
 
+    # v2.12: 앱이 같은 index.html을 /consumer/ 서브패스에 두고 './api/...'를 부르는 경우
+    #   /consumer/api/health → 앱이 빨리 찾는 주소
+    location /consumer/api/ {
+        proxy_pass http://127.0.0.1:8010/api/;      # ★ 끝의 /api/ 로 경로를 바꿔 넘김
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 30s;
+        add_header Cache-Control "no-store";
+    }
+    # (도메인 루트에 바로 붙이는 경우)
     location /api/ {
         proxy_pass http://127.0.0.1:8010;
         proxy_set_header Host $host;
@@ -796,8 +885,11 @@ server { listen 80; server_name consumer.example.com; return 301 https://$host$r
 
 ```bash
 curl -s https://consumer.example.com/api/health
-curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/api/products
+curl -s https://consumer.example.com/consumer/api/health      # 서브패스 배치일 때
+curl -s https://consumer.example.com/consumer/api/state | head -c 300
 ```
+
+> 응답이 HTML(404·인덱스 페이지)이면 앱은 **정적 모드**로 떨어집니다. `/api/health`가 JSON 200인지부터 확인하세요.
 
 ---
 
@@ -806,6 +898,7 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 1. **민감도**: 이 앱의 데이터는 성준 님의 **소비·구매 이력**(구매처, 금액, 날짜, 카드명, 메모)입니다.
    공개 인터넷에 인증 없이 노출하지 마세요. GitHub Pages 버전도 `noindex` + 개인 데이터 0건(시드 제거)입니다.
 2. **인증 없는 쓰기 금지**: `POST/PATCH/DELETE`는 반드시 토큰/세션 필요. 읽기도 개인정보이므로 함께 잠그세요.
+   v2.12 앱은 `Authorization` 헤더를 보내지 않으므로 **Nginx Basic Auth / Cloudflare Access / VPN 중 하나로 `/consumer/` 전체를 잠그는 것이 기본**입니다(§4.5).
 3. **전송 구간**: HTTPS만. HSTS. HTTP는 301.
 4. **SQL 주입**: 모든 쿼리 파라미터 바인딩. `q` 검색은 `LIKE` + 이스케이프(`%`, `_`), 길이 제한.
 5. **입력 검증**: 서버에서 enum(`unit`, `basis`, `channel`, `priceMode`)·금액 음수·날짜 형식 검증.
@@ -843,6 +936,11 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 * **저장 후 초기화**: 쿠폰 배열·토글·입력·카드·포인트·메모·URL·품목 할인까지 모두 초기화.
   (구매처·구매 방식·구매일은 유지)
 * **시드 0건**: `products`, `records` 기본값은 빈 배열. `stores`만 쿠팡/이마트/롯데마트.
+* **듀얼 모드(v2.12)**: 부팅 시 모드를 자동 판별한다. 정적 모드에서는 위 동작 그대로(localStorage),
+  서버 모드에서는 `./api/...`로 읽고 쓰며 헤더에 `서버` 배지가 붙는다. 알림 설정이 서버 모드에서는
+  **토큰칸 → `.env` 배지 + 「텔레그램 테스트 발송」/「뽐뿌 RSS 지금 확인」/「최근 핫딜 발송 내역」** 으로,
+  판정 버튼이 **「뽐뿌 실시간 조회 (최근 7일)」**(실제 게시글 카드) 로 바뀐다. 데이터 관리 안내문도 서버 SQLite 기준으로 바뀌고,
+  내보내기/가져오기/시드 정리는 `GET ./api/backup`·`POST ./api/backup/import`·`POST ./api/seed/purge`를 쓴다.
 
 ---
 
@@ -1345,10 +1443,21 @@ curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" 
 | POST | `/api/hotdeal/watches` | `{keyword, excludeWords?, productCode?, maxPrice?, maxUnitPrice?, basis?, intervalMin?}` | 키워드 등록 |
 | PATCH | `/api/hotdeal/watches/{id}` | `{enabled?, maxPrice?, maxUnitPrice?, excludeWords?}` | 켜기/끄기·조건 변경 |
 | DELETE | `/api/hotdeal/watches/{id}` | — | 삭제(알림 기록은 CASCADE) |
-| GET | `/api/hotdeal/alerts` | `unread=1&limit=20` | `{alerts:[{id, productCode, keyword, title, price, unitPrice, url, sentAt, read}]}` |
-| POST | `/api/hotdeal/alerts/{id}/read` | — | 읽음 처리(앱 배지용) |
-| POST | `/api/hotdeal/tick` | — | 즉시 1회 조회(관리자·테스트). 429/403이면 `{status:"blocked"}` |
-| POST | `/api/hotdeal/check` | `{keyword, basis?, maxUnitPrice?, excludeWords?, at?}` | **v2.8**: 앱 「판정 테스트」. 최근 7일 글만 실제 조회해 `pass`/`unitPrice`/`searchUrl` 반환(발송 없음, §8.11) |
+| GET | `/api/hotdeal/alerts` | `unread=1&limit=20` | `{alerts:[{id, productCode, productName?, keyword, title, price, unitPrice, basis?, url, sentAt, createdAt?, read}], total}` — 앱은 `title·price·unitPrice·basis·url·sentAt·read`를 그대로 표시 |
+| POST | `/api/hotdeal/alerts/{id}/read` | — | 읽음 처리(앱 배지용) · `204` |
+| POST | `/api/hotdeal/tick` | — | 즉시 1회 조회(앱 「뽐뿌 RSS 지금 확인」). 429/403이면 `{status:"blocked", http:403}` |
+| POST | `/api/hotdeal/check` | `{keyword, basis?, maxUnitPrice?, excludeWords?, at?}` | **v2.12 앱 「뽐뿌 실시간 조회 (최근 7일)」**. 최근 7일 글만 실제 조회해 `posts[{key,title,posted,price,unitPrice,pass,url}]`·`searchUrl`·`skippedOld`·`blocked` 반환(발송 없음, §8.11) |
+| POST | `/api/telegram/test` | — | **v2.12 앱 「텔레그램 테스트 발송」**(§3.9). `{ok:true,chatId,at}` 또는 `409` |
+
+**`POST /api/hotdeal/tick` 응답 예** (앱이 이 필드로 결과 문구를 만든다)
+
+```json
+{ "status": "ok", "checked": 20, "matched": 2, "sent": 1, "newAlerts": 1, "skippedOld": 18,
+  "server": {"hotdeal": {"lastTickAt": "2026-11-30 13:52:41", "lastStatus": "ok", "sent": 12}} }
+```
+
+> 차단(403/429)이면 `{"status":"blocked","http":403}` — 앱은 「봇 차단 — 잠시 후 다시 시도」로 표시하고 멈추지 않습니다.
+> `newAlerts`가 없어도 되면 `sent`를 쓴다.
 
 ### 8.9 (보조) 구매 URL 현재가 재확인 — `price_watch`
 
@@ -1390,29 +1499,30 @@ CREATE TABLE IF NOT EXISTS price_history (
 * Playwright 폴백은 `headless=True`, 모바일 UA·viewport, `wait_until="domcontentloaded"` 후 0.8~1.8초 랜덤 대기.
   로그인 필요한 회원가는 다루지 않습니다(계정 공유·약관 위반 위험).
 
-### 8.10 앱 연동 상태 (v2.4~v2.9)
+### 8.10 앱 연동 상태 (v2.12)
 
-`index.html`은 v2.4부터 **설정·판정 UI**를 갖고 있고, 실제 크롤링·발송은 여전히 서버 몫입니다(가짜 크롤링·가짜 발송 없음).
+`index.html`은 설정·판정 UI와 함께, **서버 모드에서는 실제 API를 직접 호출**합니다(가짜 크롤링·가짜 발송 없음).
 
 | 앱 화면 | 상태 | 서버에서 붙일 것 |
 |---|---|---|
-| 제품 모달 `🔔 핫딜 가격 감지` | 완료(v2.4) | `products.watch` 저장·불러오기 |
-| `환경설정 탭 → 알림 설정`(전체 ON/OFF·텔레그램 토큰·챗 ID·방해 금지·주기·게시판·조회 범위) | 완료(v2.4~v2.9) | `GET/PUT /api/settings`. 토큰·챗 ID는 `.env`로만 옮기고 앱에는 남기지 않음 |
-| `🧪 감지 규칙 시뮬레이터`(최근 7일·주기×1.5·가상 가격 고지) | 완료(v2.8) | `POST /api/hotdeal/check`(§8.11) 결과로 교체 |
-| 알림 배지·내역(구매 이력 탭) | 미연동 | `GET /api/hotdeal/alerts?unread=1` → 배지·배너, 클릭 시 원문 링크 + 내 제품 리포트 |
-
-> 서버 포팅 후에는 시뮬레이터의 「정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다」 문구를 지우고
-> `POST /api/hotdeal/check`를 호출해 **실제 최근 7일 글**을 보여 주도록 바꾸면 됩니다(응답 형식은 §8.11).
+| 제품 모달 `🔔 핫딜 가격 감지` | 완료(v2.4) | `products.watch` 저장·불러오기(`POST/PATCH /api/products`의 `watch`) |
+| `환경설정 탭 → 알림 설정` — 서버 모드: `.env` 배지·테스트·RSS 확인·발송 내역 | **완료(v2.12)** | `GET/PUT /api/settings` · `POST /api/telegram/test` · `POST /api/hotdeal/tick` · `GET /api/hotdeal/alerts` |
+| `환경설정 탭 → 알림 설정` — 정적 모드: 토큰·챗 ID·규칙 시뮬레이터 | 완료(v2.4~v2.9) | 토큰·챗 ID는 `.env`로만 옮기고 앱에는 남기지 않음 |
+| `🔎 뽐뿌 실시간 조회 (최근 7일)` | **완료(v2.12)** | `POST /api/hotdeal/check`(§8.11) — 실제 게시글 목록 렌더 |
+| `🔔 최근 핫딜 발송 내역` | **완료(v2.12)** | `GET /api/hotdeal/alerts?limit=20` + `POST /api/hotdeal/alerts/{id}/read` |
+| 발송 알림 배지(구매 이력 탭) | 미연동(선택) | `GET /api/hotdeal/alerts?unread=1` → 배지, 지금은 알림 설정 안의 목록으로 확인 |
 
 ### 8.11 수동 판정 테스트 — 최근 7일 (`POST /api/hotdeal/check`)
 
-앱의 `🧪 판정 테스트`와 **같은 규칙**을 서버에서 돌리는 API입니다. 발송은 하지 않습니다(dry-run).
+앱의 `🔎 뽐뿌 실시간 조회 (최근 7일)`(정적 모드에서는 `🧪 판정 테스트`)와 **같은 규칙**을 서버에서 돌리는 API입니다. 발송은 하지 않습니다(dry-run).
 
 **규칙**
 
 1. **검색**: `ppomppu_search_url(keyword)` — 등록 키워드의 `,`를 공백으로 바꾼 **전체 키워드**를
    `quote_plus` 로 넘긴다. 뽐뿌는 공백을 `+`(AND)로 처리하므로 `난각번호1번, 유정란` → `난각번호1번+유정란`.
    실측(2026-11-30): 검색창 값이 `난각번호1번 유정란`으로 들어가고 두 단어가 모두 걸린 글만 나온다.
+   > **v2.12 주의**: 앱은 `keyword`를 상황에 따라 **쉼표(`난각번호1번, 유정란`)로 보내기도 하고
+   > 이미 공백으로 합친 값(`난각번호1번 유정란`)으로 보내기도 한다. 서버는 **쉼표와 공백 모두로 쪼개** 토큰 배열을 만들 것.
 2. **조회 범위**: `now - 7일`(`MANUAL_DAYS=7`) **이내 글만** 판정 대상. 그보다 오래된 글은 목록에 있어도 `skip`.
 3. **매칭**: AND 검색 결과 안에서 제목에 키워드가 모두 있는지 확인하고, 제외어가 있으면 버린다.
 4. **단가**: `parse_price` → `unit_price`(질량·부피 + **개수 `20구`·`40구`·`60구` 포함**) → 기준단가 `≤ max_unit_price` 이면 통과.
@@ -1430,15 +1540,20 @@ POST /api/hotdeal/check
 ```json
 { "keyword": "난각번호1번 유정란",
   "searchUrl": "https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword=%EB%82%9C...",
-  "since": "2026-11-23", "lookbackNote": "판정 테스트는 최근 7일 이내 글만",
+  "since": "2026-11-23", "lookbackNote": "판정 테스트는 최근 7일 이내 글만", "blocked": false,
   "posts": [
     { "key": "752479", "title": "[롯데온] 난각번호1번 HACCP 무항생제 당일산란 유정란 20구 (8,990원/무료)",
-      "posted": "2026-11-28", "price": 8990, "unitPrice": 450.0, "pass": true },
+      "posted": "2026-11-28", "price": 8990, "unitPrice": 449.5, "pass": true,
+      "url": "https://m.ppomppu.co.kr/new/bbs_view.php?id=ppomppu&no=752479" },
     { "key": "751033", "title": "[SK스토아] 난각번호1번 무항생제 유정란 60구/40구 (페이코 17,992원/무료)",
-      "posted": "2026-11-23", "price": 17992, "unitPrice": 300.0, "pass": true }
+      "posted": "2026-11-23", "price": 17992, "unitPrice": 299.9, "pass": true,
+      "url": "https://m.ppomppu.co.kr/new/bbs_view.php?id=ppomppu&no=751033" }
   ],
   "skippedOld": 18 }
 ```
+
+> 앱은 `posts[].url`(없으면 `key`로 `bbs_view.php` 조립)로 「원문 보기 ↗」을 그리고,
+> `skippedOld`를 「7일 이전 N건 제외」로, `blocked:true`/HTTP 403을 「봇 차단」으로 표시한다.
 
 **목록 파서** — 2026-11-30 실제 모바일 목록 HTML로 확인한 코드(BeautifulSoup 불필요).
 목록 구조가 바뀌면 이 함수만 고치고 `last_status='parse_fail'` 을 남긴다.
@@ -1512,11 +1627,28 @@ print(json.dumps(asyncio.run(h.check_now('난각번호1번, 유정란', basis='1
 
 ## 9. 체크리스트
 
+### 9.1 v2.12 듀얼 모드 (서버를 붙일 때 먼저)
+
+- [ ] `GET /consumer/api/health` → 200 JSON(`ok`, `telegramConfigured`)
+- [ ] `GET /consumer/api/state` → `products`·`stores`·`categories`·`records`·`alertConfig`·`server`
+- [ ] 앱을 열면 헤더 `서버` 배지 · 부제에 `· 서버 저장` · **localStorage에 아무것도 안 쌓임**
+- [ ] 기록 저장/수정/삭제 → 새로고침 후에도 유지(`POST/PATCH/DELETE /records`)
+- [ ] 제품·구매처·카테고리 CRUD와 설정 저장(`PUT /settings`, 토큰 미전송)
+- [ ] `POST /telegram/test` → 텔레그램 수신 · 미설정이면 409와 경고 배지
+- [ ] `POST /hotdeal/tick` → `newAlerts` 표시 · 차단 시 `blocked`
+- [ ] `POST /hotdeal/check` → 최근 7일 실제 게시글 카드(제목·작성일·가격·단가·원문 링크)
+- [ ] `GET /hotdeal/alerts` + `POST /hotdeal/alerts/{id}/read`
+- [ ] `POST /backup/import` · `POST /seed/purge` 후 `GET /state` 재조회
+- [ ] 서버를 내리고 앱을 열면 `#modeErr` 배너 + 「다시 시도」 (입력이 조용히 사라지지 않음)
+- [ ] GitHub Pages는 여전히 정적 모드(콘솔 오류 0 · 412px 가로 넘침 0)
+
+### 9.2 서버·데이터
+
 - [ ] SQLite DDL 적용 + `PRAGMA journal_mode=WAL` 확인
 - [ ] 카테고리 CRUD(추가·이름 변경 시 `products.category` 동반 갱신·사용 중 삭제는 `replace` 트랜잭션)
-- [ ] `/api/health` 200
+- [ ] `/api/health` 200 (못 띄우면 앱은 조용히 정적 모드로 떨어짐)
 - [ ] 제품/구매처/기록 CRUD + 다건 트랜잭션
-- [ ] `/api/backup` → `/api/backup/restore` 왕복 후 데이터 동일
+- [ ] `/api/backup` → `/api/backup/import` 왕복 후 데이터 동일
 - [ ] localStorage v2 백업을 1회 업로드해 이관
 - [ ] 리포트 기준 변경(1개→100g) 후 기존 이력 단가 재계산 확인
 - [ ] 저장 후 폼 초기화(쿠폰 포함) 확인
