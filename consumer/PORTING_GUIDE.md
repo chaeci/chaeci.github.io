@@ -183,6 +183,27 @@ renderReport()/renderHistory() 는 저장된 값이 아니라
 | `basis` | enum | 비교 기준: `1개` `100g` `100ml` `1L` `1매` |
 | `memo` | string | 메모(60자) |
 | `createdAt` | string | `YYYY-MM-DD` |
+| `watch` | object | **v2.4** 제품별 핫딜 감지 설정(아래) |
+
+#### watch (제품별 핫딜 감지, v2.4)
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `on` | bool | 감지 ON/OFF |
+| `keywords` | string | 감지 키워드. **쉼표로 대체 표현을 나열**(`난각번호1번, 유정란`). 뽐뿌 수동 검색은 목록 전체를 공백 **AND**로 넘기고(§8.11), 스케줄러 매칭은 목록 중 **하나라도** 걸리면 후보(OR, 앱 시뮬레이터와 동일) |
+| `exclude` | string | 제외 키워드(쉼표 구분) |
+| `maxUnitPrice` | int | 기준단가 상한(비교 기준 단위당, 원). 0이면 미설정 |
+
+#### alertConfig (알림 공통 설정, v2.4~v2.8)
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `enabled` | bool | 전체 알림 스위치. OFF여도 판정은 끝까지 하고 발송만 끔 |
+| `telegramToken` / `telegramChatId` | string | 브라우저 테스트용 저장. 서버에서는 `.env`의 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`만 사용 |
+| `quietOn` / `quietStart` / `quietEnd` | bool / `HH:MM` | 방해 금지(자정 넘김 지원, 기본 23:00~07:00) |
+| `intervalMin` | int | 감지 주기 `1·3·5·10·15·30·60`(기본 15) |
+| `lookbackMultiplier` | number | **v2.8** 스케줄러 조회 범위 배수(기본 `1.5`). `lookback_sec = intervalMin × 60 × lookbackMultiplier` → 1분 주기 90초 |
+| `sources.ppomppu` | bool | 대상 게시판(뽐뿌 핫딜) |
 
 #### store
 
@@ -277,6 +298,10 @@ CREATE TABLE IF NOT EXISTS products (
   basis       TEXT NOT NULL DEFAULT '1개'
               CHECK (basis IN ('1개','100g','100ml','1L','1매')),
   memo        TEXT NOT NULL DEFAULT '',
+  watch_on            INTEGER NOT NULL DEFAULT 0,   -- v2.4: 제품별 핫딜 감지
+  watch_keywords      TEXT NOT NULL DEFAULT '',     -- 쉼표 = 대체 표현
+  watch_exclude       TEXT NOT NULL DEFAULT '',
+  watch_max_unit_price INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL
 );
 
@@ -333,6 +358,13 @@ CREATE TABLE IF NOT EXISTS record_coupons (
 );
 
 CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id);
+
+-- v2.4: 알림 공통 설정(alertConfig: enabled·intervalMin·lookbackMultiplier·quiet…)
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL                             -- JSON 문자열
+);
+INSERT OR IGNORE INTO settings(key, value) VALUES ('alertConfig', '{}');
 ```
 
 > `products.code`를 바꾸지 않는 한 이력은 FK로 안전하게 묶입니다.
@@ -353,6 +385,12 @@ CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id)
 * 시각은 `YYYY-MM-DD` / ISO 8601 문자열
 
 ### 3.1 상태
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/api/state` | 앱이 한 번에 받는 전체 상태(`products`·`stores`·`records`·`categories`·`alertConfig`) |
+| GET | `/api/settings` | **v2.4** `alertConfig`(JSON). v2.8은 `lookbackMultiplier` 포함 |
+| PUT | `/api/settings` | `alertConfig` 통째로 저장. `telegramToken`·`telegramChatId`는 받지 말고 `.env`만 쓰도록 무시 |
 
 | Method | Path | 설명 |
 |---|---|---|
@@ -406,7 +444,7 @@ CREATE INDEX IF NOT EXISTS ix_record_coupons_record ON record_coupons(record_id)
 
 | Method | Path | Body | 설명 |
 |---|---|---|---|
-| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, categories, products, stores, records}` (다운로드) |
+| GET | `/api/backup` | — | `{app:"consumer-report", version:2, exportedAt, categories, products, stores, records, alertConfig}` (다운로드) |
 | POST | `/api/backup/restore` | 위와 같은 JSON | **현재 데이터를 교체**(트랜잭션). v1 백업(`purchases`)도 허용 |
 
 ### 3.7 시드 데이터 정리
@@ -547,8 +585,10 @@ def list_records(product: str = "", from_: str = "", to: str = "", channel: str 
 
 | 현재 함수/위치 | 역할 | 이관 후 |
 |---|---|---|
-| `loadDB()` | 시작 시 localStorage 읽기 + v1 이관 | `await GET /api/state`(products·stores·records) 또는 각 목록 병렬 호출 |
+| `loadDB()` | 시작 시 localStorage 읽기 + v1 이관 | `await GET /api/state`(products·stores·records·`alertConfig`) 또는 각 목록 병렬 호출 |
 | `saveDB()` | 매번 전체 DB 쓰기 | **호출부별 개별 API**: 기록 저장 `POST/PATCH /api/records`, 제품 `POST/PATCH/DELETE`, 구매처 동일 |
+| `persistAlert()` (v2.4) | 알림 설정 저장 | `PUT /api/settings`(alertConfig). `lookbackMultiplier` 포함 |
+| `runSim()` (v2.8) | 판정 테스트(화면 규칙만) | `POST /api/hotdeal/check`(최근 7일·AND 검색·dry-run, §8.11) 결과로 교체 |
 | `purgeSeedData()` | 시드만 삭제 | `DELETE /api/admin/seed-data` |
 | `exportJSON()` / `pickImport()` | 파일 내보내기/가져오기 | `GET /api/backup` / `POST /api/backup/restore` (+ 파일은 그대로 유지 가능) |
 | `storageOK` | 저장 실패 표시 | 네트워크/서버 오류 배너로 대체 |
