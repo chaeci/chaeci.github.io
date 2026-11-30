@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.10 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.11 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.10 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.11 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -317,7 +317,6 @@
   .modal-err{font-size:11.5px;color:var(--bad);font-weight:700;min-height:0}
   #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:#101828;color:#fff;padding:10px 16px;border-radius:11px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:100;max-width:calc(100vw - 32px);text-align:center;line-height:1.45}
   #toast.on{opacity:1;transform:translate(-50%,0)}
-  .foot{text-align:center;font-size:10.5px;color:var(--muted);line-height:1.7;padding:6px 6px 0}
 
   /* ===== 반응형 ===== */
   @media (min-width:760px){
@@ -399,9 +398,15 @@
   .saved-banner .cs-x{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid #BFE3CF;color:#3C6B52;font-size:11px;font-weight:800;flex:0 0 auto}
 
   /* ===== v2.0: 코드 관리 서브탭 · 구매처 ===== */
-  .subtabs{display:flex;gap:6px;margin-bottom:2px}
-  .subtabs button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;color:var(--ink2);min-width:0;padding:0 2px;white-space:nowrap}
+  /* v2.11: 데이터 관리를 5번째 서브탭으로 분리 → 5칸 그리드(412px·360px 모두 한 줄, 라벨 잘림 없음) */
+  .subtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:2px}
+  .subtabs button{height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:11.5px;letter-spacing:-.02em;font-weight:700;color:var(--ink2);min-width:0;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .subtabs button.on{background:var(--brand-soft);color:var(--brand-ink);border-color:#CFE6DC}
+  /* v2.11: 5개 서브탭 — 360px 에서도 글자 잘림·겹침 없이 한 줄 */
+  @media (max-width:400px){
+    .subtabs{gap:4px}
+    .subtabs button{font-size:10.5px;letter-spacing:-.04em;padding:0}
+  }
   .store-item{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:11px;padding:9px 10px;background:#fff;min-width:0}
   .store-item + .store-item{margin-top:7px}
   .dm-row{display:flex;gap:6px;flex-wrap:wrap}
@@ -830,11 +835,13 @@
 
   <!-- ================= v2.9: 환경설정 (메인 4번째 탭 패널) ================= -->
   <section class="panel" id="panel-codes" role="tabpanel" aria-label="환경설정" hidden>
+    <!-- v2.11: 데이터 관리를 5번째 서브탭으로 분리(4개 서브탭 화면에서는 노출되지 않음) -->
     <div class="subtabs" role="tablist" aria-label="환경설정 하위 메뉴">
-      <button type="button" role="tab" class="on" data-sub="products" aria-selected="true">제품코드 관리</button>
-      <button type="button" role="tab" data-sub="stores" aria-selected="false">구매처 관리</button>
-      <button type="button" role="tab" data-sub="categories" aria-selected="false">카테고리 관리</button>
-      <button type="button" role="tab" data-sub="alerts" aria-selected="false">알림 설정</button>
+      <button type="button" role="tab" class="on" data-sub="products" aria-selected="true" aria-label="제품코드 관리">제품코드</button>
+      <button type="button" role="tab" data-sub="stores" aria-selected="false" aria-label="구매처 관리">구매처</button>
+      <button type="button" role="tab" data-sub="categories" aria-selected="false" aria-label="카테고리 관리">카테고리</button>
+      <button type="button" role="tab" data-sub="alerts" aria-selected="false" aria-label="알림 설정">알림 설정</button>
+      <button type="button" role="tab" data-sub="data" aria-selected="false" aria-label="데이터 관리">데이터 관리</button>
     </div>
 
     <div class="card" id="subProducts">
@@ -983,7 +990,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="subData" hidden>
       <div class="sec-head">
         <h2>데이터 관리</h2>
         <span class="meta">백업·정리</span>
@@ -1001,20 +1008,6 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.10 · 단가 = 실질 구매금액 기준<br>
-  (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
-  (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
-  (상단 탭은 기록 / 리포트 / 구매 이력 / 환경설정 4개 — 환경설정에서 값을 바꾸고 탭만 눌러 바로 확인)<br>
-  (환경설정 = 제품코드·구매처·카테고리·알림 설정 서브탭 4개 + 데이터 관리 · 헤더 ⚙️ 오버레이 없음)<br>
-  (제품별 감지 키워드·기준단가 · 텔레그램·방해 금지 시간 · 감지 규칙 시뮬레이터)<br>
-  (판정 결과에서 뽐뿌 핫딜 검색·내 제품 리포트로 바로가기 · 제목은 등록한 키워드로만 생성 · 가짜 가격 자동 채움 없음)<br>
-  (전체 알림 OFF에서도 판정 테스트는 끝까지 · 감지 제품을 누르면 키워드만 채움 · 감지 주기 1분~1시간)<br>
-  (구매일·이력 기간은 네이버 스타일 달력 · 리포트는 제품을 고른 뒤 표시 · 상단 「수정 취소 · 수정 저장」)<br>
-  (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
-  (v2.8 = 정적 웹앱 고지·감지 리스트 클릭 시 키워드만 채움·뽐뿌 공백 AND 검색·판정은 최근 7일 글만·스케줄러 조회 주기 × 1.5배 + 게시글 ID 중복 제외)<br>
-  (v2.9 = 환경설정을 메인 4번째 탭으로 복원·헤더 ⚙️ 오버레이·「← 돌아가기」 제거·모달과 서브탭 뒤로가기는 그대로)<br>
-  (v2.10 = 제품코드 관리에 「전체 조회」 버튼 · 환경설정 진입·초기 로드 시 검색어와 무관하게 전체 제품 표시)<br>
-  모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -1197,7 +1190,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.10';
+var APP_VERSION='2.11';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
@@ -1632,7 +1625,7 @@ var el={};
  'catList','catCount','btnAddCategory','catModal','catModalTitle','catName','catModalHint','catErr','btnCatClose','btnCatSave',
  'catDelModal','catDelTitle','catDelMsg','catDelPick','btnCatDelClose','btnCatDelOk',
  'storeCount','storeManSeg','storeSearch','btnAddStore','storeListItems',
- 'subAlerts','alertMeta','aEnabled','aEnabledTxt','aToken','btnTokenView','aChat',
+ 'subAlerts','subData','alertMeta','aEnabled','aEnabledTxt','aToken','btnTokenView','aChat',
  'aQuietOn','aQuietOnTxt','aQuietStart','aQuietEnd','aInterval','aSrcPpomppu',
  'alertWatchCount','alertWatchList','simTitle','simExamples','simTime','simAge','simScope','btnSim','simOut','simProdMeta','aLookback',
  'pWatchOn','pWatchBody','pWatchOnTxt','pWatchKw','pWatchEx','pWatchPrice','pWatchBasis','pWatchPrev','btnWatchLow','btnWatchSuggest',
@@ -1932,7 +1925,8 @@ $$('.tab-btn').forEach(function(b){
     goTab(name);
   });
 });
-var SUBTABS=['products','stores','categories','alerts'];
+/* v2.11: 데이터 관리를 5번째 서브탭으로 분리 */
+var SUBTABS=['products','stores','categories','alerts','data'];
 function renderSubView(name, noScroll){
   ui.subTab = SUBTABS.indexOf(name)>=0? name : 'products';
   $$('.subtabs button').forEach(function(b){
@@ -1944,9 +1938,12 @@ function renderSubView(name, noScroll){
   el.subStores.hidden = ui.subTab!=='stores';
   if(el.subCategories) el.subCategories.hidden = ui.subTab!=='categories';
   if(el.subAlerts) el.subAlerts.hidden = ui.subTab!=='alerts';
+  /* v2.11: 데이터 관리도 카드 하나만 보이는 서브탭 — 나머지 서브탭에서는 감춘다 */
+  if(el.subData) el.subData.hidden = ui.subTab!=='data';
   if(ui.subTab==='stores') renderStores();
   else if(ui.subTab==='categories') renderCategories();
   else if(ui.subTab==='alerts') renderAlertSettings();
+  else if(ui.subTab==='data') renderStats();
   /* v2.10: 제품코드 관리로 들어올 때는 검색어를 비우고 전체 목록을 기본 조회 */
   else loadAllProducts();
   if(!noScroll) window.scrollTo(0,0);
