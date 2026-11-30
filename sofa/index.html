@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.6.1 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 일룸 밴쿠버 소파를 카툰 일러스트로 그린 무대에 얼굴 사진 캐릭터를 앉히고, 천장 꼬마전구·덩실덩실 인사·시츄 말풍선으로 거실을 꾸밀 수 있어요.">
+<meta name="description" content="채씨네 소파 v1.7 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 아이들은 /sofa 보기 전용 화면에서 오늘 자리와 꼬마전구·덩실덩실·시츄 말풍선을 누리고, 부모는 /sofa_admin(또는 ?admin=1)에서 자리 확정·캐릭터 편집·기록 관리를 합니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.6.1 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.7 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -34,6 +34,8 @@
   }
   *,*::before,*::after{box-sizing:border-box}
   [hidden]{display:none !important}
+  /* ===== v1.7 보기 전용 모드(/sofa): 관리자 전용 UI 는 CSS·hidden 두 겹으로 숨긴다 ===== */
+  html.view-only [data-admin-only]{display:none !important}
   html{-webkit-text-size-adjust:100%;background:var(--bg)}
   body{
     margin:0;background:var(--bg);color:var(--ink);
@@ -190,6 +192,8 @@
   .bubble::after{content:"";position:absolute;left:24%;bottom:-7px;width:0;height:0;
     border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:8px solid #FFFDF7}
   .bubble.show{animation:bubblePop 2.5s cubic-bezier(.2,.9,.22,1) forwards}
+  /* v1.7: 설정에서 넣은 긴 한마디(최대 60자)는 조금 넓고 작게 */
+  .bubble.long{max-width:44%;font-size:10.5px;line-height:1.28;padding:5px 7px}
   @keyframes bubblePop{
     0%{opacity:0;transform:translateY(9px) scale(.7)}
     10%{opacity:1;transform:translateY(-2px) scale(1.07)}
@@ -389,6 +393,11 @@
   .ce-acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
   .ce-acts button{font-size:11.5px;font-weight:800;border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--paper);color:var(--ink2)}
   .ce-acts button:active{background:var(--line2)}
+  /* v1.7: 차차 말풍선 문구 입력 */
+  .grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .grp-head h3{margin:0}
+  .bubble-count{font-size:10.5px;font-weight:800;color:var(--muted)}
+  .grp .ce-input{margin-top:0}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .row2 .btn{min-height:42px;font-size:12.5px}
   .hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:8px}
@@ -436,13 +445,13 @@
     </div>
     <div class="bar-actions">
       <span class="mode-badge" id="modeBadge" title="저장 방식 확인 중"><span class="dot"></span><span id="modeText">확인 중</span></span>
-      <button class="icon-btn" id="btnSettings" aria-label="설정 열기">⚙</button>
+      <button class="icon-btn" id="btnSettings" aria-label="설정 열기" data-admin-only>⚙</button>
     </div>
   </div>
 </header>
 
 <!-- ===== 편집 중 소파 미리보기 (화면 상단 고정) ===== -->
-<div id="editDock" role="region" aria-label="편집 중 소파 미리보기">
+<div id="editDock" role="region" aria-label="편집 중 소파 미리보기" data-admin-only>
   <div class="dock-inner">
     <div class="dock-bar"><span>편집 중 · <b>소파 미리보기</b></span><span class="live"><i></i>실시간</span></div>
     <div id="dockStage"></div>
@@ -624,11 +633,11 @@
       <span><i class="i-mod"></i>1인 모듈 · <b id="modName">시츄</b></span>
     </div>
 
-    <div class="edit-row">
+    <div class="edit-row" data-admin-only>
       <button class="link-btn" id="btnCharEdit" aria-expanded="false" aria-controls="charPanel">캐릭터 위치·크기 편집</button>
     </div>
 
-    <div class="cta">
+    <div class="cta" data-admin-only>
       <button class="btn primary" id="btnConfirm">오늘 자리 확정</button>
       <button class="btn ghost" id="btnSwap">좌↔우 바꾸기</button>
     </div>
@@ -636,7 +645,7 @@
   </section>
 
   <!-- 1-2. 캐릭터 위치·크기 편집 -->
-  <section class="card" id="charPanel" aria-labelledby="charPanelTitle" hidden>
+  <section class="card" id="charPanel" aria-labelledby="charPanelTitle" hidden data-admin-only>
     <div class="sec-head">
       <h2 id="charPanelTitle">캐릭터 위치·크기</h2>
       <span class="meta">자동 저장</span>
@@ -715,7 +724,7 @@
   <section class="card" aria-labelledby="histTitle">
     <div class="sec-head">
       <h2 id="histTitle">최근 이력</h2>
-      <button class="link-btn" id="btnAddPast">+ 지난 기록 추가</button>
+      <button class="link-btn" id="btnAddPast" data-admin-only>+ 지난 기록 추가</button>
     </div>
     <ul id="histList"></ul>
     <div class="empty" id="histEmpty">아직 기록이 없어요. 「오늘 자리 확정」을 누르면 첫 기록이 남아요.</div>
@@ -723,13 +732,13 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.6.1 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.7 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
 
 <!-- ===== 설정 ===== -->
-<div class="layer" id="settingsLayer" hidden>
+<div class="layer" id="settingsLayer" hidden data-admin-only>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet-head">
       <h2 id="settingsTitle">설정</h2>
@@ -778,6 +787,15 @@
     </div>
 
     <div class="grp">
+      <div class="grp-head"><h3>차차 말풍선 한마디</h3><span class="bubble-count" id="bubbleCount">0/60</span></div>
+      <input class="ce-input" type="text" id="bubbleInput" maxlength="60" placeholder="차차 만지지 말고 집중해" aria-label="차차 말풍선 문구">
+      <div class="ce-acts">
+        <button type="button" id="btnBubbleDefault">기본 문구로</button>
+      </div>
+      <p class="hint">그날 아이들에게 할 말을 넣어 두면, 소파에서 <b>차차를 누를 때</b> 말풍선으로 나와요. 비우면 기본 문구 「<b id="bubbleDefaultHint">차차 만지지 말고 집중해</b>」로 보여요.</p>
+    </div>
+
+    <div class="grp">
       <h3>백업 (JSON)</h3>
       <div class="row2">
         <button class="btn ghost" id="btnExport">내보내기</button>
@@ -796,7 +814,7 @@
 </div>
 
 <!-- ===== 기록 수정 / 추가 ===== -->
-<div class="layer" id="editLayer" hidden>
+<div class="layer" id="editLayer" hidden data-admin-only>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sheet-head">
       <h2 id="editTitle">기록 수정</h2>
@@ -826,7 +844,7 @@
 <div class="toast-wrap" aria-live="polite"><div class="toast" id="toast"></div></div>
 
 <!-- ===== 사진 크롭 (원형 얼굴 영역) ===== -->
-<div class="layer" id="cropLayer" hidden>
+<div class="layer" id="cropLayer" hidden data-admin-only>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
     <div class="sheet-head">
       <h2 id="cropTitle">사진에서 얼굴 맞추기</h2>
@@ -876,9 +894,41 @@
      기본값 · 도우미
      ============================================================ */
   var LS_KEY = "chassiSofa.v1";
+  /* v1.7: 차차(강아지) 클릭 말풍선 기본 문구 — 설정에서 그날의 한마디로 바꿀 수 있다 */
+  var BUBBLE_DEFAULT = "만지지 말고 집중해";
+  var BUBBLE_MAX = 60;
   var CHILDREN = ["a", "b"];
   var CHAR_IDS = ["a", "b", "c"];
   var WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+  /* ============================================================
+     v1.7: URL 로 관리자 / 보기 전용 모드 분리
+     - 관리자  : /sofa_admin, /sofa_admin/, /sofa_admin/index.html … 또는 ?admin=1
+     - 보기 전용: 그 외(/sofa/, /sofa/index.html) — 아이들이 자리·캐릭터·기록을 못 바꿔요
+     ============================================================ */
+  function isAdminPath() {
+    /* Nginx·GitHub Pages 에서 /sofa_admin 으로 시작하는 경로 */
+    return location.pathname.indexOf("/sofa_admin") === 0;
+  }
+  var ADMIN_MODE = (function () {
+    try {
+      if (isAdminPath()) return true;
+      var q = (location.search || "").replace(/^\?/, "").split("&");
+      for (var i = 0; i < q.length; i++) {
+        if (!q[i]) continue;
+        var kv = q[i].split("=");
+        if (decodeURIComponent(kv[0]) !== "admin") continue;
+        var v = kv.length > 1 ? decodeURIComponent(kv[1]) : "1";
+        if (v === "" || v === "1" || v === "true") return true;
+      }
+    } catch (e) { /* noop */ }
+    return false;
+  })();
+  /* 관리자 UI 숨김은 CSS 한 겹 + hidden 한 겹. 첫 페인트 전에 걸어 깜박임을 막는다. */
+  if (!ADMIN_MODE) document.documentElement.classList.add("view-only");
+
+  /* v1.7: 서버 API 기준 경로. /sofa_admin 정적 경로만 붙은 서버에서는 /sofa/api 로 폴백한다. */
+  var API_BASE = "./api";
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -1103,7 +1153,7 @@
       children: {
         a: { name: "윤슬", photo: null, transform: defaultTransform("a") },
         b: { name: "한슬", photo: null, transform: defaultTransform("b") },
-        c: { name: "시츄", photo: null, transform: defaultTransform("c") }
+        c: { name: "시츄", photo: null, transform: defaultTransform("c"), bubble: "" }
       },
       history: []
     };
@@ -1120,7 +1170,7 @@
     function pick(id, fallback) {
       var c = Array.isArray(src) ? src[CHAR_IDS.indexOf(id)] : src[id];
       var base = defaultTransform(id);
-      if (!c || typeof c !== "object") return { name: fallback, photo: null, transform: base };
+      if (!c || typeof c !== "object") c = {};
       var name = typeof c.name === "string" && c.name.trim() ? c.name.trim().slice(0, 12) : fallback;
       var photo = typeof c.photo === "string" && PHOTO_RE.test(c.photo) && c.photo.length < 900000 ? c.photo : null;
       var tr = (c.transform && typeof c.transform === "object") ? c.transform : (c.t && typeof c.t === "object" ? c.t : {});
@@ -1131,7 +1181,10 @@
         /* 회전은 항상 -180~+180으로 정규화(300° 같은 저장값도 -60°로) */
         rotate: normDeg(num(tr.rotate, base.rotate, -720, 720))
       };
-      return { name: name, photo: photo, transform: transform };
+      var out1 = { name: name, photo: photo, transform: transform };
+      /* v1.7: 차차 말풍선 한마디는 children.c.bubble 에만 둔다(백업 JSON·서버 settings 에 그대로 실린다) */
+      if (id === "c") out1.bubble = typeof c.bubble === "string" ? c.bubble.trim().slice(0, BUBBLE_MAX) : "";
+      return out1;
     }
     out.children.a = pick("a", "윤슬");
     out.children.b = pick("b", "한슬");
@@ -1175,14 +1228,12 @@
     init: async function () {
       var serverMode = false;
       if (location.protocol !== "file:") {
-        try {
-          var r = await fetchT("./api/health", { headers: { Accept: "application/json" } }, 1800);
-          if (r.ok) {
-            var j = null;
-            try { j = await r.json(); } catch (e) { j = null; }
-            if (!j || j.ok !== false) serverMode = true;
-          }
-        } catch (e) { serverMode = false; }
+        serverMode = await this._probe(API_BASE + "/health");
+        /* v1.7: 내부 서버 Nginx 에 /sofa_admin 정적 경로만 붙여 둔 경우 ./api/health 가 404 다.
+           그때만 같은 서버의 기존 백엔드 /sofa/api/health 로 한 번 폴백하고 API_BASE 를 바꿔 끼운다. */
+        if (!serverMode && isAdminPath() && API_BASE !== "/sofa/api") {
+          if (await this._probe("/sofa/api/health")) { API_BASE = "/sofa/api"; serverMode = true; }
+        }
       }
       if (serverMode) {
         try {
@@ -1195,6 +1246,19 @@
       }
       this.mode = "static";
       this.state = this._loadLocal();
+    },
+
+    /* 서버 모드 감지용 1회 헬스 체크 (200 + {"ok":false} 아닐 때 true) */
+    _probe: async function (url) {
+      try {
+        var r = await fetchT(url, { headers: { Accept: "application/json" } }, 1800);
+        if (!r.ok) return false;
+        var j = null;
+        try { j = await r.json(); } catch (e) { j = null; }
+        return !j || j.ok !== false;
+      } catch (e) {
+        return false;
+      }
     },
 
     /* --- 정적 --- */
@@ -1220,8 +1284,10 @@
 
     /* --- 서버 --- */
     _api: async function (path, opts) {
+      /* v1.7: ./api → API_BASE(보통 ./api, /sofa_admin 폴백 시 /sofa/api) */
+      var url = String(path).replace(/^\.\/api/, API_BASE);
       var o = Object.assign({ headers: { "Content-Type": "application/json", Accept: "application/json" } }, opts || {});
-      var r = await fetchT(path, o, 7000);
+      var r = await fetchT(url, o, 7000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       var j = null;
       try { j = await r.json(); } catch (e) { j = null; }
@@ -1374,10 +1440,19 @@
   }
   /* 기본 이름이 「시츄」로 남아 있으면 말풍선은 가족이 부르는 「차차」로 */
   function dogCallName() { return nameOf("c") === "시츄" ? "차차" : nameOf("c"); }
+  /* v1.7: 설정에서 저장한 차차 말풍선 한마디(비어 있으면 기본 문구) */
+  function defaultBubbleText() { return dogCallName() + " " + BUBBLE_DEFAULT; }
+  function bubbleText() {
+    var c = state.children && state.children.c;
+    var t = c && typeof c.bubble === "string" ? c.bubble.trim() : "";
+    return t || defaultBubbleText();
+  }
   function showChachaBubble() {
     var b = $("chachaBubble");
     if (!b) return;
-    b.textContent = dogCallName() + " 만지지 말고 집중해";
+    b.textContent = bubbleText();
+    /* v1.7: 20자 넘는 한마디는 말풍선을 넓게 */
+    b.classList.toggle("long", b.textContent.length > 20);
     clearTimeout(bubbleTimer);
     b.hidden = false;
     b.classList.remove("show");
@@ -1425,9 +1500,12 @@
      ============================================================ */
   var layers = [];
   var layerHooks = {};
+  /* v1.7: 보기 전용에서는 편집·설정 계층을 어떤 경로로도 열지 않는다 */
+  var ADMIN_ONLY_LAYERS = { settingsLayer: 1, editLayer: 1, cropLayer: 1 };
 
   function openLayer(id) {
     var el = $(id);
+    if (!ADMIN_MODE && ADMIN_ONLY_LAYERS[id]) return;
     if (!el || layers.indexOf(id) >= 0) return;
     el.hidden = false;
     layers.push(id);
@@ -1477,6 +1555,7 @@
   var persistTimer = null;
 
   function openPanel(open) {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 캐릭터 편집 패널 금지 */
     panelOpen = !!open;
     var stage = $("stage");
     var dock = $("dockStage");
@@ -1798,12 +1877,14 @@
 
     /* 버튼 */
     var btn = $("btnConfirm");
-    if (confirmed) {
-      btn.textContent = "오늘 확정 완료 ✓";
-      btn.className = "btn primary done";
-    } else {
-      btn.textContent = "오늘 자리 확정";
-      btn.className = "btn primary";
+    if (btn) {
+      if (confirmed) {
+        btn.textContent = "오늘 확정 완료 ✓";
+        btn.className = "btn primary done";
+      } else {
+        btn.textContent = "오늘 자리 확정";
+        btn.className = "btn primary";
+      }
     }
 
     /* 안내 문장 */
@@ -1815,7 +1896,8 @@
       note.innerHTML = fmtShort(rec.from.date) + "엔 <b>" + esc(nameOf(rec.from.left)) + "</b> 님이 창가였어요. 오늘은 반대로 <b>" +
         esc(nameOf(rec.left)) + "</b> 님이 창가!";
     } else {
-      note.innerHTML = "아직 기록이 없어 <b>" + esc(nameOf("a")) + "</b> 님이 창가부터 시작해요. 확정하면 첫 기록이 남아요.";
+      note.innerHTML = "아직 기록이 없어 <b>" + esc(nameOf("a")) + "</b> 님이 창가부터 시작해요." +
+        (ADMIN_MODE ? " 확정하면 첫 기록이 남아요." : "");
     }
   }
 
@@ -1876,6 +1958,10 @@
     var t = todayISO();
     if (!state.history.length) {
       ul.innerHTML = "";
+      /* v1.7: 보기 전용에는 「오늘 자리 확정」 버튼이 없으니 문구도 바꾼다 */
+      $("histEmpty").textContent = ADMIN_MODE
+        ? "아직 기록이 없어요. 「오늘 자리 확정」을 누르면 첫 기록이 남아요."
+        : "아직 기록이 없어요.";
       $("histEmpty").hidden = false;
       $("btnMore").hidden = true;
       return;
@@ -1894,10 +1980,10 @@
         '<span class="dotsep">·</span>' +
         '<span class="who ' + h.right + '">' + esc(nameOf(h.right)) + '</span><span class="where">안쪽</span>' +
         "</div></div>" +
-        '<div class="hr-acts">' +
+        (ADMIN_MODE ? '<div class="hr-acts">' +
         '<button class="mini-btn" data-act="edit" data-date="' + h.date + '">수정</button>' +
         '<button class="mini-btn danger" data-act="del" data-date="' + h.date + '">삭제</button>' +
-        "</div></li>";
+        "</div>" : "") + "</li>";
     }).join("");
     var more = state.history.length - list.length;
     var btn = $("btnMore");
@@ -1920,9 +2006,10 @@
         ? "서버에 저장 중이라 다른 기기에서도 같은 기록을 봐요."
         : "이 브라우저에만 저장돼요. 기기를 바꾸기 전에 백업을 받아 두세요.";
     }
-    $("footMode").textContent = server
-      ? "서버(./api)에 저장 중이에요."
-      : "이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.";
+    $("footMode").textContent = !ADMIN_MODE
+      ? (server ? "보기 전용 · 서버에 저장된 기록을 보여줘요." : "보기 전용 · 이 기기에 저장된 기록을 보여줘요.")
+      : (server ? "서버(./api)에 저장 중이에요."
+        : "이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.");
   }
 
   /* ============================================================
@@ -1950,6 +2037,7 @@
      동작
      ============================================================ */
   async function confirmToday() {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 자리 확정 금지 */
     var t = todayISO();
     var btn = $("btnConfirm");
     btn.disabled = true;
@@ -1991,6 +2079,7 @@
   }
 
   async function swapSeats() {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 자리 교대 금지 */
     var next = { left: pending.right, right: pending.left };
     pulseSeatAnim();
     if (confirmed) {
@@ -2017,6 +2106,7 @@
 
   /* ---------- 수정 / 추가 시트 ---------- */
   function openEdit(date, mode) {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 기록 추가·수정 금지 */
     editState.mode = mode === "add" ? "add" : "edit";
     editState.date = date || todayISO();
     var rec = state.history.filter(function (h) { return h.date === editState.date; })[0];
@@ -2050,6 +2140,7 @@
   }
 
   async function saveEdit() {
+    if (!ADMIN_MODE) return;
     var date = editState.mode === "add" ? $("editDate").value : editState.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast("날짜를 골라 주세요", "bad"); return; }
     if (date > todayISO()) { toast("오늘 이후 날짜는 넣을 수 없어요", "bad"); return; }
@@ -2064,6 +2155,7 @@
   }
 
   async function deleteRecord(date) {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 기록 삭제 금지 */
     var ok = await askConfirm({
       title: "기록 삭제",
       message: fmtShort(date) + " 기록을 지울까요? 되돌릴 수 없어요.",
@@ -2106,15 +2198,32 @@
 
   /* ---------- 설정 ---------- */
   function openSettings() {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 설정 모달 금지 */
     draftChildren = JSON.parse(JSON.stringify(state.children));
     draftPhotoFor = null;
     CHAR_IDS.forEach(function (id) {
       var inp = document.querySelector('[data-name="' + id + '"]');
       if (inp) inp.value = draftChildren[id].name;
     });
+    syncBubbleInput();
     renderSettingsFaces();
     renderMode();
     openLayer("settingsLayer");
+  }
+  /* v1.7: 설정 모달의 차차 말풍선 입력칸을 현재 값으로 · 글자 수 표시 */
+  function syncBubbleInput() {
+    var inp = $("bubbleInput");
+    if (!inp) return;
+    inp.value = (draftChildren && draftChildren.c && draftChildren.c.bubble) || "";
+    inp.placeholder = defaultBubbleText();
+    var hint = $("bubbleDefaultHint");
+    if (hint) hint.textContent = defaultBubbleText();
+    updateBubbleCount();
+  }
+  function updateBubbleCount() {
+    var inp = $("bubbleInput");
+    var cnt = $("bubbleCount");
+    if (inp && cnt) cnt.textContent = (inp.value || "").length + "/" + BUBBLE_MAX;
   }
   function renderSettingsFaces() {
     if (!draftChildren) return;
@@ -2140,6 +2249,7 @@
   function cropCanvasSize() { return 300; } /* 미리보기·내보내기 계산 기준 좌표계 */
 
   function openCrop(id, file) {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 사진 크롭 금지 */
     if (!file || !/^image\//.test(file.type || "")) {
       toast("사진 파일(JPG·PNG)을 골라 주세요", "bad");
       return;
@@ -2151,6 +2261,7 @@
      원형으로 이미 잘린 사진이라도 가운데 원은 항상 사진으로 덮이므로(내접원이 회전해도 자기 자신)
      회전만 해도 모서리가 비지 않고, 저장할 때 바깥은 #F7F1E6 배경으로 다시 채운다. */
   function openCropExisting(id) {
+    if (!ADMIN_MODE) return false; /* v1.7: 보기 전용 */
     var photo = draftChildren && draftChildren[id] && draftChildren[id].photo;
     if (!photo) return false;
     openCropSource(id, photo, false);
@@ -2158,6 +2269,10 @@
   }
 
   function openCropSource(id, src, revoke) {
+    if (!ADMIN_MODE) {
+      if (revoke) { try { URL.revokeObjectURL(src); } catch (e) { /* noop */ } }
+      return;
+    }
     var img = new Image();
     img.onload = function () {
       var w = img.naturalWidth || img.width;
@@ -2339,6 +2454,7 @@
   }
 
   async function saveSettings() {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 설정 저장 금지 */
     if (!draftChildren) return;
     var defaults = { a: "윤슬", b: "한슬", c: "시츄" };
     var children = {};
@@ -2351,6 +2467,9 @@
         transform: state.children[id].transform || defaultTransform(id)
       };
     });
+    /* v1.7: 차차 말풍선 한마디 (빈칸 = 기본 문구) */
+    var bi = $("bubbleInput");
+    children.c.bubble = bi && bi.value ? bi.value.trim().slice(0, BUBBLE_MAX) : "";
     try {
       await Store.saveSettings(children);
       requestClose("settingsLayer");
@@ -2363,6 +2482,7 @@
 
   /* ---------- 백업 ---------- */
   function exportJSON() {
+    if (!ADMIN_MODE) return;
     var payload = {
       app: "chassiSofa",
       version: 1,
@@ -2391,6 +2511,7 @@
   }
 
   async function importJSON(file) {
+    if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 백업 가져오기 금지 */
     var text;
     try { text = await file.text(); } catch (e) { toast("파일을 읽지 못했어요", "bad"); return; }
     var data;
@@ -2417,6 +2538,7 @@
           var inp = document.querySelector('[data-name="' + id + '"]');
           if (inp) inp.value = draftChildren[id].name;
         });
+        syncBubbleInput();
         renderSettingsFaces();
       }
       toast("백업을 가져왔어요 (" + backupSummary(state) + ")");
@@ -2503,6 +2625,7 @@
     $("btnMore").addEventListener("click", function () { histShown += 10; renderHistory(); });
 
     $("histList").addEventListener("click", function (e) {
+      if (!ADMIN_MODE) return; /* v1.7: 보기 전용 — 기록 수정·삭제 없음 */
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       var date = b.getAttribute("data-date");
@@ -2582,6 +2705,13 @@
 
     $("btnExport").addEventListener("click", exportJSON);
     $("btnImport").addEventListener("click", function () { $("fileImport").value = ""; $("fileImport").click(); });
+    /* v1.7: 차차 말풍선 문구 */
+    $("bubbleInput").addEventListener("input", updateBubbleCount);
+    $("btnBubbleDefault").addEventListener("click", function () {
+      $("bubbleInput").value = "";
+      updateBubbleCount();
+      toast("기본 문구로 돌렸어요. 저장을 누르면 반영돼요");
+    });
     $("fileImport").addEventListener("change", function () {
       var f = this.files && this.files[0];
       if (f) importJSON(f);
@@ -2629,7 +2759,10 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
-    version: "1.6.1",
+    version: "1.7",
+    /* v1.7: URL 로 결정되는 모드와 실제 쓰는 API 기준 경로 */
+    admin: function () { return ADMIN_MODE; },
+    apiBase: function () { return API_BASE; },
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
@@ -2647,6 +2780,9 @@
       var b = $("chachaBubble");
       return { open: !!b && !b.hidden && b.classList.contains("show"), text: b ? b.textContent : "" };
     },
+    /* v1.7: 차차 말풍선에 실제로 나갈 문구 */
+    bubbleText: bubbleText,
+    bubbleDefault: defaultBubbleText,
     dancing: function () {
       return CHAR_IDS.filter(function (id) {
         var n = document.getElementById("av" + id.toUpperCase());

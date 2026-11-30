@@ -1,15 +1,27 @@
-# 채씨네 소파 · 서버 이관 가이드 (v1.6.1)
+# 채씨네 소파 · 서버 이관 가이드 (v1.7)
 
 `sofa/index.html` **한 파일**이 정적 모드와 서버 모드로 같이 동작한다. 같은 파일을 그대로 두고, 같은 오리진에 `./api/*`(아래 계약)만 붙이면 서버 모드로 전환된다. 앱은 부팅 때 스스로 판단하므로 HTML을 고칠 필요가 없다.
 
 ```
 /sofa/
-  index.html          ← 앱 전체 (CSS·JS·거실 SVG·소파 SVG 인라인, 외부 파일 0)
+  index.html          ← 앱 전체 (CSS·JS·거실 SVG·소파 SVG 인라인, 외부 파일 0) — 아이들 보기 전용
   PORTING_GUIDE.md    ← 이 문서
 /sofa/api/*           ← 서버가 제공 (FastAPI + SQLite 예시는 §6)
+/sofa_admin/          ← (선택) 같은 index.html 을 한 번 더 서빙 — 부모 관리자 모드
 ```
 
 > v1.6은 다시 **단일 파일**이다. 소파 그림은 인라인 SVG `<path>`(실제 일룸 밴쿠버 4인 소파를 카툰으로 그린 벡터)이고, 외부 PNG·`<image>` 태그가 없다. `index.html` 하나만 복사하면 그대로 동작한다(빌드 없음).
+
+## v1.7 변경점 (v1.6.1 → v1.7, 2026-11-30) — `/sofa` 보기 전용 · `/sofa_admin` 관리자 분리 + 차차 말풍선 설정
+
+> **저장 데이터 불변**: 키(`chassiSofa.v1` / 서버 `settings`)·기존 필드(`name`·`photo`·`transform`·`history`)와 `chassiSofa.v14.lights`는 그대로다. **추가된 것은 `children.c.bubble` 한 필드뿐**이고, 옛 백업·옛 서버 state 에 없으면 빈 값(=기본 문구)으로 읽는다. 사진·위치·기록은 한 글자도 초기화하지 않는다.
+
+1. **URL 로 관리자/보기 전용을 나눈다** — 앱 안에 PIN·로그인이 없다.
+   - **관리자(`ADMIN_MODE = true`)**: `location.pathname` 이 `/sofa_admin` 으로 시작(`/sofa_admin`, `/sofa_admin/`, `/sofa_admin/index.html`) **또는** 쿼리에 `admin=1`(GitHub Pages·정적 호스팅에서 바로 쓸 수 있는 대체 경로).
+   - **보기 전용(기본 `/sofa/`)**: 헤더 ⚙ 설정, 「캐릭터 위치·크기 편집」과 그 패널, 「오늘 자리 확정」·「좌↔우 바꾸기」, 「+ 지난 기록 추가」, 최근 이력의 「수정」·「삭제」를 모두 숨긴다(`[data-admin-only]` + `html.view-only` CSS, 함수 입구에서도 한 번 더 차단).
+   - 보기 전용에서도 **오늘 추천/확정 배지, 소파 무대(꼬마전구 On/Off·윤슬/한슬 덩실덩실·차차 말풍선), 마지막 기록, 공평성, 최근 이력(더 보기 포함)** 은 그대로 보이고 눌린다. 드래그·편집은 막는다.
+2. **`/sofa_admin` 에서도 기존 `/sofa/api` 백엔드에 자동 연결** — 부팅 시 `./api/health`(= `/sofa_admin/api/health`)를 먼저 시도하고, **경로가 `/sofa_admin` 으로 시작하는데 그 요청이 실패(404)** 하면 `/sofa/api/health` 를 **한 번만** 폴백 시도한다. 성공하면 `API_BASE = '/sofa/api'` 로 바꿔 이후 `state`·`assign`·`settings`·`backup/import` 모두 그 기준으로 호출한다. 덕분에 Nginx 에 `/sofa_admin` 정적 경로만 붙여도 API 복제가 필요 없다.
+3. **차차(강아지) 말풍선 한마디** — `children.c.bubble` (문자열, 0~60자). 설정 모달의 「차차 말풍선 한마디」 칸에서 바꾸고, 비우면 기본 문구 `{강아지 이름} 만지지 말고 집중해`(이름이 기본 `시츄`면 `차차 만지지 말고 집중해`)로 보인다. 보기·관리자 양쪽에서 차차를 누르면 저장된 문구가 말풍선으로 나온다. 백업 JSON · `PUT ./api/settings` · `POST ./api/backup/import` 에 `children.c.bubble` 로 함께 실린다.
 
 ## v1.6.1 변경점 (v1.6 → v1.6.1, 2026-11-30) — 백업 가져오기 직후 설정 모달·무대 갱신
 
@@ -134,11 +146,13 @@
 |---|---|---|---|
 | `file://` | 정적 | `localStorage['chassiSofa.v1']` | `이 기기` |
 | `GET ./api/health` 200 (타임아웃 1.8초) | 서버 | `./api/*` | `서버` |
+| `/sofa_admin…` 이고 `./api/health` 실패 → `GET /sofa/api/health` 200 | 서버 | `/sofa/api/*` | `서버` |
 | health 404·실패·타임아웃 (예: `chaeci.github.io`) | 정적 | `localStorage` | `이 기기` |
 
 - `health` 응답 본문이 `{"ok":false}` 이면 정적 모드로 남는다.
 - 서버 모드에서 `./api/state` 가 실패하면 정적 모드로 폴백한다(기존 localStorage 자료 유지).
 - 정적 모드에서 `./api/health` 404는 브라우저 콘솔에 네트워크 오류 한 줄을 남긴다(정상 동작).
+- **v1.7 폴백은 `/sofa_admin` 경로에서만** 일어나고 **딱 한 번**이다. `/sofa` 는 예전처럼 `./api` 만 본다.
 
 ## 2. 데이터 모델 (`settings`)
 
@@ -150,7 +164,8 @@
     "b": { "name": "한슬", "photo": null,
            "transform": { "dx": 0, "dy": 0, "scale": 1, "rotate": 0 } },
     "c": { "name": "시츄", "photo": null,
-           "transform": { "dx": 0, "dy": 0, "scale": 0.88, "rotate": 0 } }
+           "transform": { "dx": 0, "dy": 0, "scale": 0.88, "rotate": 0 },
+           "bubble": "오늘은 윤슬이가 창가! 한슬아 내일은 네 차례야" }
   },
   "history": [
     { "date": "2026-11-30", "left": "b", "right": "a" },
@@ -166,6 +181,7 @@
 | `children.c` | 강아지(기본 이름 `시츄`). **항상 오른쪽 앞 ㄱ자 1인 모듈**에 앉는다. 자리 교대와 무관. |
 | `photo` | `data:image/jpeg;base64,...` (256×256, 크롭 모달이 원형 영역만 canvas로 렌더). `null`이면 기본 캐릭터 얼굴. |
 | `transform` | 캐릭터를 소파 위 어디에 얼마 크기·회전으로 얹을지. **자리(좌석)가 아니라 캐릭터에 붙는 값**이라 좌↔우 교대해도 각자 값이 따라간다. |
+| `children.c.bubble` | (v1.7) 차차 말풍선에 나갈 그날의 한마디. **문자열 0~60자**, 없거나 빈 문자열이면 기본 문구 `{강아지 이름} 만지지 말고 집중해`. a·b 에는 쓰지 않는다(있어도 무시). |
 | `history[].left/right` | 그날 `창가(left)`·`안쪽(right)`에 앉은 캐릭터 id. `date`는 `YYYY-MM-DD`, 하루 1건(같은 날짜는 덮어쓰기). |
 
 ### transform 단위 (서버에서도 그대로 보관)
@@ -194,13 +210,15 @@
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| GET | `./api/health` | – | `{"ok":true,"mode":"server","version":"1.4"}` |
-| GET | `./api/state` | – | `{"ok":true,"state":{"children":{…},"history":[…]}}` |
+| GET | `./api/health` | – | `{"ok":true,"mode":"server","version":"1.7"}` |
+| GET | `./api/state` | – | `{"ok":true,"state":{"children":{…},"history":[…]}}` (`children.c.bubble` 포함) |
 | GET | `./api/today` | – | `{"ok":true,"date":"2026-11-30","assignment":{"left":"b","right":"a"}\|null,"recommendation":{"left":"b","right":"a"},"last":{"date":"2026-11-29","left":"a","right":"b"}\|null,"counts":{"a":{"win":1,"inn":1},"b":{"win":1,"inn":1}}}` |
 | POST | `./api/assign` | `{"date":"2026-11-30","left":"b","right":"a"}` | `{"ok":true,"state":{…}}` |
 | DELETE | `./api/history/{date}` | – | `{"ok":true,"state":{…}}` |
-| PUT | `./api/settings` | `{"children":{"a":{…},"b":{…},"c":{…}}}` | `{"ok":true,"state":{…}}` |
-| POST | `./api/backup/import` | `{"children":{…},"history":[…]}` | `{"ok":true,"state":{…}}` |
+| PUT | `./api/settings` | `{"children":{"a":{…},"b":{…},"c":{…,"bubble":"한마디"}}}` | `{"ok":true,"state":{…}}` |
+| POST | `./api/backup/import` | `{"children":{…},"history":[…]}` (`children.c.bubble` 포함 가능) | `{"ok":true,"state":{…}}` |
+
+- `children.c.bubble` 는 **별도 엔드포인트가 아니라 `children` 안에 실려** 온다. 서버는 `children` 을 통째로 저장·반환하기만 하면 되고, 모르는 필드를 버리면 말풍선도 같이 사라진다(보존할 것).
 
 - 앱은 변경 응답에 `state`가 있으면 그대로 쓰고, 없으면 `GET ./api/state`로 다시 읽는다. 즉 `{"ok":true}`만 돌려줘도 동작한다.
 - `history`는 항상 **날짜 내림차순**으로 내려주면 화면과 순서가 일치한다.
@@ -236,6 +254,7 @@ CREATE TABLE IF NOT EXISTS children (
   scale      REAL NOT NULL DEFAULT 1,
   rotate     REAL NOT NULL DEFAULT 0,
   sort       INTEGER NOT NULL DEFAULT 0,
+  bubble     TEXT NOT NULL DEFAULT '',  -- v1.7: children.c(차차) 말풍선 한마디 (0~60자, ''=기본 문구)
   updated_at TEXT NOT NULL
 );
 
@@ -258,6 +277,14 @@ INSERT OR IGNORE INTO children(id,name,dx,dy,scale,rotate,sort,updated_at) VALUE
  ('b','한슬',0,0,1,0,1,datetime('now')),
  ('c','시츄',0,0,0.88,0,2,datetime('now'));
 ```
+
+> **v1.7 기존 DB 마이그레이션** — 이미 `sofa.db` 가 있으면 아래 한 줄만 실행한다(새 DB는 위 CREATE 에 이미 포함).
+>
+> ```sql
+> ALTER TABLE children ADD COLUMN bubble TEXT NOT NULL DEFAULT '';
+> ```
+>
+> 컬럼을 늘리기 싫으면 `kv(key TEXT PRIMARY KEY, value TEXT)` 같은 테이블에 `chacha_bubble` 로 보관하고 `read_state()` 에서 `children.c.bubble` 로 실어 보내도 계약은 같다. **필드를 빠뜨려도 앱이 깨지지는 않고 기본 문구가 나온다**, 다만 그동안 설정한 말풍선은 저장되지 않는다.
 
 ## 6. FastAPI + SQLite 예시
 
@@ -284,20 +311,28 @@ DEFAULTS = {"a": "윤슬", "b": "한슬", "c": "시츄"}
 def read_state() -> dict:
     with db() as c:
         rows = c.execute("SELECT * FROM children ORDER BY sort").fetchall()
-        kids = {r["id"]: {"name": r["name"], "photo": r["photo"],
-                          "transform": {"dx": r["dx"], "dy": r["dy"],
-                                        "scale": r["scale"], "rotate": r["rotate"]}}
-                for r in rows}
+        kids = {}
+        for r in rows:
+            kid = {"name": r["name"], "photo": r["photo"],
+                   "transform": {"dx": r["dx"], "dy": r["dy"],
+                                 "scale": r["scale"], "rotate": r["rotate"]}}
+            if r["id"] == "c":
+                # v1.7: bubble 컬럼이 없거나(마이그레이션 전) 비었으면 빈 문자열
+                kid["bubble"] = (r["bubble"] if "bubble" in r.keys() else "") or ""
+            kids[r["id"]] = kid
         for cid, name in DEFAULTS.items():
-            kids.setdefault(cid, {"name": name, "photo": None,
-                                  "transform": {"dx": 0, "dy": 0, "scale": 1 if cid != "c" else 0.88, "rotate": 0}})
+            kid = {"name": name, "photo": None,
+                   "transform": {"dx": 0, "dy": 0, "scale": 1 if cid != "c" else 0.88, "rotate": 0}}
+            if cid == "c":
+                kid["bubble"] = ""
+            kids.setdefault(cid, kid)
         hist = [{"date": r["date"], "left": r["left_child"], "right": r["right_child"]}
                 for r in c.execute("SELECT * FROM history ORDER BY date DESC")]
     return {"children": kids, "history": hist}
 
 @app.get("/sofa/api/health")
 def health():
-    return {"ok": True, "mode": "server", "version": "1.4"}
+    return {"ok": True, "mode": "server", "version": "1.7"}
 
 @app.get("/sofa/api/state")
 def state():
@@ -350,14 +385,16 @@ def settings(body: SettingsIn):
     with db() as c:
         for cid, v in body.children.items():
             tr = v.get("transform") or {}
-            c.execute("INSERT INTO children(id,name,photo,dx,dy,scale,rotate,sort,updated_at) "
-                      "VALUES(?,?,?,?,?,?,?,?,datetime('now')) "
+            # v1.7: 차차(a·b 는 빈 값) 말풍선 한마디 — children 을 통째로 저장해야 설정이 산다
+            bubble = str(v.get("bubble") or "")[:60] if cid == "c" else ""
+            c.execute("INSERT INTO children(id,name,photo,dx,dy,scale,rotate,sort,bubble,updated_at) "
+                      "VALUES(?,?,?,?,?,?,?,?,?,datetime('now')) "
                       "ON CONFLICT(id) DO UPDATE SET name=excluded.name, photo=excluded.photo, "
                       "dx=excluded.dx, dy=excluded.dy, scale=excluded.scale, rotate=excluded.rotate, "
-                      "updated_at=excluded.updated_at",
+                      "bubble=excluded.bubble, updated_at=excluded.updated_at",
                       (cid, v.get("name") or DEFAULTS.get(cid, "아이"), v.get("photo"),
                        tr.get("dx", 0), tr.get("dy", 0), tr.get("scale", 1), tr.get("rotate", 0),
-                       {"a": 0, "b": 1, "c": 2}.get(cid, 9)))
+                       {"a": 0, "b": 1, "c": 2}.get(cid, 9), bubble))
     return {"ok": True, "state": read_state()}
 
 class ImportIn(BaseModel):
@@ -376,16 +413,39 @@ def backup_import(body: ImportIn):
 
 # 정적 파일: 반드시 API 라우트 뒤에 마운트 (API가 먼저 잡히도록)
 app.mount("/sofa", StaticFiles(directory="/srv/sofa", html=True), name="sofa")
+# v1.7: 관리자는 같은 파일·같은 폴더를 /sofa_admin 에 한 번 더 마운트(API 복제 없음 — 앱이 /sofa/api 로 폴백)
+app.mount("/sofa_admin", StaticFiles(directory="/srv/sofa", html=True), name="sofa_admin")
 ```
 
-nginx 예시(같은 오리진·상대경로 유지):
+nginx 예시(같은 오리진·상대경로 유지) — **v1.7 은 `/sofa_admin` 블록만 한 줄 더** 붙이면 된다. 같은 정적 폴더(`/srv/sofa`)를 그대로 서빙하고, API 는 앱이 `/sofa/api` 로 폴백해 부른다(백엔드 복제 없음).
 
 ```nginx
+# 아이들 보기 전용
 location /sofa/ {
-    proxy_pass http://127.0.0.1:8000;   # FastAPI가 정적 파일까지 서빙
+    alias /srv/sofa/;
+    index index.html;
+    try_files $uri $uri/ /srv/sofa/index.html;
+}
+
+# 부모 관리자 (v1.7) — /sofa 와 같은 정적 폴더
+location = /sofa_admin { return 301 /sofa_admin/; }
+location /sofa_admin/ {
+    alias /srv/sofa/;
+    index index.html;
+    try_files $uri $uri/ /srv/sofa/index.html;
+}
+
+# 백엔드 (FastAPI) — /sofa_admin 에서도 여기로 폴백된다
+location /sofa/api/ {
+    proxy_pass http://127.0.0.1:8000;
     proxy_set_header Host $host;
 }
 ```
+
+- `alias` 를 쓸 때 `try_files` 의 마지막 값은 **파일 시스템 경로**로 쓴다(위처럼 `/srv/sofa/index.html`).
+- FastAPI 가 정적 파일까지 서빙하는 구성이면 예전처럼 `location /sofa/ { proxy_pass … }` 한 블록으로도 되고, `/sofa_admin/` 은 `app.mount("/sofa_admin", StaticFiles(directory="/srv/sofa", html=True))` 로 붙이면 된다(같은 파일, API 복제 없음).
+- **GitHub Pages** 처럼 `/sofa_admin` 경로가 없는 곳은 `https://…/sofa/?admin=1` 로 들어가면 된다(`admin=1` 은 앱이 읽는 쿼리라 서버 설정 불필요).
+- `/sofa` 와 `/sofa_admin` 은 **같은 `index.html`** 이므로, 앞단에 암호를 걸고 싶으면 `/sofa_admin/` 에만 `auth_basic` 을 걸어도 된다(앱 안에 PIN 이 없다).
 
 ## 7. 이관 절차 (기존 기록 옮기기)
 
@@ -396,7 +456,11 @@ location /sofa/ {
 
 ## 8. 배포 체크리스트
 
-- [ ] `/sofa/index.html` **한 파일만** 배치 (외부 PNG·빌드 없음)
+- [ ] `/sofa/` 보기 전용: ⚙·캐릭터 편집·확정·좌우 바꾸기·지난 기록 추가·수정/삭제 버튼이 숨겨지고, 전구 토글·덩실덩실·차차 말풍선·더 보기는 동작
+- [ ] `/sofa_admin/`(또는 `?admin=1`) 관리자: 편집·설정·확정·기록 CRUD·백업 가져오기가 모두 동작
+- [ ] 내부 서버에서 `/sofa_admin/` 으로 열어도 배지가 `서버`로 바뀌고 데이터가 저장·새로고침 유지(Nginx 에 `/sofa_admin` 정적 경로만 있어도 `/sofa/api/health` 폴백)
+- [ ] 설정 → 「차차 말풍선 한마디」 저장 → 새로고침 후 유지, `/sofa/` 에서 차차를 누르면 그 문구가 말풍선으로 표시(비우면 기본 문구)
+- [ ] 서버 DB 에 `children.bubble` 컬럼(`ALTER TABLE`)이 있고 `GET ./api/state`·`PUT ./api/settings`·백업 가져오기에서 말풍선이 보존됨
 - [ ] `/sofa/api/health` 200 JSON
 - [ ] `GET /sofa/api/state` → `{"ok":true,"state":{...}}`
 - [ ] 오늘 확정 후 새로고침 → 기록 유지
@@ -417,3 +481,5 @@ location /sofa/ {
 - [ ] 보기 모드에서 시츄를 누르면 「차차 만지지 말고 집중해」 말풍선이 2.5초 뒤 사라지고, 다시 누르면 재표시
 - [ ] 편집 모드 드래그·슬라이더·사진 크롭은 v1.3과 동일하게 동작(기존 `photo`·`transform`·`history` 유지)
 - [ ] 휴대폰 412·360px에서 가로 스크롤 없음
+- [ ] `/sofa/` 보기 전용에서 설정·편집·확정·수정/삭제가 **숨은 버튼 강제 클릭으로도** 열리지 않음(함수 입구 차단)
+- [ ] `/sofa_admin` 으로 열어도 기존 `chassiSofa.v1` 의 사진·위치·기록이 그대로 보이고 한 번도 초기화되지 않음
