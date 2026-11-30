@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.6 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 일룸 밴쿠버 소파를 카툰 일러스트로 그린 무대에 얼굴 사진 캐릭터를 앉히고, 천장 꼬마전구·덩실덩실 인사·시츄 말풍선으로 거실을 꾸밀 수 있어요.">
+<meta name="description" content="채씨네 소파 v1.6.1 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 일룸 밴쿠버 소파를 카툰 일러스트로 그린 무대에 얼굴 사진 캐릭터를 앉히고, 천장 꼬마전구·덩실덩실 인사·시츄 말풍선으로 거실을 꾸밀 수 있어요.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.6 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.6.1 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -723,7 +723,7 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.6 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.6.1 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
@@ -1929,6 +1929,10 @@
      상태 동기화
      ============================================================ */
   function syncFromState() {
+    /* v1.6.1: 서버·정적 저장소는 변경 응답마다 normalize() 결과를 새 객체로 들고 있다.
+       화면 전역 state 가 옛 객체를 붙들고 있으면 방금 저장한 값이 화면·다음 저장에 반영되지 않으므로,
+       그리기 전에 항상 Store 의 최신 state 로 갈아 끼운다. */
+    if (Store.state && Store.state !== state) state = Store.state;
     var t = todayISO();
     var todays = state.history.filter(function (h) { return h.date === t; })[0];
     if (todays) {
@@ -2378,23 +2382,44 @@
     toast("백업 파일을 내려받았어요");
   }
 
+  /* 백업 요약 — 기록이 0건이어도 사진·설정이 들어갔음을 알 수 있게 사진 수를 함께 센다 */
+  function photoCountOf(st) {
+    return CHAR_IDS.filter(function (id) { return !!(st.children[id] && st.children[id].photo); }).length;
+  }
+  function backupSummary(st) {
+    return "사진 " + photoCountOf(st) + "장 · 기록 " + st.history.length + "건";
+  }
+
   async function importJSON(file) {
     var text;
     try { text = await file.text(); } catch (e) { toast("파일을 읽지 못했어요", "bad"); return; }
     var data;
     try { data = JSON.parse(text); } catch (e) { toast("JSON 파일이 아니에요", "bad"); return; }
     var norm = normalize(data);
+    var summary = backupSummary(norm);
     var ok = await askConfirm({
       title: "백업 가져오기",
-      message: "기록 " + norm.history.length + "건과 이름·사진으로 바꿀까요? 지금 자료는 덮어써요.",
+      message: summary + "으로 바꿀까요? 지금 자료는 덮어써요.",
       ok: "가져오기"
     });
     if (!ok) return;
     try {
       await Store.replaceAll(norm);
+      state = Store.state;            /* 무대·기록이 최신 state 로 그려지게 */
       syncFromState();
-      renderSettingsFaces();
-      toast("백업을 가져왔어요 (기록 " + norm.history.length + "건)");
+      /* v1.6.1: 설정 모달이 열려 있으면 그 안의 초안(draftChildren)과 이름 입력칸도 방금 가져온 값으로
+         맞춘다. 이걸 건너뛰면 얼굴 미리보기가 옛 사진(또는 빈 값)으로 남고, 이어서 「저장」을 누르면
+         옛 초안이 state·서버를 덮어써 방금 가져온 사진이 사라졌다. */
+      if (draftChildren) {
+        draftChildren = JSON.parse(JSON.stringify(state.children));
+        draftPhotoFor = null;
+        CHAR_IDS.forEach(function (id) {
+          var inp = document.querySelector('[data-name="' + id + '"]');
+          if (inp) inp.value = draftChildren[id].name;
+        });
+        renderSettingsFaces();
+      }
+      toast("백업을 가져왔어요 (" + backupSummary(state) + ")");
     } catch (e) {
       toast("가져오지 못했어요. 잠시 뒤 다시 시도해 주세요.", "bad");
     }
@@ -2604,7 +2629,7 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
-    version: "1.6",
+    version: "1.6.1",
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
