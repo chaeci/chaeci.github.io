@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.6 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.7 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.6 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.7 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -33,9 +33,10 @@
     --r:15px;
   }
   *,*::before,*::after{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%;background:var(--bg)}
+  html{-webkit-text-size-adjust:100%;background:var(--bg);--hdr-h:165px}   /* v2.7: 첫 그림 전 기본값(스크립트가 실제 높이로 바로 보정) */
   body{
     margin:0;background:var(--bg);color:var(--ink);
+    padding-top:var(--hdr-h,0px);   /* v2.7: fixed 상단 바 높이만큼 본문을 비켜 둔다 */
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
     font-size:13.5px;line-height:1.5;letter-spacing:-.01em;
     -webkit-font-smoothing:antialiased;
@@ -52,7 +53,8 @@
   .wrap{width:100%;max-width:1000px;margin:0 auto;padding:0 14px}
 
   /* ===== 상단 ===== */
-  .appbar{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line)}
+  /* v2.7: 상단 바(탭 + 기록 도구 바)를 fixed 로 고정 — sticky 가 풀리는 브라우저·상태에서도 항상 상단 유지 */
+  .appbar{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line)}
   .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:11px;padding-bottom:9px}
   .brand{display:flex;align-items:center;gap:10px;min-width:0}
   .mark{width:38px;height:38px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;font-size:19px;flex:0 0 auto}
@@ -356,7 +358,7 @@
   /* v2.6: 품목 2줄 — 머리(검색·선택·+/✎/✕) + 수량·단위·개수 | 금액 한 줄 */
   .irow-line{display:flex;align-items:center;gap:4px;min-width:0}
   .irow-line .lb{flex:0 0 auto;font-size:9px;font-weight:700;color:var(--muted);line-height:1.2;white-space:nowrap}
-  .irow-line .i-amt{flex:1 1 auto;min-width:26px;height:30px;font-size:12.5px;padding:0 4px;text-align:right;border-radius:7px}
+  .irow-line .i-amt{flex:1 1 26px;min-width:26px;height:30px;font-size:12.5px;padding:0 4px;text-align:right;border-radius:7px}
   .irow-line .i-unit{flex:0 0 48px;width:48px;height:30px;font-size:11px;padding:0 13px 0 5px;border-radius:7px;background-position:calc(100% - 10px) 12px,calc(100% - 6px) 12px}
   .irow-line .x{flex:0 0 auto;font-size:10.5px;color:var(--muted);font-weight:800;padding:0 1px}
   .irow-line .i-pack{flex:0 0 34px;width:34px;height:30px;font-size:12px;padding:0 3px;text-align:center;border-radius:7px}
@@ -364,13 +366,14 @@
   .irow-line .sep{flex:0 0 auto;color:#D3D8E0;font-size:11px;font-weight:800;margin:0 1px}
   .irow-line .money{flex:0 0 90px;width:90px;gap:3px}
   .irow-line .money input{flex:1 1 auto;min-width:0;height:30px;font-size:12.5px;padding:0 4px;border-radius:7px}
-  .irow-disc{display:flex;align-items:center;gap:4px;padding-left:18px;min-width:0}
-  .irow-disc[hidden]{display:none}
-  .irow-disc .lb{flex:0 0 auto;font-size:9px;font-weight:700;color:var(--muted);white-space:nowrap}
-  .irow-disc .money{flex:0 0 90px;width:90px;gap:3px}
-  .irow-disc .money input{flex:1 1 auto;min-width:0;height:30px;font-size:12.5px;padding:0 4px;border-radius:7px}
-  .irow-disc .u{flex:0 0 auto;font-size:10.5px;color:var(--muted);font-weight:700}
-  .irow-disc .dc-note{flex:1 1 auto;min-width:0;font-size:9px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* v2.7: 오프라인 3번째 줄 — 「금액 [ ] 원 | 할인 [ ] 원」 한 줄 나란히(2칸 균등) */
+  .irow-line .mg{display:flex;align-items:center;gap:3px;min-width:0;flex:0 0 auto}
+  .irow-line.money-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .irow-line.money-row .mg + .mg{border-left:1px dashed var(--line);padding-left:6px}
+  .irow-line.money-row .mg{gap:5px}
+  .irow-line.money-row .money{flex:1 1 auto;width:auto;min-width:0}
+  /* 오프라인 수량 칸은 남는 폭을 다 먹지 않게 상한을 둔다 */
+  .irow.offline .irow-line.qty .i-amt{max-width:110px}
   /* v2.6: 미리보기는 상자 없이 한 줄 캡션(값이 있으면 결과만 조용히) */
   .irow-prev{font-size:10px;font-weight:700;color:var(--muted);line-height:1.5;padding:0 0 0 20px;overflow-wrap:anywhere}
   .irow-prev:empty{display:none}
@@ -483,8 +486,18 @@
   .sim-ex button b{display:block;font-size:10px;font-weight:800;color:#1E3A63}
   .sim-ex button span{display:block;font-size:10.5px;font-weight:700;color:#3E5F8C;margin-top:2px;font-variant-numeric:tabular-nums}
   .sim-ex button:active{background:#EAF1FD}
-  .sim-out{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .sim-out{display:flex;flex-direction:column;gap:8px;min-width:0;border-radius:12px}
   .sim-out[hidden]{display:none}
+  /* v2.7: 「방금 판정 완료 · HH:MM:SS」 배지 + 1초 하이라이트 */
+  .sim-stamp{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+    background:var(--brand-soft);color:var(--brand-ink);border:1px solid #CFE6DC;font-size:10.5px;font-weight:800;letter-spacing:-.01em}
+  .sim-stamp b{font-variant-numeric:tabular-nums;font-weight:800}
+  .sim-out.flash{animation:simFlash 1s ease-out}
+  @keyframes simFlash{
+    0%{box-shadow:0 0 0 3px #9FD9BE, 0 0 0 1px #9FD9BE;background:#EAF8F0}
+    60%{box-shadow:0 0 0 3px rgba(159,217,190,.55), 0 0 0 1px rgba(159,217,190,.6);background:#F3FBF7}
+    100%{box-shadow:0 0 0 0 rgba(159,217,190,0);background:transparent}
+  }
   .sim-verdict{border-radius:11px;padding:10px 11px;font-size:12.5px;font-weight:800;line-height:1.45;min-width:0;overflow-wrap:anywhere}
   .sim-verdict.ok{background:var(--good-soft);color:var(--good);border:1px solid #BFE3CF}
   .sim-verdict.bad{background:var(--bad-soft);color:var(--bad);border:1px solid #F3C9C4}
@@ -976,7 +989,7 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.6 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.7 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
   (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
   (상단 탭은 기록 / 리포트 / 구매 이력 3개 · 오른쪽 ⚙️ 환경설정에서 제품코드·구매처·카테고리·알림 설정 4탭 + 데이터 관리)<br>
@@ -986,6 +999,7 @@
   (전체 알림 OFF에서도 판정 테스트는 끝까지 · 감지 제품을 누르면 시뮬레이터 자동 채움 · 감지 주기 1분~1시간)<br>
   (구매일·이력 기간은 네이버 스타일 달력 · 리포트는 제품을 고른 뒤 표시 · 상단 「수정 취소 · 수정 저장」)<br>
   (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
+  (v2.7 = 판정 결과 즉시 노출·방금 판정 완료 표시 · 뽐뿌 모바일 검색 링크 · 오프라인 품목 「금액 | 할인」 한 줄 · 상단 바 항상 고정)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
@@ -1169,7 +1183,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.6';
+var APP_VERSION='2.7';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
@@ -1859,6 +1873,18 @@ function updateStickyBar(){
   if(!editing && el.editBarSrc) el.editBarSrc.textContent='';
   var onRecord=(ui.tab||'record')==='record' && !settingsLayer;
   el.editBar.hidden = !onRecord;
+  syncHeaderHeight();
+}
+/* v2.7: 상단 바(fixed) 높이를 body padding-top(var(--hdr-h))에 그대로 반영.
+   탭 숨김·기록 도구 바 표시/숨김·환경설정 진입·회전에도 본문이 바 아래에서 시작한다. */
+var hdrH=-1;
+function syncHeaderHeight(){
+  var bar=document.querySelector('.appbar');
+  if(!bar) return;
+  var h=Math.round(bar.getBoundingClientRect().height);
+  if(h===hdrH) return;
+  hdrH=h;
+  document.documentElement.style.setProperty('--hdr-h', (h>0? h:0)+'px');
 }
 function showTab(name){
   var prev=ui.tab;
@@ -2474,9 +2500,13 @@ function setChannel(ch, silent){
   el.urlField.hidden = ui.channel!=='online';
   if(ui.channel!=='online') el.url.value='';
   if(!silent) renderStorePick();
-  /* v2.6: 품목 할인칸은 오프라인 전용 — 온라인으로 바뀌면 숨기고 값도 0 */
-  if(ui.channel==='online' && !wasOnline){ syncItemDiscounts(true); recalc(); }
-  else{ syncItemDiscounts(false); }
+  /* v2.7: 구분이 바뀌면 품목 줄 구성이 바뀐다(온라인 2줄 ↔ 오프라인 3줄: 금액 | 할인).
+     온라인으로 바뀌면 품목 할인값은 0으로 닫고 행을 다시 그린다. */
+  if(wasOnline!==(ui.channel==='online')){
+    if(ui.channel==='online') form.items.forEach(function(it){ it.discount=0; });
+    if(el.itemRows) renderItemRows();
+  }
+  recalc();
 }
 $$('#storeChanSeg [data-sch]').forEach(function(b){
   b.addEventListener('click', function(){ setChannel(b.getAttribute('data-sch')); recalc(); });
@@ -2570,9 +2600,19 @@ function itemLine(it){
 function itemRowHtml(it, idx){
   var p=it.code? prodByCode(it.code):null;
   var metaTxt=p? (p.code+' · '+p.category+' · 비교 '+p.basis+(p.memo? ' · '+p.memo:'')) : '';
-  /* v2.6: 품목 할인은 오프라인 구매처일 때만 — 온라인은 값이 들어온 경우만 예외로 보인다 */
-  var showDisc=(ui.channel!=='online') || (Number(it.discount)>0);
-  return '<div class="irow" data-key="'+it.key+'">'
+  /* v2.7: 온라인 2줄(수량… | 금액) / 오프라인 3줄(수량… / 금액 | 할인) */
+  var offline=(ui.channel!=='online');
+  var grossGrp='<div class="mg"><span class="lb">금액</span>'
+    + '<div class="money">'
+      + '<input type="text" class="i-gross" inputmode="numeric" placeholder="0" aria-label="품목 구매금액" value="'+(it.gross>0? fmtInt(it.gross):'')+'">'
+      + '<span class="u">원</span>'
+    + '</div></div>';
+  var discGrp='<div class="mg"><span class="lb" title="영수증 [L_할인]처럼 품목별로 할인된 금액 (오프라인 전용)">할인</span>'
+    + '<div class="money">'
+      + '<input type="text" class="i-disc" inputmode="numeric" placeholder="0" aria-label="품목 개별 할인" value="'+(it.discount>0? fmtInt(it.discount):'')+'">'
+      + '<span class="u">원</span>'
+    + '</div></div>';
+  return '<div class="irow'+(offline? ' offline':'')+'" data-key="'+it.key+'">'
     + '<div class="irow-head">'
       + '<span class="irow-no">'+(idx+1)+'</span>'
       + '<div class="irow-pick">'
@@ -2585,28 +2625,16 @@ function itemRowHtml(it, idx){
         + '<button type="button" data-idel="1" aria-label="이 품목 삭제">✕</button>'
       + '</div>'
     + '</div>'
-    + '<div class="irow-line">'
+    + '<div class="irow-line qty">'
       + '<span class="lb">수량</span>'
       + '<input type="text" class="i-amt" inputmode="decimal" placeholder="0" aria-label="낱개 용량" value="'+(it.unitAmount>0? fmtQty(it.unitAmount):'')+'">'
       + '<select class="i-unit" aria-label="단위">'+UNITS.map(function(u){ return '<option value="'+u+'"'+(u===it.unit? ' selected':'')+'>'+u+'</option>'; }).join('')+'</select>'
       + '<span class="x">×</span>'
       + '<input type="text" class="i-pack" inputmode="numeric" aria-label="개수" value="'+fmtQty(it.packCount||1)+'">'
       + '<span class="u">개</span>'
-      + '<span class="sep" aria-hidden="true">|</span>'
-      + '<span class="lb">금액</span>'
-      + '<div class="money">'
-        + '<input type="text" class="i-gross" inputmode="numeric" placeholder="0" aria-label="품목 구매금액" value="'+(it.gross>0? fmtInt(it.gross):'')+'">'
-        + '<span class="u">원</span>'
-      + '</div>'
+      + (offline? '' : '<span class="sep" aria-hidden="true">|</span>'+grossGrp)
     + '</div>'
-    + '<div class="irow-disc"'+(showDisc? '':' hidden')+'>'
-      + '<span class="lb">할인</span>'
-      + '<div class="money">'
-        + '<input type="text" class="i-disc" inputmode="numeric" placeholder="0" aria-label="품목 개별 할인" value="'+(it.discount>0? fmtInt(it.discount):'')+'">'
-        + '<span class="u">원</span>'
-      + '</div>'
-      + '<span class="dc-note">영수증 [L_할인] 같은 품목별 할인 · 오프라인만</span>'
-    + '</div>'
+    + (offline? '<div class="irow-line money-row">'+grossGrp+discGrp+'</div>' : '')
     + '<div class="irow-prev"></div>'
   + '</div>';
 }
@@ -2630,19 +2658,6 @@ function updateRowMeta(it){
   var unit=row.querySelector('.i-unit');
   if(amt && String(amt.value)!==(it.unitAmount>0? fmtQty(it.unitAmount):'')) amt.value=(it.unitAmount>0? fmtQty(it.unitAmount):'');
   if(unit && unit.value!==it.unit) unit.value=it.unit;
-}
-/* v2.6: 품목 개별 할인칸은 오프라인일 때만 — 온라인이면 숨기고 값을 0으로 */
-function syncItemDiscounts(zeroOnOnline){
-  var online=(ui.channel==='online');
-  form.items.forEach(function(it){
-    var row=el.itemRows.querySelector('[data-key="'+it.key+'"]');
-    if(!row) return;
-    if(online && zeroOnOnline && Number(it.discount)>0) it.discount=0;
-    var box=row.querySelector('.irow-disc');
-    var inp=row.querySelector('.i-disc');
-    if(inp && String(inp.value)!==(it.discount>0? fmtInt(it.discount):'')) inp.value=(it.discount>0? fmtInt(it.discount):'');
-    if(box) box.hidden=!( !online || Number(it.discount)>0 );
-  });
 }
 function applyProductToItem(it, code, silent){
   it.code=String(code||'').toUpperCase();
@@ -4699,6 +4714,11 @@ function nowHHMM(){
   var d=new Date();
   return pad2(d.getHours())+':'+pad2(d.getMinutes());
 }
+/* v2.7: 「방금 판정 완료 · HH:MM:SS」 배지용 시:분:초 */
+function nowHHMMSS(){
+  var d=new Date();
+  return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());
+}
 function toMin(hhmm){
   var m=/^(\d{1,2}):(\d{2})$/.exec(String(hhmm||'').trim());
   if(!m) return null;
@@ -4917,11 +4937,35 @@ function renderSimExamples(){
   });
 }
 /* v2.5: 감지 대상 제품 카드 클릭 → 그 제품으로 시뮬레이터 자동 세팅 + 즉시 판정 */
+function headerPx(){
+  var bar=document.querySelector('.appbar');
+  return bar? Math.round(bar.getBoundingClientRect().height) : 0;
+}
 function scrollToSim(){
   var box=document.getElementById('simBlock');
   if(!box) return;
-  var y=window.scrollY + box.getBoundingClientRect().top - 64;
+  var y=window.scrollY + box.getBoundingClientRect().top - headerPx() - 8;
   try{ window.scrollTo({top:Math.max(0, y), behavior:'smooth'}); }catch(e){ window.scrollTo(0, Math.max(0, y)); }
+}
+/* v2.7: 판정 결과 카드가 화면에 바로 들어오도록 결과 위치로 부드럽게 스크롤 */
+function scrollToSimResult(){
+  var out=el.simOut;
+  if(!out || out.hidden) return;
+  var go=function(){
+    var y=window.scrollY + out.getBoundingClientRect().top - headerPx() - 8;
+    try{ window.scrollTo({top:Math.max(0, y), behavior:'smooth'}); }catch(e){ window.scrollTo(0, Math.max(0, y)); }
+  };
+  if(window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(go); });
+  else setTimeout(go, 30);
+}
+/* v2.7: 결과가 방금 나왔다는 것을 배지·1초 하이라이트로 보여 준다 */
+function flashSimResult(){
+  var out=el.simOut;
+  if(!out) return;
+  out.classList.remove('flash');
+  void out.offsetWidth;      /* 애니메이션 재시작 */
+  out.classList.add('flash');
+  setTimeout(function(){ out.classList.remove('flash'); }, 1100);
 }
 function simPickProduct(code){
   var p=prodByCode(code);
@@ -4932,7 +4976,7 @@ function simPickProduct(code){
   renderSimExamples();
   renderAlertWatchList();
   runSim();
-  scrollToSim();
+  scrollToSimResult();
   toast('『'+p.name+'』 기준으로 시뮬레이터를 채우고 판정했어요');
 }
 
@@ -4952,7 +4996,9 @@ function runSim(){
     if(verdict && verdict.prod){
       var lk=verdict.prod;
       var kw=String(verdict.keyword||'').trim() || simKeywordLabel(lk);
-      var url='https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu&search_type=sub_memo&keyword='+encodeURIComponent(kw);
+      /* v2.7: www 주소는 모바일에서 m.ppomppu.co.kr 로 넘기면서 keyword 를 잃어버린다(실측).
+         모바일 게시판 주소 + UTF-8 인코딩이 실제로 키워드 검색이 되는 것을 확인해 이 주소를 쓴다. */
+      var url='https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword='+encodeURIComponent(kw);
       links='<div class="sim-links">'
         + '<a class="btn soft" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">뽐뿌 핫딜에서 직접 확인하기 ↗</a>'
         + '<button type="button" class="btn ghost" data-simrep="'+esc(lk.code)+'">내 제품 리포트 보기 →</button>'
@@ -4960,7 +5006,8 @@ function runSim(){
         + '<span class="hint">«'+esc(kw)+'» 키워드로 뽐뿌를 검색해 새 탭에서 엽니다 · 실제 게시글·가격을 직접 확인하세요.</span>'
       + '</div>';
     }
-    el.simOut.innerHTML='<div class="sim-verdict '+verdict.cls+'">'+verdict.title+(verdict.sub? '<small>'+verdict.sub+'</small>':'')+'</div>'
+    el.simOut.innerHTML='<div class="sim-stamp" id="simStamp">🕒 방금 판정 완료 · <b>'+nowHHMMSS()+'</b></div>'
+      + '<div class="sim-verdict '+verdict.cls+'">'+verdict.title+(verdict.sub? '<small>'+verdict.sub+'</small>':'')+'</div>'
       +'<div class="sim-steps">'+steps.map(function(s,i){
         return '<div class="sim-step '+s.cls+'"><span class="n">'+(i+1)+'</span><span class="k">'+esc(s.k)+'</span><span class="v">'+s.v+'</span></div>';
       }).join('')+'</div>'+links;
@@ -4970,6 +5017,9 @@ function runSim(){
     $$('[data-simedit]', el.simOut).forEach(function(b){
       b.addEventListener('click', function(){ openProductModal(b.getAttribute('data-simedit'),''); });
     });
+    /* v2.7: 결과를 즉시 보여 준다 — 스크롤 + 1초 하이라이트 */
+    scrollToSimResult();
+    flashSimResult();
   }
   /* 1) 전체 스위치 — OFF어도 멈추지 않고 발송 여부만 기록 */
   step('전체 알림', off? 'OFF — 텔레그램 발송만 꺼짐 (판정은 계속)':'ON', off? 'off':'hit');
@@ -5259,6 +5309,15 @@ function init(){
   }
 }
 init();
+
+/* v2.7: 상단 바 높이 동기화 — 첫 그림·회전·내용 변화(탭/기록 도구 바)마다 다시 잰다 */
+syncHeaderHeight();
+window.addEventListener('resize', syncHeaderHeight);
+window.addEventListener('orientationchange', syncHeaderHeight);
+if(window.ResizeObserver){
+  var hdrHost=document.querySelector('.appbar');
+  if(hdrHost) new ResizeObserver(function(){ syncHeaderHeight(); }).observe(hdrHost);
+}
 
 /* 테스트·디버그용 최소 노출 */
 window.ConsumerApp={
