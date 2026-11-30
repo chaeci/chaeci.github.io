@@ -1,4 +1,4 @@
-# 채씨네 소파 · 서버 이관 가이드 (v1.0)
+# 채씨네 소파 · 서버 이관 가이드 (v1.1)
 
 `sofa/index.html` **한 파일**이 정적 모드와 서버 모드로 같이 동작한다. 같은 파일을 그대로 두고, 같은 오리진에 `./api/*`(아래 계약)만 붙이면 서버 모드로 전환된다. 앱은 부팅 때 스스로 판단하므로 HTML을 고칠 필요가 없다.
 
@@ -8,6 +8,15 @@
   PORTING_GUIDE.md    ← 이 문서
 /sofa/api/*           ← 서버가 제공 (FastAPI + SQLite 예시는 §6)
 ```
+
+## 0. v1.1 변경점 (v1.0 → v1.1)
+
+- **카툰 몸통 캐릭터**: 동그란 얼굴 대신 소파에 앉은 몸통 SVG(윤슬=민트/연보라, 한슬=코랄/노랑, 시츄=복슬 강아지) 위에 **얼굴 원(마스크)만** 사진 또는 기본 얼굴을 얹는다. 회전·크기는 몸통+얼굴 전체에 적용된다.
+- **사진 원형 크롭**: `사진 선택` → 크롭 모달(확대 1.0~4.0x, 드래그 이동, ↺/↻ 90° 회전) → 「적용」 시 **256×256 JPEG(원형 영역만, 바깥은 `#F7F1E6` 배경)** 로 저장.
+- **transform 범위**: `dx`·`dy`는 **±12%**(자리 중심 기준), `rotate`는 **±180°**. 저장된 값이 범위를 벗어나 있으면 불러올 때 잘라 낸다.
+- **편집 모드**: 보기 모드에서는 캐릭터 드래그가 잠기고(`pointer-events:none`), 「캐릭터 위치·크기 편집」을 켰을 때만 5px 임계치로 드래그된다. 편집 중에는 소파 그림이 앱바 아래에 `position:fixed`로 고정되고 그 아래 패널을 스크롤한다.
+- **회전 조작**: `↺ -90°` / `↻ +90°` 버튼 + 세부 각도 슬라이더(-180~+180, 1°).
+- **좌↔우 바꾸기**: 새 자리 중심 + 미세 오프셋(±6%)으로 정돈해 소파 끝으로 날아가지 않는다.
 
 ## 1. 모드 자동 감지
 
@@ -31,7 +40,7 @@
     "b": { "name": "한슬", "photo": null,
            "transform": { "dx": 0, "dy": 0, "scale": 1, "rotate": 0 } },
     "c": { "name": "시츄", "photo": null,
-           "transform": { "dx": 0, "dy": 0, "scale": 0.85, "rotate": 0 } }
+           "transform": { "dx": 0, "dy": 0, "scale": 0.88, "rotate": 0 } }
   },
   "history": [
     { "date": "2026-11-30", "left": "b", "right": "a" },
@@ -45,7 +54,7 @@
 | `children.a` | 큰애. `2인 본체`의 왼쪽(창가)·오른쪽(안쪽) 자리를 번갈아 쓴다. |
 | `children.b` | 작은애. a와 반대 자리. |
 | `children.c` | 강아지(기본 이름 `시츄`). **항상 오른쪽 앞 ㄱ자 1인 모듈**에 앉는다. 자리 교대와 무관. |
-| `photo` | `data:image/jpeg;base64,...` (256×256, 앱이 canvas로 축소). `null`이면 기본 캐릭터 SVG. |
+| `photo` | `data:image/jpeg;base64,...` (256×256, 크롭 모달이 원형 영역만 canvas로 렌더). `null`이면 기본 캐릭터 얼굴. |
 | `transform` | 캐릭터를 소파 위 어디에 얼마 크기·회전으로 얹을지. **자리(좌석)가 아니라 캐릭터에 붙는 값**이라 좌↔우 교대해도 각자 값이 따라간다. |
 | `history[].left/right` | 그날 `창가(left)`·`안쪽(right)`에 앉은 캐릭터 id. `date`는 `YYYY-MM-DD`, 하루 1건(같은 날짜는 덮어쓰기). |
 
@@ -53,12 +62,15 @@
 
 | 필드 | 범위 | 단위 | 기본값 |
 |---|---|---|---|
-| `dx` | -30 … 30 | 무대 폭의 % (오른쪽 +) | 0 |
-| `dy` | -30 … 30 | 무대 폭의 % (아래 +) | 0 |
-| `scale` | 0.5 … 2.2 | 배율 | a·b = 1, c = 0.85 |
-| `rotate` | -90 … 90 | 도(°), 얼굴만 회전 | 0 |
+| `dx` | -12 … 12 | 무대 폭의 % (오른쪽 +) | 0 |
+| `dy` | -12 … 12 | 무대 높이의 % (아래 +) | 0 |
+| `scale` | 0.5 … 2.2 | 배율 | a·b = 1, c = 0.88 |
+| `rotate` | -180 … 180 | 도(°), 몸통+얼굴 전체 회전 | 0 |
 
-무대(viewBox 380×264)에서 기본 좌석 중심은 `left (0.305, 0.421)`, `right (0.568, 0.421)`, `module (0.747, 0.591)` 비율이다. 화면 좌표는 `x% = 좌석x*100 + dx`, `y% = 좌석y*100 + dy`, CSS는 `translate(-50%,-50%) scale(scale)` + 얼굴 `rotate(rotate)`.
+무대(viewBox 380×264)에서 기본 좌석 중심은 `left (0.305, 0.421)`, `right (0.568, 0.421)`, `module (0.747, 0.591)` 비율이다. 화면 좌표는 `x% = 좌석x*100 + dx`, `y% = 좌석y*100 + dy`, CSS는 `translate(-50%,-50%) scale(scale)` + 몸통 컨테이너 `rotate(rotate)`.
+
+- `dx`·`dy`는 좌석 중심에서 ±12%까지만 저장·렌더된다(서버에 옛 ±30 값이 있어도 불러올 때 클램프).
+- 「좌↔우 바꾸기」는 자리만 바꾸고 오프셋은 ±6%로 정돈한다.
 
 ### 규칙
 
@@ -72,7 +84,7 @@
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| GET | `./api/health` | – | `{"ok":true,"mode":"server","version":"1.0"}` |
+| GET | `./api/health` | – | `{"ok":true,"mode":"server","version":"1.1"}` |
 | GET | `./api/state` | – | `{"ok":true,"state":{"children":{…},"history":[…]}}` |
 | GET | `./api/today` | – | `{"ok":true,"date":"2026-11-30","assignment":{"left":"b","right":"a"}\|null,"recommendation":{"left":"b","right":"a"},"last":{"date":"2026-11-29","left":"a","right":"b"}\|null,"counts":{"a":{"win":1,"inn":1},"b":{"win":1,"inn":1}}}` |
 | POST | `./api/assign` | `{"date":"2026-11-30","left":"b","right":"a"}` | `{"ok":true,"state":{…}}` |
@@ -134,7 +146,7 @@ CREATE INDEX IF NOT EXISTS idx_history_date_desc ON history(date DESC);
 INSERT OR IGNORE INTO children(id,name,dx,dy,scale,rotate,sort,updated_at) VALUES
  ('a','윤슬',0,0,1,0,0,datetime('now')),
  ('b','한슬',0,0,1,0,1,datetime('now')),
- ('c','시츄',0,0,0.85,0,2,datetime('now'));
+ ('c','시츄',0,0,0.88,0,2,datetime('now'));
 ```
 
 ## 6. FastAPI + SQLite 예시
@@ -168,14 +180,14 @@ def read_state() -> dict:
                 for r in rows}
         for cid, name in DEFAULTS.items():
             kids.setdefault(cid, {"name": name, "photo": None,
-                                  "transform": {"dx": 0, "dy": 0, "scale": 1 if cid != "c" else 0.85, "rotate": 0}})
+                                  "transform": {"dx": 0, "dy": 0, "scale": 1 if cid != "c" else 0.88, "rotate": 0}})
         hist = [{"date": r["date"], "left": r["left_child"], "right": r["right_child"]}
                 for r in c.execute("SELECT * FROM history ORDER BY date DESC")]
     return {"children": kids, "history": hist}
 
 @app.get("/sofa/api/health")
 def health():
-    return {"ok": True, "mode": "server", "version": "1.0"}
+    return {"ok": True, "mode": "server", "version": "1.1"}
 
 @app.get("/sofa/api/state")
 def state():
@@ -279,4 +291,6 @@ location /sofa/ {
 - [ ] `GET /sofa/api/state` → `{"ok":true,"state":{...}}`
 - [ ] 오늘 확정 후 새로고침 → 기록 유지
 - [ ] 캐릭터 슬라이더 조절 후 새로고침 → `transform` 유지
+- [ ] 편집 모드에서 소파 미리보기가 앱바 아래 고정, `↺/↻ 90°`·세부 각도 반영
+- [ ] 사진 선택 → 크롭 모달(확대·이동·90° 회전) → 256×256 원형 저장
 - [ ] 휴대폰 412·360px에서 가로 스크롤 없음

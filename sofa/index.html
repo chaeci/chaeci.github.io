@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.0 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다.">
+<meta name="description" content="채씨네 소파 v1.1 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.0 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.1 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -89,29 +89,36 @@
 
   /* ===== 소파 그림 ===== */
   .stage{position:relative;width:100%;aspect-ratio:380/264;margin:4px 0 2px}
-  .stage > svg{position:absolute;inset:0;width:100%;height:100%}
-  .avatar{position:absolute;width:15.2%;aspect-ratio:1;transform:translate(-50%,-50%);
+  .stage > svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .avatar{position:absolute;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);
     transition:left .46s cubic-bezier(.34,.08,.2,1), top .46s cubic-bezier(.34,.08,.2,1);
-    touch-action:none;cursor:grab}
+    pointer-events:none;cursor:default}
+  /* 편집 모드에서만 캐릭터를 끌 수 있다(보기 모드는 소파 스크롤·터치 방해 없음) */
+  .stage.edit-on .avatar{pointer-events:auto;cursor:grab;touch-action:none}
   .avatar.dragging{transition:none;cursor:grabbing;z-index:6}
-  .avatar.dragging .face{box-shadow:0 0 0 3px #fff, 0 0 0 6px rgba(110,91,71,.45), 0 10px 20px rgba(70,58,42,.3)}
-  .avatar .face{transition:transform .18s ease}
-  .avatar.dragging .face{transition:none}
-  .avatar .face{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#FFF7EC;
-    border:2.5px solid #FFFFFF;box-shadow:0 3px 9px rgba(70,58,42,.22);display:grid;place-items:center}
+  .avatar .char{position:relative;width:100%;height:100%;transform-origin:50% 50%;
+    transition:transform .18s ease;filter:drop-shadow(0 3px 4px rgba(70,58,42,.16))}
+  .avatar.dragging .char{transition:none}
+  .avatar .body{position:absolute;inset:0;width:100%;height:100%}
+  .avatar .body svg{display:block;width:100%;height:100%;overflow:visible}
+  .avatar .face{position:absolute;border-radius:50%;overflow:hidden;background:#FFF7EC;
+    display:grid;place-items:center;box-shadow:inset 0 0 0 1.4px rgba(90,74,56,.22)}
   .avatar .face svg,.avatar .face img{width:100%;height:100%;object-fit:cover;display:block}
-  .avatar .tag{position:absolute;left:50%;top:100%;transform:translate(-50%,-22%);white-space:nowrap;
+  .avatar.dragging .face{box-shadow:inset 0 0 0 1.4px rgba(110,91,71,.4), 0 0 0 4px rgba(255,255,255,.85)}
+  .avatar .tag{position:absolute;left:50%;top:100%;transform:translate(-50%,0);white-space:nowrap;
     font-size:10.5px;font-weight:800;color:#4A3F31;background:#FFFFFF;border:1px solid #E7DFD2;
     padding:2px 8px;border-radius:999px;box-shadow:0 1px 3px rgba(70,58,42,.14);max-width:120px;
     overflow:hidden;text-overflow:ellipsis}
-  .avatar.reco .face{box-shadow:0 0 0 3px #fff, 0 0 0 6px rgba(196,112,60,.5), 0 7px 16px rgba(70,58,42,.24)}
-  .avatar.reco .tag{border-color:#EFD3BE;color:#8C4A1E}
+  .avatar.reco .tag{border-color:#EFD3BE;color:#8C4A1E;background:#FFF8F1}
+  .avatar.reco::before{content:"";position:absolute;left:50%;top:46%;width:98%;aspect-ratio:1;
+    transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle, rgba(196,112,60,.30), rgba(196,112,60,0) 68%)}
   @media (prefers-reduced-motion:no-preference){
-    .avatar.reco .face{animation:recoPulse 2.6s ease-in-out infinite}
+    .avatar.reco::before{animation:recoGlow 2.6s ease-in-out infinite}
   }
-  @keyframes recoPulse{
-    0%,100%{box-shadow:0 0 0 3px #fff, 0 0 0 6px rgba(196,112,60,.45), 0 7px 16px rgba(70,58,42,.2)}
-    50%{box-shadow:0 0 0 3px #fff, 0 0 0 9px rgba(196,112,60,.20), 0 7px 16px rgba(70,58,42,.24)}
+  @keyframes recoGlow{
+    0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}
+    50%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
   }
   .seat-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;color:var(--muted);font-weight:700;margin:2px 0 10px}
   .seat-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -211,6 +218,45 @@
     font-size:14px;font-weight:800;color:var(--ink2)}
   .nudge button:active{background:var(--line2)}
   .nudge .reset{padding:0 12px;font-size:11.5px;color:var(--brand);border-color:#E6DACB;background:var(--brand-soft)}
+  .rot-quick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-1px 0 9px}
+  .rot-quick button{min-height:40px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
+    font-size:12.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .rot-quick button:active{background:var(--line2)}
+
+  /* ===== 편집 중 소파 미리보기 (화면 상단 고정) ===== */
+  #editDock{position:fixed;left:0;right:0;top:0;z-index:45;display:none;
+    background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(70,58,42,.12);
+    padding:6px 10px 7px}
+  body.editing #editDock{display:block}
+  #editDock .dock-inner{max-width:560px;margin:0 auto}
+  #editDock .dock-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-size:10.5px;font-weight:800;color:var(--muted);padding:0 2px 3px}
+  #editDock .dock-bar b{color:var(--brand)}
+  #editDock .dock-bar .live{display:inline-flex;align-items:center;gap:4px;color:var(--good)}
+  #editDock .dock-bar .live i{width:6px;height:6px;border-radius:50%;background:var(--good)}
+  #editDock .stage{width:min(100%, calc(30vh * 380 / 264));margin:0 auto}
+  .stage-home .stage-hint{display:none}
+  body.editing .stage-home{min-height:34px;display:grid;place-items:center;background:var(--line2);
+    border:1px dashed #DED5C5;border-radius:12px;margin:8px 0 2px}
+  body.editing .stage-home .stage-hint{display:block;font-size:11px;font-weight:800;color:var(--muted);text-align:center;padding:6px}
+  html{scroll-padding-top:calc(var(--dock-h, 0px) + 10px)}
+  #charPanel .slider-row,#charPanel .rot-quick,#charPanel .nudge,#charPanel .char-tabs{
+    scroll-margin-top:calc(var(--dock-h, 0px) + 10px)}
+
+  /* ===== 사진 크롭 (원형 얼굴 영역) ===== */
+  .crop-wrap{display:flex;flex-direction:column;gap:10px}
+  .crop-stage{position:relative;width:100%;max-width:300px;margin:0 auto;aspect-ratio:1;
+    border-radius:16px;overflow:hidden;background:#2E2A24;touch-action:none;cursor:grab}
+  .crop-stage.dragging{cursor:grabbing}
+  .crop-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+  .crop-stage .crop-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10.5px;
+    font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);pointer-events:none}
+  .crop-rot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .crop-rot button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);
+    font-size:13.5px;font-weight:800;color:var(--ink2)}
+  .crop-rot button:active{background:var(--line2)}
+  .crop-acts{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:2px}
+  .crop-acts .btn{min-height:46px}
 
   /* ===== 시트/레이어 ===== */
   .layer{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
@@ -297,6 +343,14 @@
   </div>
 </header>
 
+<!-- ===== 편집 중 소파 미리보기 (화면 상단 고정) ===== -->
+<div id="editDock" role="region" aria-label="편집 중 소파 미리보기">
+  <div class="dock-inner">
+    <div class="dock-bar"><span>편집 중 · <b>소파 미리보기</b></span><span class="live"><i></i>실시간</span></div>
+    <div id="dockStage"></div>
+  </div>
+</div>
+
 <main class="wrap">
 
   <!-- 1. 오늘 자리 -->
@@ -306,6 +360,8 @@
       <div class="pill" id="todayPill">—</div>
     </div>
 
+    <div class="stage-home" id="stageHome">
+    <p class="stage-hint" id="stageHint">편집 중에는 위쪽에 고정된 소파 그림을 보며 조작해요</p>
     <div class="stage" id="stage" role="img" aria-label="소파 배치 그림: 왼쪽 창가 자리와 안쪽 2인 자리, 오른쪽 앞 1인 모듈">
       <svg viewBox="0 0 380 264" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -407,9 +463,19 @@
         <rect x="134" y="252" width="112" height="6" rx="3" fill="#3A3A3E" opacity=".26"/>
       </svg>
 
-      <div class="avatar" id="avA" data-child="a"><div class="face"></div><div class="tag">윤슬</div></div>
-      <div class="avatar" id="avB" data-child="b"><div class="face"></div><div class="tag">한슬</div></div>
-      <div class="avatar" id="avC" data-child="c"><div class="face"></div><div class="tag">시츄</div></div>
+      <div class="avatar" id="avA" data-child="a">
+        <div class="char"><div class="body" data-kind="kid"></div><div class="face" data-face="a"></div></div>
+        <div class="tag">윤슬</div>
+      </div>
+      <div class="avatar" id="avB" data-child="b">
+        <div class="char"><div class="body" data-kind="kid"></div><div class="face" data-face="b"></div></div>
+        <div class="tag">한슬</div>
+      </div>
+      <div class="avatar" id="avC" data-child="c">
+        <div class="char"><div class="body" data-kind="dog"></div><div class="face" data-face="c"></div></div>
+        <div class="tag">시츄</div>
+      </div>
+    </div>
     </div>
 
     <div class="seat-legend">
@@ -440,17 +506,21 @@
       <div class="lb"><span>크기</span><b id="vScale">100%</b></div>
       <input type="range" id="rScale" min="50" max="220" step="1" aria-label="크기">
     </div>
+    <div class="rot-quick">
+      <button type="button" data-rot="-90" aria-label="90도 왼쪽으로 회전">↺ -90°</button>
+      <button type="button" data-rot="90" aria-label="90도 오른쪽으로 회전">↻ +90°</button>
+    </div>
     <div class="slider-row">
-      <div class="lb"><span>회전</span><b id="vRot">0°</b></div>
-      <input type="range" id="rRot" min="-90" max="90" step="1" aria-label="회전">
+      <div class="lb"><span>회전(세부)</span><b id="vRot">0°</b></div>
+      <input type="range" id="rRot" min="-180" max="180" step="1" aria-label="회전 각도">
     </div>
     <div class="slider-row">
       <div class="lb"><span>좌우</span><b id="vDx">0</b></div>
-      <input type="range" id="rDx" min="-30" max="30" step="0.5" aria-label="좌우 위치">
+      <input type="range" id="rDx" min="-12" max="12" step="0.5" aria-label="좌우 위치">
     </div>
     <div class="slider-row">
       <div class="lb"><span>위아래</span><b id="vDy">0</b></div>
-      <input type="range" id="rDy" min="-30" max="30" step="0.5" aria-label="위아래 위치">
+      <input type="range" id="rDy" min="-12" max="12" step="0.5" aria-label="위아래 위치">
     </div>
     <div class="nudge">
       <button data-nudge="left" aria-label="왼쪽으로">←</button>
@@ -459,7 +529,7 @@
       <button data-nudge="down" aria-label="아래로">↓</button>
       <button class="reset" id="btnCharReset">기본 위치</button>
     </div>
-    <p class="hint">소파 위 캐릭터를 직접 끌어 옮겨도 돼요. 크기·회전·위치는 자동으로 저장되고, 자리를 바꿔도 그대로 따라가요.</p>
+    <p class="hint">편집 중에는 소파 그림이 위에 고정돼요. 캐릭터를 끌어 옮기거나(5px 이상 움직일 때만) 아래 조작으로 맞추세요. 크기·회전·위치는 자동 저장되고, 자리를 바꿔도 따라가요.</p>
   </section>
 
   <!-- 2. 마지막 기록 -->
@@ -496,7 +566,7 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.0 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.1 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
@@ -544,7 +614,7 @@
           </div>
         </div>
       </div>
-      <p class="hint">사진은 이 기기에서 256×256으로 줄여 저장해요. 얼굴이 가운데 오도록 골라 주세요.</p>
+      <p class="hint">사진을 고르면 원형 크롭 화면이 열려요. 확대·이동·90° 회전으로 얼굴을 원 안에 맞추면 256×256으로 저장돼요.</p>
     </div>
 
     <div class="grp">
@@ -595,6 +665,34 @@
 
 <div class="toast-wrap" aria-live="polite"><div class="toast" id="toast"></div></div>
 
+<!-- ===== 사진 크롭 (원형 얼굴 영역) ===== -->
+<div class="layer" id="cropLayer" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+    <div class="sheet-head">
+      <h2 id="cropTitle">사진에서 얼굴 맞추기</h2>
+      <button class="x" data-close="cropLayer" aria-label="사진 맞추기 닫기">✕</button>
+    </div>
+    <div class="crop-wrap">
+      <div class="crop-stage" id="cropStage">
+        <canvas id="cropCanvas" width="300" height="300"></canvas>
+        <div class="crop-hint">끌어서 옮기고, 확대로 얼굴을 원 안에 맞춰요</div>
+      </div>
+      <div class="slider-row">
+        <div class="lb"><span>확대</span><b id="vCropZoom">1.0x</b></div>
+        <input type="range" id="rCropZoom" min="1" max="4" step="0.05" aria-label="사진 확대">
+      </div>
+      <div class="crop-rot">
+        <button type="button" id="btnCropRotL">↺ -90°</button>
+        <button type="button" id="btnCropRotR">↻ +90°</button>
+      </div>
+      <div class="crop-acts">
+        <button class="btn ghost" id="btnCropCancel">취소</button>
+        <button class="btn primary" id="btnCropApply">적용</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="filePhoto" accept="image/*" hidden>
 <input type="file" id="fileImport" accept="application/json,.json" hidden>
 
@@ -638,72 +736,171 @@
      기본 캐릭터 아바타 (SVG)
      ============================================================ */
   var AV = {
-    a: { skin: "#F9D7BB", hair: "#3E2C24", shirt: "#8FBFA8", bg: "#FFF7EC", blush: "#F5A9A0" },
-    b: { skin: "#FADCBF", hair: "#241D1A", shirt: "#F0A98F", bg: "#EDF6F3", blush: "#F7A79F" }
+    a: { skin: "#F9D7BB", hair: "#3E2C24", bg: "#FFF7EC", blush: "#F5A9A0",
+         shirt: "#9FD5C1", shirt2: "#7FC3AA", outer: "#CFC6EE", pants: "#8C82C6", shoe: "#5B5470" },
+    b: { skin: "#FADCBF", hair: "#241D1A", bg: "#FFF6E8", blush: "#F7A79F",
+         shirt: "#F49B84", shirt2: "#E77E66", outer: "#F8D98E", pants: "#F2C14E", shoe: "#6B5A4E" },
+    c: { fur: "#FBF4E8", fur2: "#F1E3CB", ear: "#D9B489", nose: "#3B2F27", bg: "#F3F7F4" }
   };
-  function avatarSVG(id) {
-    if (id === "c") return dogSVG();
+  /* 얼굴 원이 들어갈 자리 (캐릭터 박스 100×100 기준): left, top, width, height */
+  var FACE_BOX = { a: [28, 10, 44, 44], b: [28, 10, 44, 44], c: [25, 7, 50, 50] };
+
+  /* 소파 쿠션 위에 앉은 카툰 몸통 — 머리 자리만 비워 두고 얼굴 원이 그 위에 얹힌다 */
+  function kidBody(id) {
     var c = AV[id] || AV.a;
-    var extra = id === "b"
-      ? '<circle cx="19" cy="42" r="8.5" fill="' + c.hair + '"/><circle cx="81" cy="42" r="8.5" fill="' + c.hair + '"/>'
-      : '<rect x="20" y="46" width="9" height="30" rx="4.5" fill="' + c.hair + '"/><rect x="71" y="46" width="9" height="30" rx="4.5" fill="' + c.hair + '"/>';
-    var fringe = id === "b"
-      ? '<path d="M26 51a24 24 0 0 1 48 0c-5 3-11 2-14-1-5 4-11 4-16 0-7 3-14 3-18 1z" fill="' + c.hair + '"/>'
-      : '<path d="M26 52a24 24 0 0 1 48 0c-4 3-10 3-13 0-5 4-13 4-18 0-6 3-13 3-17 0z" fill="' + c.hair + '"/>';
-    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<rect width="100" height="100" fill="' + c.bg + '"/>' +
-      '<circle cx="50" cy="46" r="30" fill="' + c.hair + '"/>' +
-      '<circle cx="50" cy="54" r="24" fill="' + c.skin + '"/>' +
-      extra + fringe +
-      '<circle cx="40" cy="56" r="3.1" fill="#2A211C"/><circle cx="41" cy="54.9" r="1.1" fill="#fff"/>' +
-      '<circle cx="60" cy="56" r="3.1" fill="#2A211C"/><circle cx="61" cy="54.9" r="1.1" fill="#fff"/>' +
-      '<ellipse cx="33" cy="63.5" rx="4.4" ry="2.6" fill="' + c.blush + '" opacity=".62"/>' +
-      '<ellipse cx="67" cy="63.5" rx="4.4" ry="2.6" fill="' + c.blush + '" opacity=".62"/>' +
-      '<path d="M46 66c1.4 2.2 6.6 2.2 8 0" stroke="#B4625C" stroke-width="1.9" fill="none" stroke-linecap="round"/>' +
-      '<path d="M25 100c3-12 12-18 25-18s22 6 25 18z" fill="' + c.shirt + '"/>' +
-      '</svg>';
-  }
-  function dogSVG() {
-    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<rect width="100" height="100" fill="#F3F7F4"/>' +
-      '<ellipse cx="21" cy="54" rx="11" ry="19" fill="#D9B489"/>' +
-      '<ellipse cx="79" cy="54" rx="11" ry="19" fill="#D9B489"/>' +
-      '<circle cx="50" cy="52" r="27" fill="#FBF4E8"/>' +
-      '<circle cx="50" cy="28" r="13" fill="#FBF4E8"/>' +
-      '<circle cx="35" cy="33" r="9" fill="#FBF4E8"/>' +
-      '<circle cx="65" cy="33" r="9" fill="#FBF4E8"/>' +
-      '<circle cx="50" cy="58" r="19" fill="#FFFCF5"/>' +
-      '<circle cx="41" cy="52" r="3.7" fill="#2A211C"/><circle cx="42.2" cy="50.9" r="1.2" fill="#fff"/>' +
-      '<circle cx="59" cy="52" r="3.7" fill="#2A211C"/><circle cx="60.2" cy="50.9" r="1.2" fill="#fff"/>' +
-      '<ellipse cx="50" cy="61.5" rx="4.8" ry="3.5" fill="#3B2F27"/>' +
-      '<path d="M50 65v2.4" stroke="#3B2F27" stroke-width="1.4" stroke-linecap="round"/>' +
-      '<path d="M50 67.4c-1.6 3.2-5.6 3.2-7.2 0M50 67.4c1.6 3.2 5.6 3.2 7.2 0" stroke="#3B2F27" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
-      '<ellipse cx="50" cy="72" rx="3.7" ry="2.6" fill="#F09A9A"/>' +
-      '<ellipse cx="31" cy="62" rx="4.2" ry="2.5" fill="#F3B4AC" opacity=".6"/>' +
-      '<ellipse cx="69" cy="62" rx="4.2" ry="2.5" fill="#F3B4AC" opacity=".6"/>' +
-      '<ellipse cx="36" cy="95" rx="9" ry="6" fill="#FBF4E8"/>' +
-      '<ellipse cx="64" cy="95" rx="9" ry="6" fill="#FBF4E8"/>' +
+    var backHair = id === "b"
+      ? '<path d="M24 34c0-15 11-26 26-26s26 11 26 26c0 5 0 9-1 13h-8c1-4 1-8 1-12-11 5-25 5-36 0 0 5 0 9 1 12h-8c-1-4-1-8-1-13z" fill="' + c.hair + '"/>'
+      : '<path d="M23 34c0-16 12-27 27-27s27 11 27 27c0 10-2 19-5 25h-9c3-7 4-15 4-22-10 5-24 5-34 0 0 7 1 15 4 22h-9c-3-6-5-15-5-25z" fill="' + c.hair + '"/>';
+    var pigtails = id === "b"
+      ? '<circle cx="21" cy="39" r="8" fill="' + c.hair + '"/><circle cx="79" cy="39" r="8" fill="' + c.hair + '"/>' +
+        '<circle cx="21" cy="36" r="3" fill="' + c.outer + '"/><circle cx="79" cy="36" r="3" fill="' + c.outer + '"/>'
+      : "";
+    var torso = id === "b"
+      ? '<path d="M50 50c-8 0-14 4-16 12l-2 10h36l-2-10c-2-8-8-12-16-12z" fill="' + c.shirt + '"/>' +
+        '<path d="M34 71h32l3 15H31z" fill="' + c.outer + '"/>' +
+        '<path d="M35 72h30l1 4H34z" fill="#FFFFFF" opacity=".5"/>' +
+        '<path d="M43 51l7 8 7-8" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".85"/>'
+      : '<path d="M50 49c-8 0-15 4-17 13l-3 22h40l-3-22c-2-9-9-13-17-13z" fill="' + c.shirt + '"/>' +
+        '<path d="M35 56c-4 3-6 7-7 13l-2 16h8l2-29z" fill="' + c.outer + '"/>' +
+        '<path d="M65 56c4 3 6 7 7 13l2 16h-8l-2-29z" fill="' + c.outer + '"/>' +
+        '<path d="M50 49l-5 9 5 7 5-7z" fill="#FFFFFF" opacity=".6"/>';
+    var legs = id === "b"
+      ? '<path d="M41 85h6v7h-6zM53 85h6v7h-6z" fill="' + c.skin + '"/>' +
+        '<ellipse cx="43" cy="93" rx="7" ry="4.4" fill="' + c.shoe + '"/>' +
+        '<ellipse cx="57" cy="93" rx="7" ry="4.4" fill="' + c.shoe + '"/>'
+      : '<path d="M36 82h13v10H36zM51 82h13v10H51z" fill="' + c.pants + '"/>' +
+        '<ellipse cx="42" cy="93" rx="7.4" ry="4.4" fill="' + c.shoe + '"/>' +
+        '<ellipse cx="58" cy="93" rx="7.4" ry="4.4" fill="' + c.shoe + '"/>';
+    var arms = '<path d="M34 58c-4 3-6 8-6 13l1 7" stroke="' + c.shirt + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      '<path d="M29 77v3" stroke="' + c.skin + '" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="29.5" cy="82" r="4" fill="' + c.skin + '"/>' +
+      '<path d="M66 58c4 3 6 8 6 13l-1 7" stroke="' + c.shirt + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      '<path d="M71 77v3" stroke="' + c.skin + '" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="70.5" cy="82" r="4" fill="' + c.skin + '"/>';
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="kid" aria-hidden="true">' +
+      '<ellipse cx="50" cy="95" rx="26" ry="4" fill="#8F7E5F" opacity=".16"/>' +
+      backHair + pigtails + legs + torso + arms +
       '</svg>';
   }
 
+  /* ㄱ자 1인 모듈 위에 엎드려 앉은 시츄 몸통 */
+  function dogBody() {
+    var c = AV.c;
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="dog" aria-hidden="true">' +
+      '<ellipse cx="50" cy="95" rx="28" ry="4" fill="#8F7E5F" opacity=".16"/>' +
+      '<path d="M76 78c9-6 16-3 15 3-1 5-7 6-11 2" fill="none" stroke="' + c.fur2 + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M50 52c-17 0-28 12-28 28 0 9 5 14 13 14h30c8 0 13-5 13-14 0-16-11-28-28-28z" fill="' + c.fur + '"/>' +
+      '<path d="M50 66c-9 0-16 7-16 16 0 5 3 8 8 8h16c5 0 8-3 8-8 0-9-7-16-16-16z" fill="#FFFDF8"/>' +
+      '<ellipse cx="36" cy="91" rx="10" ry="6" fill="' + c.fur + '"/>' +
+      '<ellipse cx="64" cy="91" rx="10" ry="6" fill="' + c.fur + '"/>' +
+      '<path d="M33 90v4M39 90v4M61 90v4M67 90v4" stroke="' + c.fur2 + '" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M28 34c-9 3-13 14-11 24 1 5 6 6 9 2 3-5 4-15 8-22z" fill="' + c.ear + '"/>' +
+      '<path d="M72 34c9 3 13 14 11 24-1 5-6 6-9 2-3-5-4-15-8-22z" fill="' + c.ear + '"/>' +
+      '<circle cx="31" cy="24" r="8" fill="' + c.fur + '"/>' +
+      '<circle cx="69" cy="24" r="8" fill="' + c.fur + '"/>' +
+      '<circle cx="50" cy="13" r="10" fill="' + c.fur + '"/>' +
+      '<circle cx="38" cy="16" r="7" fill="' + c.fur + '"/>' +
+      '<circle cx="62" cy="16" r="7" fill="' + c.fur + '"/>' +
+      '<circle cx="24" cy="34" r="6" fill="' + c.fur + '"/>' +
+      '<circle cx="76" cy="34" r="6" fill="' + c.fur + '"/>' +
+      '</svg>';
+  }
+
+  function bodySVG(id) { return id === "c" ? dogBody() : kidBody(id); }
+
+  /* 원형 마스크 안에 들어가는 얼굴 — 사진이 없을 때의 기본 얼굴 */
+  function dogFaceSVG() {
+    var c = AV.c;
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="dog" aria-hidden="true">' +
+      '<rect width="100" height="100" fill="' + c.bg + '"/>' +
+      '<circle cx="50" cy="52" r="52" fill="' + c.fur + '"/>' +
+      '<circle cx="50" cy="60" r="30" fill="#FFFDF8"/>' +
+      '<circle cx="36" cy="44" r="5.2" fill="' + c.nose + '"/><circle cx="37.6" cy="42.4" r="1.7" fill="#fff"/>' +
+      '<circle cx="64" cy="44" r="5.2" fill="' + c.nose + '"/><circle cx="65.6" cy="42.4" r="1.7" fill="#fff"/>' +
+      '<ellipse cx="50" cy="58" rx="7" ry="5.2" fill="' + c.nose + '"/>' +
+      '<path d="M50 63v3" stroke="' + c.nose + '" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M50 66c-2.4 4.4-8 4.4-10.4 0M50 66c2.4 4.4 8 4.4 10.4 0" stroke="' + c.nose + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="50" cy="74" rx="5" ry="3.4" fill="#F09A9A"/>' +
+      '<ellipse cx="23" cy="58" rx="6" ry="3.6" fill="#F3B4AC" opacity=".55"/>' +
+      '<ellipse cx="77" cy="58" rx="6" ry="3.6" fill="#F3B4AC" opacity=".55"/>' +
+      '</svg>';
+  }
+
+  function kidFaceSVG(id) {
+    var c = AV[id] || AV.a;
+    var sideHair = id === "b"
+      ? '<circle cx="9" cy="54" r="13" fill="' + c.hair + '"/><circle cx="91" cy="54" r="13" fill="' + c.hair + '"/>'
+      : '<path d="M2 34h13v50H2zM85 34h13v50H85z" fill="' + c.hair + '"/>';
+    var fringe = id === "b"
+      ? '<path d="M4 46c2-25 21-42 46-42s44 17 46 42c-7 3-14 1-18-3-9 6-19 6-28 0-9 6-19 6-28 0-4 4-11 6-18 3z" fill="' + c.hair + '"/>'
+      : '<path d="M4 45c2-25 21-41 46-41s44 16 46 41c-6 4-13 2-17-2-9 5-19 5-29 0-10 5-20 5-29 0-4 4-11 6-17 2z" fill="' + c.hair + '"/>';
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="kid" aria-hidden="true">' +
+      '<rect width="100" height="100" fill="' + c.bg + '"/>' +
+      '<circle cx="50" cy="52" r="48" fill="' + c.skin + '"/>' +
+      sideHair + fringe +
+      '<circle cx="36" cy="58" r="4.6" fill="#2A211C"/><circle cx="37.4" cy="56.4" r="1.6" fill="#fff"/>' +
+      '<circle cx="64" cy="58" r="4.6" fill="#2A211C"/><circle cx="65.4" cy="56.4" r="1.6" fill="#fff"/>' +
+      '<ellipse cx="26" cy="68" rx="6.4" ry="3.6" fill="' + c.blush + '" opacity=".6"/>' +
+      '<ellipse cx="74" cy="68" rx="6.4" ry="3.6" fill="' + c.blush + '" opacity=".6"/>' +
+      '<path d="M44 70c1.8 3 10.2 3 12 0" stroke="#B4625C" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  function faceSVG(id) { return id === "c" ? dogFaceSVG() : kidFaceSVG(id); }
+
+  /* 얼굴 원에 사진(또는 기본 얼굴)을 넣는다.
+     id 는 data-face → 가장 가까운 [data-child] 순으로 찾는다(예전 '모두 윤슬 얼굴' 버그의 원인). */
   function faceInto(el, child) {
     if (!el) return;
+    var id = el.getAttribute("data-face");
+    if (!id && el.closest) {
+      var host = el.closest("[data-child]");
+      if (host) id = host.getAttribute("data-child");
+    }
+    if (id !== "a" && id !== "b" && id !== "c") id = "a";
     el.textContent = "";
     if (child && child.photo) {
       var img = new Image();
       img.alt = "";
       img.src = child.photo;
       el.appendChild(img);
-    } else {
-      el.innerHTML = avatarSVG(el.getAttribute("data-face") || "a");
+      return;
     }
+    el.innerHTML = faceSVG(id);
+  }
+
+  /* 아바타 한 명을 통째로 그린다: 카툰 몸통 + 얼굴 원 + 이름표 */
+  function renderAvatar(id) {
+    var node = document.getElementById("av" + id.toUpperCase());
+    if (!node) return null;
+    var body = node.querySelector(".body");
+    var kind = id === "c" ? "dog" : "kid";
+    if (body && body.getAttribute("data-rendered") !== kind) {
+      body.innerHTML = bodySVG(id);
+      body.setAttribute("data-rendered", kind);
+    }
+    var face = node.querySelector(".face");
+    if (face) {
+      var fb = FACE_BOX[id] || FACE_BOX.a;
+      face.style.left = fb[0] + "%";
+      face.style.top = fb[1] + "%";
+      face.style.width = fb[2] + "%";
+      face.style.height = fb[3] + "%";
+      face.setAttribute("data-face", id);
+      faceInto(face, state.children[id]);
+    }
+    node.setAttribute("data-kind", kind);
+    node.querySelector(".tag").textContent = nameOf(id);
+    return node;
   }
 
   /* ============================================================
      상태 정규화
      ============================================================ */
+  var OFFSET_MAX = 12;      /* 자리 중심에서 벗어날 수 있는 최대 오프셋(%) */
+  var OFFSET_MICRO = 6;     /* 좌↔우로 자리를 바꿀 때 허용하는 미세 오프셋(%) */
   function defaultTransform(id) {
-    return { dx: 0, dy: 0, scale: id === "c" ? 0.85 : 1, rotate: 0 };
+    return { dx: 0, dy: 0, scale: id === "c" ? 0.88 : 1, rotate: 0 };
   }
   function defaultState() {
     return {
@@ -733,10 +930,10 @@
       var photo = typeof c.photo === "string" && PHOTO_RE.test(c.photo) && c.photo.length < 900000 ? c.photo : null;
       var tr = (c.transform && typeof c.transform === "object") ? c.transform : (c.t && typeof c.t === "object" ? c.t : {});
       var transform = {
-        dx: round1(num(tr.dx, base.dx, -30, 30)),
-        dy: round1(num(tr.dy, base.dy, -30, 30)),
+        dx: round1(num(tr.dx, base.dx, -OFFSET_MAX, OFFSET_MAX)),
+        dy: round1(num(tr.dy, base.dy, -OFFSET_MAX, OFFSET_MAX)),
         scale: Math.round(num(tr.scale, base.scale, 0.5, 2.2) * 100) / 100,
-        rotate: Math.round(num(tr.rotate, base.rotate, -90, 90))
+        rotate: Math.round(num(tr.rotate, base.rotate, -180, 180))
       };
       return { name: name, photo: photo, transform: transform };
     }
@@ -933,10 +1130,14 @@
     if (!node || !state.children[id]) return;
     var t = state.children[id].transform || defaultTransform(id);
     var p = seatFor(id);
-    node.style.left = round1(p.x * 100 + t.dx) + "%";
-    node.style.top = round1(p.y * 100 + t.dy) + "%";
+    /* 좌석 중심 + 오프셋(±12% 이내) — 자리를 바꿔도 소파 끝으로 날아가지 않는다 */
+    var dx = clamp(parseFloat(t.dx) || 0, -OFFSET_MAX, OFFSET_MAX);
+    var dy = clamp(parseFloat(t.dy) || 0, -OFFSET_MAX, OFFSET_MAX);
+    node.style.left = round1(p.x * 100 + dx) + "%";
+    node.style.top = round1(p.y * 100 + dy) + "%";
     node.style.transform = "translate(-50%,-50%) scale(" + t.scale + ")";
-    node.querySelector(".face").style.transform = "rotate(" + t.rotate + "deg)";
+    var ch = node.querySelector(".char");
+    if (ch) ch.style.transform = "rotate(" + (Math.round(t.rotate) || 0) + "deg)";
   }
 
   function recommendFor(date, hist) {
@@ -1005,12 +1206,52 @@
 
   function openPanel(open) {
     panelOpen = !!open;
+    var stage = $("stage");
+    var dock = $("dockStage");
+    var home = $("stageHome");
+    if (panelOpen) {
+      if (stage && dock && stage.parentNode !== dock) dock.appendChild(stage);
+      document.body.classList.add("editing");
+      if (stage) stage.classList.add("edit-on");
+    } else {
+      if (stage && home && stage.parentNode !== home) home.appendChild(stage);
+      document.body.classList.remove("editing");
+      if (stage) stage.classList.remove("edit-on");
+      var mainEl = document.querySelector("main");
+      if (mainEl) mainEl.style.paddingTop = "";
+      document.documentElement.style.setProperty("--dock-h", "0px");
+      var dockEl = $("editDock");
+      if (dockEl) dockEl.style.top = "";
+      if (home && home.scrollIntoView) home.scrollIntoView({ block: "center" });
+    }
     $("charPanel").hidden = !panelOpen;
     var b = $("btnCharEdit");
     b.setAttribute("aria-expanded", panelOpen ? "true" : "false");
     b.textContent = panelOpen ? "캐릭터 편집 닫기" : "캐릭터 위치·크기 편집";
-    if (panelOpen) renderPanel();
+    if (panelOpen) {
+      renderPanel();
+      requestAnimationFrame(function () {
+        placeDock();
+        var panel = $("charPanel");
+        if (panel) panel.scrollIntoView({ block: "start" });
+      });
+    }
   }
+
+  /* 편집 중 소파 미리보기를 앱바 바로 아래에 고정하고, 그만큼 본문을 내린다 */
+  function placeDock() {
+    if (!panelOpen) return;
+    var dock = $("editDock");
+    if (!dock) return;
+    var bar = document.querySelector(".appbar");
+    var top = bar ? Math.round(bar.getBoundingClientRect().height) : 56;
+    dock.style.top = top + "px";
+    var h = Math.round(dock.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--dock-h", h + "px");
+    var mainEl = document.querySelector("main");
+    if (mainEl) mainEl.style.paddingTop = (h + 12) + "px";
+  }
+
   function renderPanel() {
     $("charTabs").innerHTML = CHAR_IDS.map(function (id) {
       return '<button class="char-tab' + (charSel === id ? " on" : "") + '" data-char="' + id + '" aria-pressed="' +
@@ -1031,7 +1272,7 @@
     $("rDx").value = t.dx;
     $("rDy").value = t.dy;
     $("vScale").textContent = Math.round(t.scale * 100) + "%";
-    $("vRot").textContent = Math.round(t.rotate) + "°";
+    $("vRot").textContent = normDeg(t.rotate) + "°";
     $("vDx").textContent = String(round1(t.dx));
     $("vDy").textContent = String(round1(t.dy));
   }
@@ -1045,14 +1286,30 @@
       }
     }, 450);
   }
+  function normDeg(d) {
+    var v = Math.round(parseFloat(d) || 0) % 360;
+    if (v > 180) v -= 360;
+    if (v < -180) v += 360;
+    return v;
+  }
+  function rotateBy(delta) {
+    var c = state.children[null == charSel ? "a" : charSel];
+    if (!c) return;
+    var t = c.transform || defaultTransform(charSel);
+    t.rotate = normDeg((Math.round(t.rotate) || 0) + delta);
+    c.transform = t;
+    applyTransform(charSel);
+    syncPanelValues();
+    persistTransforms();
+  }
   function readSliders() {
     var c = state.children[charSel];
     if (!c) return;
     var t = c.transform || defaultTransform(charSel);
     t.scale = Math.round(clamp(parseFloat($("rScale").value) / 100, 0.5, 2.2) * 100) / 100;
-    t.rotate = Math.round(clamp(parseFloat($("rRot").value), -90, 90));
-    t.dx = round1(clamp(parseFloat($("rDx").value), -30, 30));
-    t.dy = round1(clamp(parseFloat($("rDy").value), -30, 30));
+    t.rotate = normDeg(clamp(parseFloat($("rRot").value), -180, 180));
+    t.dx = round1(clamp(parseFloat($("rDx").value), -OFFSET_MAX, OFFSET_MAX));
+    t.dy = round1(clamp(parseFloat($("rDy").value), -OFFSET_MAX, OFFSET_MAX));
     c.transform = t;
     applyTransform(charSel);
     syncPanelValues();
@@ -1066,10 +1323,11 @@
       var dragging = false, moved = false, start = null;
 
       node.addEventListener("pointerdown", function (e) {
+        if (!panelOpen) return; /* 보기 모드에서는 캐릭터 드래그 잠금 */
         if (e.pointerType === "mouse" && e.button !== 0) return;
         var t = state.children[id].transform || defaultTransform(id);
-        var w = $("stage").getBoundingClientRect().width || 320;
-        start = { x: e.clientX, y: e.clientY, dx: t.dx, dy: t.dy, w: w };
+        var box = $("stage").getBoundingClientRect();
+        start = { x: e.clientX, y: e.clientY, dx: t.dx, dy: t.dy, w: box.width || 320, h: box.height || 222 };
         dragging = true;
         moved = false;
         node.classList.add("dragging");
@@ -1080,10 +1338,14 @@
       node.addEventListener("pointermove", function (e) {
         if (!dragging || !start) return;
         var adx = e.clientX - start.x, ady = e.clientY - start.y;
-        if (Math.abs(adx) + Math.abs(ady) > 3) moved = true;
+        if (!moved) {
+          if (Math.sqrt(adx * adx + ady * ady) < 5) return; /* 5px 미만은 단순 터치 */
+          moved = true;
+          if (charSel !== id) { charSel = id; renderPanel(); }
+        }
         var t = state.children[id].transform;
-        t.dx = round1(clamp(start.dx + adx / start.w * 100, -30, 30));
-        t.dy = round1(clamp(start.dy + ady / start.w * 100, -30, 30));
+        t.dx = round1(clamp(start.dx + adx / start.w * 100, -OFFSET_MAX, OFFSET_MAX));
+        t.dy = round1(clamp(start.dy + ady / start.h * 100, -OFFSET_MAX, OFFSET_MAX));
         applyTransform(id);
         if (panelOpen && charSel === id) syncPanelValues();
       });
@@ -1133,13 +1395,11 @@
       pill.className = "pill";
     }
 
-    /* 아바타(아이 둘 + 강아지) 위치 */
+    /* 아바타(아이 둘 + 강아지): 카툰 몸통 + 얼굴 원 */
     CHAR_IDS.forEach(function (id) {
-      var node = document.getElementById("av" + id.toUpperCase());
+      var node = renderAvatar(id);
       if (!node) return;
       applyTransform(id);
-      faceInto(node.querySelector(".face"), state.children[id]);
-      node.querySelector(".tag").textContent = nameOf(id);
       node.classList.toggle("reco", !confirmed && id === rec.left);
     });
     var modName = $("modName");
@@ -1309,6 +1569,16 @@
     }
   }
 
+  /* 좌↔우로 자리를 바꿀 때는 새 자리 중심에서 조금만 벗어난 "미세 오프셋"으로 정돈한다 */
+  function softenOffsets() {
+    CHAR_IDS.forEach(function (id) {
+      var c = state.children[id];
+      if (!c || !c.transform) return;
+      c.transform.dx = round1(clamp(parseFloat(c.transform.dx) || 0, -OFFSET_MICRO, OFFSET_MICRO));
+      c.transform.dy = round1(clamp(parseFloat(c.transform.dy) || 0, -OFFSET_MICRO, OFFSET_MICRO));
+    });
+  }
+
   async function swapSeats() {
     var next = { left: pending.right, right: pending.left };
     if (confirmed) {
@@ -1316,6 +1586,9 @@
       try {
         await Store.assign(t, next.left, next.right);
         syncFromState();
+        softenOffsets();
+        render();
+        persistTransforms();
         toast("오늘 자리를 바꿨어요");
         return;
       } catch (e) {
@@ -1324,7 +1597,9 @@
       }
     }
     pending = next;
+    softenOffsets();
     render();
+    persistTransforms();
     toast("바꾼 자리로 보고 있어요. 확정을 눌러 저장하세요");
   }
 
@@ -1437,51 +1712,176 @@
     });
   }
 
-  async function pickPhoto(id, file) {
-    try {
-      var dataUrl = await resizeImage(file);
-      if (!draftChildren) return;
-      draftChildren[id].photo = dataUrl;
-      renderSettingsFaces();
-      toast("사진을 넣었어요. 「저장」을 눌러 주세요");
-    } catch (e) {
-      toast(e && e.message ? e.message : "사진을 읽지 못했어요", "bad");
-    }
-  }
+  /* ============================================================
+     사진 크롭 (원형 얼굴 영역) — 확대·이동·90° 회전 후 256×256 저장
+     ============================================================ */
+  var crop = { id: null, img: null, url: null, zoom: 1, rot: 0, ox: 0, oy: 0, base: 1, S: 300 };
+  var cropDrag = null;
 
-  function resizeImage(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//.test(file.type || "")) {
-        reject(new Error("사진 파일(JPG·PNG)을 골라 주세요"));
+  function cropCanvasSize() { return 300; } /* 미리보기·내보내기 계산 기준 좌표계 */
+
+  function openCrop(id, file) {
+    if (!file || !/^image\//.test(file.type || "")) {
+      toast("사진 파일(JPG·PNG)을 골라 주세요", "bad");
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth || img.width;
+      var h = img.naturalHeight || img.height;
+      if (!w || !h) {
+        URL.revokeObjectURL(url);
+        toast("사진 크기를 읽지 못했어요", "bad");
         return;
       }
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var S = 256;
-          var cv = document.createElement("canvas");
-          cv.width = S; cv.height = S;
-          var g = cv.getContext("2d");
-          g.fillStyle = "#F7F1E6";
-          g.fillRect(0, 0, S, S);
-          var side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
-          var sx = ((img.naturalWidth || img.width) - side) / 2;
-          var sy = ((img.naturalHeight || img.height) - side) / 2;
-          g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
-          resolve(cv.toDataURL("image/jpeg", 0.85));
-        } catch (err) {
-          reject(new Error("사진을 줄이지 못했어요"));
-        } finally {
-          URL.revokeObjectURL(url);
-        }
+      crop = { id: id, img: img, url: url, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
+      $("rCropZoom").value = "1";
+      $("vCropZoom").textContent = "1.0x";
+      $("cropTitle").textContent = nameOf(id) + " 사진 · 얼굴 맞추기";
+      layerHooks.cropLayer = function () {
+        if (crop.url) { try { URL.revokeObjectURL(crop.url); } catch (e) { /* noop */ } }
+        crop.img = null;
+        crop.url = null;
+        cropDrag = null;
       };
-      img.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(new Error("이 사진은 브라우저에서 열 수 없어요. JPG·PNG로 저장해 올려 주세요"));
-      };
-      img.src = url;
+      drawCrop();
+      openLayer("cropLayer");
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      toast("이 사진은 브라우저에서 열 수 없어요. JPG·PNG로 저장해 올려 주세요", "bad");
+    };
+    img.src = url;
+  }
+
+  /* 회전·확대 상태에서 원(지름 = 캔버스)을 완전히 덮도록 이동 범위를 제한 */
+  function cropFit(S) {
+    if (!crop.img) return { g: 1, w: 100, h: 100 };
+    var g = crop.base * crop.zoom * (S / 300);
+    var rad = crop.rot * Math.PI / 180;
+    var w = crop.img.naturalWidth || crop.img.width;
+    var h = crop.img.naturalHeight || crop.img.height;
+    var cw = Math.abs(Math.cos(rad)), sw = Math.abs(Math.sin(rad));
+    var halfW = (w * g * cw + h * g * sw) / 2;
+    var halfH = (w * g * sw + h * g * cw) / 2;
+    var R = S / 2;
+    var maxX = Math.max(0, halfW - R) * 300 / S;
+    var maxY = Math.max(0, halfH - R) * 300 / S;
+    crop.ox = clamp(crop.ox, -maxX, maxX);
+    crop.oy = clamp(crop.oy, -maxY, maxY);
+    return { g: g, w: w, h: h };
+  }
+
+  function paintCrop(g2, S, clip) {
+    var geo = cropFit(S);
+    g2.save();
+    g2.fillStyle = "#F7F1E6";
+    g2.fillRect(0, 0, S, S);
+    if (clip) {
+      g2.beginPath();
+      g2.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2);
+      g2.clip();
+    }
+    g2.translate(S / 2 + crop.ox * (S / 300), S / 2 + crop.oy * (S / 300));
+    g2.rotate(crop.rot * Math.PI / 180);
+    try { g2.imageSmoothingQuality = "high"; } catch (e) { /* noop */ }
+    g2.drawImage(crop.img, -geo.w * geo.g / 2, -geo.h * geo.g / 2, geo.w * geo.g, geo.h * geo.g);
+    g2.restore();
+  }
+
+  function drawCrop() {
+    var cv = $("cropCanvas");
+    if (!cv || !crop.img) return;
+    var S = cropCanvasSize();
+    if (cv.width !== S) { cv.width = S; cv.height = S; }
+    var g = cv.getContext("2d");
+    paintCrop(g, S, false);
+    /* 원 바깥은 어둡게 */
+    g.save();
+    g.fillStyle = "rgba(20,16,12,.55)";
+    g.beginPath();
+    g.rect(0, 0, S, S);
+    g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2, true);
+    g.fill("evenodd");
+    g.restore();
+    /* 원형 가이드 */
+    g.save();
+    g.strokeStyle = "#FFFFFF";
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+    $("vCropZoom").textContent = crop.zoom.toFixed(1) + "x";
+  }
+
+  function rotateCrop(delta) {
+    if (!crop.img) return;
+    crop.rot = normDeg(crop.rot + delta);
+    drawCrop();
+  }
+
+  function applyCrop() {
+    if (!crop.img || !draftChildren || !draftChildren[crop.id]) {
+      requestClose("cropLayer");
+      return;
+    }
+    var S = 256;
+    var cv = document.createElement("canvas");
+    cv.width = S; cv.height = S;
+    var g = cv.getContext("2d");
+    paintCrop(g, S, true);
+    var url;
+    try {
+      url = cv.toDataURL("image/jpeg", 0.86);
+    } catch (e) {
+      toast("사진을 저장하지 못했어요. 다른 사진으로 시도해 주세요", "bad");
+      return;
+    }
+    var id = crop.id;
+    draftChildren[id].photo = url;
+    renderSettingsFaces();
+    requestClose("cropLayer");
+    toast(nameOf(id) + " 사진을 넣었어요. 「저장」을 눌러 주세요");
+  }
+
+  function bindCrop() {
+    var st = $("cropStage");
+    if (!st) return;
+    st.addEventListener("pointerdown", function (e) {
+      if (!crop.img) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      cropDrag = { x: e.clientX, y: e.clientY, ox: crop.ox, oy: crop.oy };
+      st.classList.add("dragging");
+      try { st.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      e.preventDefault();
     });
+    st.addEventListener("pointermove", function (e) {
+      if (!cropDrag) return;
+      var box = st.getBoundingClientRect();
+      var k = 300 / (box.width || 300);
+      crop.ox = cropDrag.ox + (e.clientX - cropDrag.x) * k;
+      crop.oy = cropDrag.oy + (e.clientY - cropDrag.y) * k;
+      drawCrop();
+    });
+    function endCropDrag() {
+      cropDrag = null;
+      st.classList.remove("dragging");
+    }
+    st.addEventListener("pointerup", endCropDrag);
+    st.addEventListener("pointercancel", endCropDrag);
+    st.addEventListener("lostpointercapture", endCropDrag);
+
+    $("rCropZoom").addEventListener("input", function () {
+      if (!crop.img) return;
+      crop.zoom = clamp(parseFloat(this.value) || 1, 1, 4);
+      drawCrop();
+    });
+    $("btnCropRotL").addEventListener("click", function () { rotateCrop(-90); });
+    $("btnCropRotR").addEventListener("click", function () { rotateCrop(90); });
+    $("btnCropApply").addEventListener("click", applyCrop);
+    $("btnCropCancel").addEventListener("click", function () { requestClose("cropLayer"); });
   }
 
   async function saveSettings() {
@@ -1555,6 +1955,7 @@
      ============================================================ */
   function bind() {
     bindDrag();
+    bindCrop();
 
     $("btnCharEdit").addEventListener("click", function () { openPanel(!panelOpen); });
     $("charTabs").addEventListener("click", function (e) {
@@ -1562,6 +1963,9 @@
       if (!b) return;
       charSel = b.getAttribute("data-char");
       renderPanel();
+    });
+    document.querySelectorAll("[data-rot]").forEach(function (b) {
+      b.addEventListener("click", function () { rotateBy(parseFloat(b.getAttribute("data-rot")) || 0); });
     });
     ["rScale", "rRot", "rDx", "rDy"].forEach(function (id) {
       $(id).addEventListener("input", readSliders);
@@ -1572,10 +1976,10 @@
         var t = c.transform || defaultTransform(charSel);
         var d = 1;
         var k = b.getAttribute("data-nudge");
-        if (k === "left") t.dx = round1(clamp(t.dx - d, -30, 30));
-        if (k === "right") t.dx = round1(clamp(t.dx + d, -30, 30));
-        if (k === "up") t.dy = round1(clamp(t.dy - d, -30, 30));
-        if (k === "down") t.dy = round1(clamp(t.dy + d, -30, 30));
+        if (k === "left") t.dx = round1(clamp(t.dx - d, -OFFSET_MAX, OFFSET_MAX));
+        if (k === "right") t.dx = round1(clamp(t.dx + d, -OFFSET_MAX, OFFSET_MAX));
+        if (k === "up") t.dy = round1(clamp(t.dy - d, -OFFSET_MAX, OFFSET_MAX));
+        if (k === "down") t.dy = round1(clamp(t.dy + d, -OFFSET_MAX, OFFSET_MAX));
         c.transform = t;
         applyTransform(charSel);
         syncPanelValues();
@@ -1645,7 +2049,7 @@
     });
     $("filePhoto").addEventListener("change", function () {
       var f = this.files && this.files[0];
-      if (f && draftPhotoFor) pickPhoto(draftPhotoFor, f);
+      if (f && draftPhotoFor) openCrop(draftPhotoFor, f);
     });
     document.querySelectorAll("[data-reset]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -1664,6 +2068,8 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && layers.length) { e.preventDefault(); requestClose(layers[layers.length - 1]); }
     });
+
+    window.addEventListener("resize", function () { if (panelOpen) placeDock(); });
 
     /* 자정이 지나면 날짜를 다시 계산 */
     setInterval(function () {
@@ -1700,11 +2106,17 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
+    version: "1.1",
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
     mode: function () { return Store.mode; },
-    child: function (id) { return state.children[id]; }
+    child: function (id) { return state.children[id]; },
+    transform: function (id) { return state.children[id].transform; },
+    panelOpen: function () { return panelOpen; },
+    panelChar: function () { return charSel; },
+    crop: function () { return { open: layers.indexOf("cropLayer") >= 0, zoom: crop.zoom, rot: crop.rot, id: crop.id }; },
+    layers: function () { return layers.slice(); }
   };
 
   boot();
