@@ -1959,7 +1959,7 @@
         toast("사진 크기를 읽지 못했어요", "bad");
         return;
       }
-      crop = { id: id, img: img, url: revoke ? src : null, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
+      crop = { id: id, img: img, url: revoke ? src : null, reuse: !revoke, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
       $("rCropZoom").value = "1";
       $("vCropZoom").textContent = "1.0x";
       syncCropRotUI();
@@ -2083,7 +2083,8 @@
     draftChildren[id].photo = url;
     renderSettingsFaces();
     requestClose("cropLayer");
-    toast(nameOf(id) + " 사진을 넣었어요. 「저장」을 눌러 주세요");
+    toast(crop.reuse ? nameOf(id) + " 사진 각도를 다시 맞췄어요. 「저장」을 눌러 주세요"
+                     : nameOf(id) + " 사진을 넣었어요. 「저장」을 눌러 주세요");
   }
 
   function bindCrop() {
