@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.3 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
+<meta name="description" content="채씨네 소파 v1.4 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣고, 천장 꼬마전구·덩실덩실 인사·시츄 말풍선으로 거실을 꾸밀 수 있어요.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.3 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.4 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -122,6 +122,85 @@
   @keyframes recoGlow{
     0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}
     50%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  }
+
+  /* ===== v1.4 거실 디테일: 대리석 아트월 · 포세린 타일 · 천장 꼬마전구 ===== */
+  .stage > svg #bulbs{pointer-events:auto;cursor:pointer}
+  .stage > svg #bulbs:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .stage .bulb{transition:fill .3s ease,stroke .3s ease}
+  .stage.lights-on .bulb{fill:#FFE6A0;stroke:#E6C077}
+  .stage.lights-off .bulb{fill:#E2DFD7;stroke:#C6C2B8}
+  .stage .bulb-halo{transition:opacity .34s ease}
+  .stage.lights-on .bulb-halo{opacity:1}
+  .stage.lights-off .bulb-halo{opacity:0}
+  .stage .cove{transition:opacity .34s ease}
+  .stage.lights-on .cove{opacity:.95}
+  .stage.lights-off .cove{opacity:.22}
+  .stage .warmth,.stage .calm{pointer-events:none;transition:opacity .38s ease}
+  .stage .warmth{opacity:0}
+  .stage .calm{opacity:0}
+  .stage.lights-on .warmth{opacity:1}
+  .stage.lights-on .calm{opacity:0}
+  .stage.lights-off .warmth{opacity:0}
+  .stage.lights-off .calm{opacity:1}
+
+  /* ===== v1.4 보기 모드 캐릭터 클릭(드래그 없음) ===== */
+  .stage:not(.edit-on) .avatar{pointer-events:auto;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .avatar .char .anim{position:absolute;inset:0;transform-origin:50% 92%}
+  .avatar .arm{transform-box:view-box;transform-origin:33.5px 58px}
+  .avatar .arm-r{transform-origin:66.5px 58px}
+  @media (prefers-reduced-motion:no-preference){
+    .avatar.char-dance .anim{animation:danceBob 1.8s cubic-bezier(.36,.07,.2,.98)}
+    .avatar.char-dance .arm-l{animation:armSwingL .45s ease-in-out 4}
+    .avatar.char-dance .arm-r{animation:armSwingR .45s ease-in-out 4}
+    .avatar.char-bob .anim{animation:dogBob .72s ease-in-out 2}
+  }
+  @keyframes danceBob{
+    0%{transform:translate(0,0) rotate(0)}
+    10%{transform:translate(-4%,-15%) rotate(-3.6deg)}
+    20%{transform:translate(3%,0) rotate(1.8deg)}
+    30%{transform:translate(4%,-15%) rotate(3.4deg)}
+    40%{transform:translate(-3%,0) rotate(-1.8deg)}
+    50%{transform:translate(-3%,-12%) rotate(-3deg)}
+    60%{transform:translate(2%,0) rotate(1.6deg)}
+    70%{transform:translate(3%,-8%) rotate(2.4deg)}
+    82%{transform:translate(-2%,0) rotate(-1.2deg)}
+    92%{transform:translate(-1%,-3%) rotate(0)}
+    100%{transform:translate(0,0) rotate(0)}
+  }
+  @keyframes armSwingL{
+    0%,100%{transform:rotate(0)}
+    25%{transform:rotate(-56deg)}
+    50%{transform:rotate(14deg)}
+    75%{transform:rotate(-38deg)}
+  }
+  @keyframes armSwingR{
+    0%,100%{transform:rotate(0)}
+    25%{transform:rotate(56deg)}
+    50%{transform:rotate(-14deg)}
+    75%{transform:rotate(38deg)}
+  }
+  @keyframes dogBob{
+    0%,100%{transform:translateY(0) rotate(0)}
+    30%{transform:translateY(-7%) rotate(-4deg)}
+    64%{transform:translateY(0) rotate(3deg)}
+  }
+
+  /* ===== v1.4 시츄 말풍선 ===== */
+  .bubble{position:absolute;right:1.5%;bottom:56%;z-index:5;max-width:31%;
+    background:#FFFDF7;border:1.5px solid #E7D9BE;border-radius:12px;padding:6px 8px;
+    font-size:11.5px;font-weight:800;color:#4A3F31;line-height:1.3;letter-spacing:-.02em;
+    text-align:center;white-space:normal;word-break:keep-all;box-shadow:0 4px 12px rgba(70,58,42,.18);
+    pointer-events:none;opacity:0;transform-origin:24% 100%;transform:translateY(8px) scale(.86)}
+  .bubble::after{content:"";position:absolute;left:24%;bottom:-7px;width:0;height:0;
+    border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:8px solid #FFFDF7}
+  .bubble.show{animation:bubblePop 2.5s cubic-bezier(.2,.9,.22,1) forwards}
+  @keyframes bubblePop{
+    0%{opacity:0;transform:translateY(9px) scale(.7)}
+    10%{opacity:1;transform:translateY(-2px) scale(1.07)}
+    18%{transform:translateY(0) scale(1)}
+    84%{opacity:1;transform:translateY(0) scale(1)}
+    100%{opacity:0;transform:translateY(-6px) scale(.98)}
   }
   .seat-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;color:var(--muted);font-weight:700;margin:2px 0 10px}
   .seat-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -346,6 +425,7 @@
     .sub{max-width:132px;font-size:10.5px}
     .btn{font-size:13px}
     .avatar .tag{font-size:9.5px;padding:1px 6px}
+    .bubble{font-size:10.5px;padding:6px 8px}
   }
 </style>
 </head>
@@ -386,15 +466,27 @@
 
     <div class="stage-home" id="stageHome">
     <p class="stage-hint" id="stageHint">편집 중에는 위쪽에 고정된 소파 그림을 보며 조작해요</p>
-    <div class="stage" id="stage" role="img" aria-label="소파 배치 그림: 왼쪽 창가 자리와 안쪽 2인 자리, 오른쪽 앞 1인 모듈">
-      <svg viewBox="0 0 380 264" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <div class="stage lights-on" id="stage" role="group" aria-label="소파 배치 그림: 왼쪽 창가 자리와 안쪽 2인 자리, 오른쪽 앞 1인 모듈. 천장 꼬마전구를 눌러 불을 켜고 끌 수 있어요">
+      <svg viewBox="0 0 380 264" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#EDE3D1"/><stop offset="1" stop-color="#F4ECDC"/>
+          <linearGradient id="ceilGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFDF9"/><stop offset=".72" stop-color="#F7F5F0"/><stop offset="1" stop-color="#EFEDE7"/>
+          </linearGradient>
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FBFBF9"/><stop offset=".42" stop-color="#F2F2EF"/><stop offset=".78" stop-color="#ECECE9"/><stop offset="1" stop-color="#E5E5E2"/>
           </linearGradient>
           <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#E1D3B9"/><stop offset=".5" stop-color="#EBDFC9"/><stop offset="1" stop-color="#F3EBDB"/>
+            <stop offset="0" stop-color="#F5F4F1"/><stop offset=".3" stop-color="#EFEFEB"/><stop offset="1" stop-color="#E2E2DE"/>
           </linearGradient>
+          <radialGradient id="bulbGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#FFDA7C" stop-opacity=".9"/><stop offset=".5" stop-color="#FFCF64" stop-opacity=".3"/><stop offset="1" stop-color="#FFC64E" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="warmthGrad" cx=".5" cy=".02" r=".95">
+            <stop offset="0" stop-color="#FFE0A2" stop-opacity=".3"/><stop offset=".42" stop-color="#FFE8BA" stop-opacity=".11"/><stop offset="1" stop-color="#FFF0D2" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="marbleSoft" x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation="4.5"/>
+          </filter>
           <linearGradient id="glassGrad" x1="0" y1="0" x2="0.5" y2="1">
             <stop offset="0" stop-color="#C9DFEB"/><stop offset=".5" stop-color="#E4EFF3"/><stop offset="1" stop-color="#F2EBDD"/>
           </linearGradient>
@@ -418,10 +510,42 @@
           </linearGradient>
         </defs>
 
-        <!-- 벽 · 바닥 -->
-        <rect x="0" y="0" width="380" height="186" fill="url(#wallGrad)"/>
+        <g aria-hidden="true">
+        <!-- 천장 (코브 조명 라인) -->
+        <rect x="0" y="0" width="380" height="22" fill="url(#ceilGrad)"/>
+        <rect class="cove" x="0" y="20.2" width="380" height="2.4" fill="#FFEFC6"/>
+
+        <!-- 대리석 아트월 (화이트·라이트그레이 결) -->
+        <rect x="0" y="22" width="380" height="164" fill="url(#wallGrad)"/>
+        <g filter="url(#marbleSoft)" fill="none" stroke-linecap="round">
+          <path d="M-10 62C56 38 110 92 172 72c52-16 84 26 134 18 32-5 58 10 88 2" stroke="#C8CDCB" stroke-width="10" opacity=".5"/>
+          <path d="M-10 142C52 120 122 162 192 140c60-18 102 8 200 2" stroke="#D0D4D2" stroke-width="13" opacity=".55"/>
+          <path d="M120 22c14 30 2 58 12 84 8 22-2 44 6 60" stroke="#CFD3D1" stroke-width="8" opacity=".4"/>
+        </g>
+        <g fill="none" stroke="#ADB4B1" stroke-linecap="round">
+          <path d="M-6 34C46 62 96 52 150 84c46 27 82 20 120 44 30 19 66 14 116 10" stroke-width="1.7" opacity=".55"/>
+          <path d="M-4 128c52-18 90 8 132 2 40-6 60 18 100 14 36-4 62 12 92 8" stroke-width="1.4" opacity=".45"/>
+          <path d="M20 22c22 26 12 54 34 76 18 18 12 44 26 64" stroke-width="1.2" opacity=".4"/>
+          <path d="M312 22c-10 22 4 44-8 66-10 18-4 38-14 56" stroke-width="1.2" opacity=".36"/>
+          <path d="M96 22c10 30 4 58 18 84" stroke-width="1" opacity=".34"/>
+          <path d="M240 96c18 18 30 34 54 42" stroke-width="1" opacity=".3"/>
+          <path d="M140 60c14 6 22 16 34 20" stroke-width=".9" opacity=".28"/>
+          <path d="M300 150c14-8 28-4 40-12" stroke-width=".9" opacity=".28"/>
+          <path d="M64 96c10 6 16 16 26 18M250 36c8 8 18 10 26 18M180 130c10 4 16 12 26 12" stroke-width=".8" opacity=".24"/>
+        </g>
+        <path d="M0 104h380" stroke="#DEDFDC" stroke-width=".8" opacity=".5"/>
+        <path d="M252 22v164" stroke="#E1E2DF" stroke-width=".7" opacity=".4"/>
+        <path d="M0 184.4h380" stroke="#D5D6D2" stroke-width="1.2"/>
+
+        <!-- 포세린 타일 바닥 (원근감 줄눈) -->
         <rect x="0" y="186" width="380" height="78" fill="url(#floorGrad)"/>
-        <path d="M0 186h380" stroke="#DBCDB3" stroke-width="1"/>
+        <g stroke="#D1D2CE" stroke-width="1" fill="none" opacity=".9">
+          <path d="M0 195h380"/><path d="M0 206h380"/><path d="M0 220h380"/>
+          <path d="M0 238h380"/><path d="M0 260h380"/>
+          <path d="M190 186L-34 264"/><path d="M190 186L66 264"/><path d="M190 186L146 264"/>
+          <path d="M190 186L226 264"/><path d="M190 186L306 264"/><path d="M190 186L420 264"/>
+        </g>
+        <path d="M0 186h380" stroke="#D5D6D2" stroke-width="1"/>
 
         <!-- 창가 (왼쪽) -->
         <rect x="3" y="14" width="57" height="158" rx="8" fill="#F3EBDC" stroke="#D8CBBA" stroke-width="1.3"/>
@@ -434,20 +558,20 @@
         <path d="M62 16 C66 44 63 70 67 98 C71 126 64 154 67 176" stroke="#EDE5D4" stroke-width="1" fill="none"/>
         <line x1="0" y1="10" x2="78" y2="10" stroke="#C9BCA5" stroke-width="2.6" stroke-linecap="round"/>
         <circle cx="78" cy="10" r="3.2" fill="#C9BCA5"/>
-        <text x="30" y="194" text-anchor="middle" font-size="8.4" font-weight="800" fill="#9F927B" letter-spacing=".4">창가</text>
+        <text x="30" y="194" text-anchor="middle" font-size="8.4" font-weight="800" fill="#8E8B83" letter-spacing=".4">창가</text>
 
         <!-- 그림자 -->
         <ellipse cx="162" cy="192" rx="120" ry="12" fill="#8F7E5F" opacity=".16"/>
         <ellipse cx="326" cy="248" rx="52" ry="9" fill="#8F7E5F" opacity=".14"/>
 
-        <!-- 2인 본체 (등받이는 아담하게 낮춥 · 좌석 폭은 넓게) -->
-        <rect x="56" y="50" width="216" height="36" rx="14" fill="url(#backGrad)"/>
-        <rect x="60" y="48" width="208" height="9" rx="4.5" fill="#E6DCC6" opacity=".7"/>
-        <rect x="62" y="55" width="96" height="31" rx="10" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
-        <rect x="168" y="55" width="96" height="31" rx="10" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
-        <path d="M66 60c8-4 22-4 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
-        <path d="M172 60c8-4 22-4 30 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>
-        <path d="M64 85h196" stroke="#BFAF90" stroke-width="2.4" opacity=".55"/>
+        <!-- 2인 본체 (등받이는 훨씬 낮고 아담하게 · 좌석 폭은 넓게) -->
+        <rect x="56" y="64" width="216" height="24" rx="12" fill="url(#backGrad)"/>
+        <rect x="60" y="62" width="208" height="7" rx="3.5" fill="#E6DCC6" opacity=".7"/>
+        <rect x="62" y="66" width="96" height="20" rx="9" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
+        <rect x="168" y="66" width="96" height="20" rx="9" fill="url(#backCushion)" stroke="#CFC1A5" stroke-width="1"/>
+        <path d="M68 71c8-3 20-3 28 0" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity=".8"/>
+        <path d="M174 71c8-3 20-3 28 0" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity=".8"/>
+        <path d="M64 86h196" stroke="#BFAF90" stroke-width="2.2" opacity=".5"/>
 
         <rect x="56" y="80" width="216" height="66" rx="14" fill="#E7DCC4"/>
         <rect x="60" y="84" width="98" height="54" rx="12" fill="url(#seatGrad)" stroke="#CFC1A5" stroke-width="1"/>
@@ -463,11 +587,11 @@
         <path d="M78 160 L71 182" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
         <path d="M250 160 L257 182" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
 
-        <!-- 왼쪽 팔걸이: 좌석보다 살짝만 높은 낮고 넓은 쿠션형 (높은 기둥 제거) -->
-        <rect x="46" y="70" width="30" height="84" rx="14" fill="url(#armGrad)" stroke="#C3B396" stroke-width="1"/>
-        <rect x="42" y="62" width="38" height="22" rx="11" fill="#F2EAD8" stroke="#D5C7AD" stroke-width="1"/>
-        <path d="M74 72v80" stroke="#BCAC8F" stroke-width="1.4" opacity=".55"/>
-        <path d="M76 74c2 12 2 58 0 74" stroke="#8F7E5F" stroke-width="4" opacity=".07" fill="none"/>
+        <!-- 왼쪽 팔걸이: 좌석 쿠션 위에 살짝만 얹힌 넓적한 낮은 팔받침(기둥 없음) -->
+        <rect x="42" y="88" width="38" height="52" rx="12" fill="url(#armGrad)" stroke="#C3B396" stroke-width="1"/>
+        <rect x="34" y="78" width="52" height="18" rx="9" fill="#F2EAD8" stroke="#D5C7AD" stroke-width="1"/>
+        <path d="M36 97h48" stroke="#BCAC8F" stroke-width="1.4" opacity=".4"/>
+        <path d="M38 82c12-2 34-2 44 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" opacity=".65"/>
 
         <!-- 1인 모듈 (오른쪽 앞 · 안쪽을 바라봄 · 2인 본체와 살짝 띄움) -->
         <rect x="276" y="114" width="94" height="104" rx="16" fill="#E7DCC4"/>
@@ -483,22 +607,59 @@
         <path d="M360 230 L367 252" stroke="#2E2E31" stroke-width="5" stroke-linecap="round"/>
 
         <!-- TV (정면 방향 안내) -->
-        <text x="190" y="248" text-anchor="middle" font-size="8.4" font-weight="800" fill="#9F927B" letter-spacing=".6">TV</text>
-        <rect x="134" y="252" width="112" height="6" rx="3" fill="#3A3A3E" opacity=".26"/>
+        <text x="190" y="248" text-anchor="middle" font-size="8.4" font-weight="800" fill="#8E8B83" letter-spacing=".6">TV</text>
+        <rect x="134" y="252" width="112" height="6" rx="3" fill="#3A3A3E" opacity=".22"/>
+        </g>
+
+        <!-- 천장 꼬마전구 (v1.4) — 누르면 불 켜기/끄기 -->
+        <g id="bulbs" role="button" tabindex="0" aria-pressed="true" aria-label="천장 꼬마전구 불 끄기">
+          <rect x="0" y="0" width="380" height="36" fill="#FFFFFF" fill-opacity=".001" pointer-events="all"/>
+          <path d="M-2 4Q190 22 382 4" fill="none" stroke="#CBBDA4" stroke-width="1.1"/>
+          <g class="bulb-item">
+            <path d="M96 10.8v4.5" stroke="#CBBDA4" stroke-width=".9"/>
+            <circle class="bulb-halo" cx="96" cy="19.4" r="8" fill="url(#bulbGlow)"/>
+            <circle class="bulb" cx="96" cy="17.3" r="3.1" fill="#FFE6A0" stroke="#E6C077" stroke-width=".7"/>
+          </g>
+          <g class="bulb-item">
+            <path d="M148 12.6v4.5" stroke="#CBBDA4" stroke-width=".9"/>
+            <circle class="bulb-halo" cx="148" cy="21.2" r="8" fill="url(#bulbGlow)"/>
+            <circle class="bulb" cx="148" cy="19.1" r="3.1" fill="#FFE6A0" stroke="#E6C077" stroke-width=".7"/>
+          </g>
+          <g class="bulb-item">
+            <path d="M198 13v4.6" stroke="#CBBDA4" stroke-width=".9"/>
+            <circle class="bulb-halo" cx="198" cy="21.7" r="8" fill="url(#bulbGlow)"/>
+            <circle class="bulb" cx="198" cy="19.6" r="3.1" fill="#FFE6A0" stroke="#E6C077" stroke-width=".7"/>
+          </g>
+          <g class="bulb-item">
+            <path d="M250 12.1v4.5" stroke="#CBBDA4" stroke-width=".9"/>
+            <circle class="bulb-halo" cx="250" cy="20.7" r="8" fill="url(#bulbGlow)"/>
+            <circle class="bulb" cx="250" cy="18.6" r="3.1" fill="#FFE6A0" stroke="#E6C077" stroke-width=".7"/>
+          </g>
+          <g class="bulb-item">
+            <path d="M306 9.7v4.5" stroke="#CBBDA4" stroke-width=".9"/>
+            <circle class="bulb-halo" cx="306" cy="18.3" r="8" fill="url(#bulbGlow)"/>
+            <circle class="bulb" cx="306" cy="16.2" r="3.1" fill="#FFE6A0" stroke="#E6C077" stroke-width=".7"/>
+          </g>
+        </g>
+
+        <!-- 조명 톤 (켜짐: 은은한 온기 / 꺼짐: 차분한 실내) -->
+        <rect class="warmth" x="0" y="0" width="380" height="264" fill="url(#warmthGrad)" pointer-events="none"/>
+        <rect class="calm" x="0" y="0" width="380" height="264" fill="#59637A" fill-opacity=".14" pointer-events="none"/>
       </svg>
 
       <div class="avatar" id="avA" data-child="a">
-        <div class="char"><div class="body" data-kind="kid"></div><div class="face" data-face="a"></div></div>
+        <div class="char"><div class="anim"><div class="body" data-kind="kid"></div><div class="face" data-face="a"></div></div></div>
         <div class="tag">윤슬</div>
       </div>
       <div class="avatar" id="avB" data-child="b">
-        <div class="char"><div class="body" data-kind="kid"></div><div class="face" data-face="b"></div></div>
+        <div class="char"><div class="anim"><div class="body" data-kind="kid"></div><div class="face" data-face="b"></div></div></div>
         <div class="tag">한슬</div>
       </div>
       <div class="avatar" id="avC" data-child="c">
-        <div class="char"><div class="body" data-kind="dog"></div><div class="face" data-face="c"></div></div>
+        <div class="char"><div class="anim"><div class="body" data-kind="dog"></div><div class="face" data-face="c"></div></div></div>
         <div class="tag">시츄</div>
       </div>
+      <div class="bubble" id="chachaBubble" role="status" aria-live="polite" hidden></div>
     </div>
     </div>
 
@@ -607,7 +768,7 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.3 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.4 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
@@ -846,10 +1007,15 @@
         '<path d="M26.5 79.6c12 3 35 3 47 0" stroke="#FFFFFF" stroke-width="2" opacity=".5" fill="none" stroke-linecap="round"/>';
 
     var armColor = isBoy ? c.shirt : c.outer;
-    var arms = '<path d="M33 57c-4 3-6 8-6 14l1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="28.5" cy="81" r="4" fill="' + c.skin + '"/>' +
-      '<path d="M67 57c4 3 6 8 6 14l-1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="71.5" cy="81" r="4" fill="' + c.skin + '"/>';
+    /* 양팔을 어깨 기준 그룹으로 분리 — 클릭하면 덩실덩실 흔들린다(v1.4) */
+    var arms = '<g class="arm arm-l">' +
+        '<path d="M33 57c-4 3-6 8-6 14l1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<circle cx="28.5" cy="81" r="4" fill="' + c.skin + '"/>' +
+      '</g>' +
+      '<g class="arm arm-r">' +
+        '<path d="M67 57c4 3 6 8 6 14l-1 6" stroke="' + armColor + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<circle cx="71.5" cy="81" r="4" fill="' + c.skin + '"/>' +
+      '</g>';
     return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-kind="kid" aria-hidden="true">' +
       '<ellipse cx="50" cy="95" rx="26" ry="4" fill="#8F7E5F" opacity=".16"/>' +
       backHair + legs + torso + bottom + arms +
@@ -1200,6 +1366,81 @@
   };
   var charSel = "a";
 
+  /* ============================================================
+     v1.4: 천장 꼬마전구 · 캐릭터 클릭 재미 요소
+     불 켜짐/꺼짐 상태는 기존 저장 데이터(chassiSofa.v1)와 완전히 분리된
+     chassiSofa.v14.lights 에만 적는다. 사진·이름·이력·transform 은 건드리지 않는다.
+     ============================================================ */
+  var LIGHTS_KEY = "chassiSofa.v14.lights";
+  var lightsOn = true;
+  var danceTimers = {};
+  var bubbleTimer = null;
+
+  function readLightsPref() {
+    try {
+      var v = localStorage.getItem(LIGHTS_KEY);
+      if (v === "0") return false;
+      if (v === "1") return true;
+    } catch (e) { /* 저장이 막힌 브라우저 */ }
+    return true; /* 처음엔 불 켜짐 */
+  }
+  function applyLights(on, persist) {
+    lightsOn = !!on;
+    var stage = $("stage");
+    if (stage) {
+      stage.classList.toggle("lights-on", lightsOn);
+      stage.classList.toggle("lights-off", !lightsOn);
+    }
+    var g = $("bulbs");
+    if (g) {
+      g.setAttribute("aria-pressed", lightsOn ? "true" : "false");
+      g.setAttribute("aria-label", lightsOn ? "천장 꼬마전구 불 끄기" : "천장 꼬마전구 불 켜기");
+    }
+    if (persist) {
+      try { localStorage.setItem(LIGHTS_KEY, lightsOn ? "1" : "0"); } catch (e) { /* noop */ }
+    }
+  }
+  function toggleLights() { applyLights(!lightsOn, true); }
+
+  function danceChar(id) {
+    var node = document.getElementById("av" + id.toUpperCase());
+    if (!node) return;
+    node.classList.remove("char-dance");
+    void node.offsetWidth; /* 같은 클래스를 다시 붙여도 처음부터 추게 */
+    node.classList.add("char-dance");
+    clearTimeout(danceTimers[id]);
+    danceTimers[id] = setTimeout(function () { node.classList.remove("char-dance"); }, 1850);
+  }
+  function dogBob() {
+    var node = document.getElementById("avC");
+    if (!node) return;
+    node.classList.remove("char-bob");
+    void node.offsetWidth;
+    node.classList.add("char-bob");
+    clearTimeout(danceTimers.c);
+    danceTimers.c = setTimeout(function () { node.classList.remove("char-bob"); }, 1500);
+  }
+  /* 기본 이름이 「시츄」로 남아 있으면 말풍선은 가족이 부르는 「차차」로 */
+  function dogCallName() { return nameOf("c") === "시츄" ? "차차" : nameOf("c"); }
+  function showChachaBubble() {
+    var b = $("chachaBubble");
+    if (!b) return;
+    b.textContent = dogCallName() + " 만지지 말고 집중해";
+    clearTimeout(bubbleTimer);
+    b.hidden = false;
+    b.classList.remove("show");
+    void b.offsetWidth;
+    b.classList.add("show");
+    bubbleTimer = setTimeout(function () {
+      b.classList.remove("show");
+      b.hidden = true;
+    }, 2500);
+  }
+  function reactToTap(id) {
+    if (id === "c") { showChachaBubble(); dogBob(); }
+    else danceChar(id);
+  }
+
   function seatFor(id) {
     if (id === "c") return SEATS.module;
     return SEATS[pending.left === id ? "left" : "right"];
@@ -1507,11 +1748,13 @@
     CHAR_IDS.forEach(function (id) {
       var node = document.getElementById("av" + id.toUpperCase());
       if (!node) return;
-      var dragging = false, moved = false, start = null;
+      var dragging = false, moved = false, start = null, tapStart = null;
 
       node.addEventListener("pointerdown", function (e) {
-        if (!panelOpen) return; /* 보기 모드에서는 캐릭터 드래그 잠금 */
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        tapStart = { x: e.clientX, y: e.clientY };
+        node.removeAttribute("data-tap-moved");
+        if (!panelOpen) return; /* 보기 모드에서는 캐릭터 드래그 잠금(탭만) */
         var t = state.children[id].transform || defaultTransform(id);
         var box = $("stage").getBoundingClientRect();
         start = { x: e.clientX, y: e.clientY, dx: t.dx, dy: t.dy, w: box.width || 320, h: box.height || 222 };
@@ -1521,6 +1764,15 @@
         try { node.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
         e.preventDefault();
       });
+
+      /* 보기 모드에서 캐릭터를 끌듯 문지르면 댄스가 터지지 않도록 10px 이상 움직임은 탭이 아니다 */
+      node.addEventListener("pointerup", function (e) {
+        if (!tapStart) return;
+        var mx = e.clientX - tapStart.x, my = e.clientY - tapStart.y;
+        if (Math.sqrt(mx * mx + my * my) > 10) node.setAttribute("data-tap-moved", "1");
+        tapStart = null;
+      });
+      node.addEventListener("pointercancel", function () { tapStart = null; });
 
       node.addEventListener("pointermove", function (e) {
         if (!dragging || !start) return;
@@ -2204,6 +2456,27 @@
     bindSliderTouch();
     bindCrop();
 
+    /* v1.4: 보기 모드 캐릭터 클릭(덩실덩실·말풍선) — 드래그는 bindDrag가 편집 중에만 허용 */
+    CHAR_IDS.forEach(function (id) {
+      var node = document.getElementById("av" + id.toUpperCase());
+      if (!node) return;
+      node.addEventListener("click", function () {
+        if (panelOpen) return; /* 편집 중에는 클릭 재미요소 대신 끌기·선택만 */
+        if (node.getAttribute("data-tap-moved") === "1") { node.removeAttribute("data-tap-moved"); return; }
+        reactToTap(id);
+      });
+    });
+    /* v1.4: 천장 꼬마전구 탭/클릭 + 키보드(Enter·Space) */
+    var bulbs = $("bulbs");
+    if (bulbs) {
+      bulbs.addEventListener("click", toggleLights);
+      bulbs.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        toggleLights();
+      });
+    }
+
     $("btnCharEdit").addEventListener("click", function () { openPanel(!panelOpen); });
     $("charTabs").addEventListener("click", function (e) {
       var b = e.target.closest(".char-tab");
@@ -2362,6 +2635,7 @@
      부팅
      ============================================================ */
   async function boot() {
+    applyLights(readLightsPref(), false); /* v1.4: 천장 꼬마전구 상태 복원 */
     bind();
     syncFromState(); /* 기본값으로 먼저 한 번 그린다 */
     try {
@@ -2378,7 +2652,7 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
-    version: "1.3",
+    version: "1.4",
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
@@ -2388,7 +2662,20 @@
     panelOpen: function () { return panelOpen; },
     panelChar: function () { return charSel; },
     crop: function () { return { open: layers.indexOf("cropLayer") >= 0, zoom: crop.zoom, rot: crop.rot, id: crop.id }; },
-    layers: function () { return layers.slice(); }
+    layers: function () { return layers.slice(); },
+    /* v1.4 */
+    lights: function () { return lightsOn; },
+    toggleLights: toggleLights,
+    bubble: function () {
+      var b = $("chachaBubble");
+      return { open: !!b && !b.hidden && b.classList.contains("show"), text: b ? b.textContent : "" };
+    },
+    dancing: function () {
+      return CHAR_IDS.filter(function (id) {
+        var n = document.getElementById("av" + id.toUpperCase());
+        return !!n && n.classList.contains("char-dance");
+      });
+    }
   };
 
   boot();
