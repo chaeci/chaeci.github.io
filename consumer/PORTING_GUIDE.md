@@ -1,8 +1,8 @@
-# 채씨네 알뜰소비장터 v2.3 — 내부 서버 포팅 가이드
+# 채씨네 알뜰소비장터 v2.8 — 내부 서버 포팅 가이드
 
 > 대상: `chaeci.github.io/consumer` (단일 HTML + localStorage) → 사내/개인 서버
 > (Nginx + FastAPI + SQLite) 이관
-> 작성: 2026-11-29 · 앱 버전 v2.7 (2026-11-30)
+> 작성: 2026-11-29 · 앱 버전 v2.8 (2026-11-30)
 
 이 문서는 지금 GitHub Pages에서 도는 **한 파일짜리 앱**(`consumer/index.html`)을
 성준 님 내부 서버(Ubuntu + Nginx + Python)로 옮길 때 필요한 **아키텍처·데이터 모델·API 명세·
@@ -47,6 +47,34 @@
 | 구매 이력 필터 | 상단은 **날짜(시작~종료) + 검색어**만, 조회 결과 바로 위에 **온·오프라인 + 카테고리** 2개만 콤팩트하게. **포인트 전체/사용/미사용 필터 제거** | `GET /api/records`의 `point` 쿼리 파라미터는 더 이상 쓰지 않음(무시하거나 삭제) |
 | 가격 감시(설계) | 앱 UI에는 넣지 않음. 메인은 **뽐뿌·알구몬 같은 핫딜 게시판 키워드 감시 + 텔레그램 알림**(§8), 보조로 구매 URL 현재가 재확인(역대 최저가 ±5%). 테이블·스케줄러·봇 차단 주의사항은 §8 | 신규 테이블 `hotdeal_watches`·`hotdeal_alerts`(메인), `price_watch`·`price_history`(보조), `GET /api/hotdeal/alerts`, `GET /api/watch/alerts` |
 
+### v2.4 변경점 (2026-11-30)
+
+핫딜 감지의 **앱 화면·설정**이 생겼습니다(서버 구조는 §8 그대로). 포팅 시 `products.watch`와 `alertConfig`를 서버 설정으로 옮깁니다.
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 제품별 감지 설정 | 제품 모달에 `감지 ON/OFF`·`감지 키워드`(쉼표 구분)·`제외 키워드`·`기준단가(비교 기준 단위당)` 입력. 내 역대 최저가·최근 단가를 보여 주고 `⬇ 최저가로 채우기` 제공 | `products`에 `watch_on INTEGER`, `watch_keywords TEXT`, `watch_exclude TEXT`, `watch_max_unit_price INTEGER`(또는 `hotdeal_watches`로 정규화) |
+| 알림 설정 서브탭 | `코드 관리` 4번째 서브탭: 전체 알림 `/OFF`, 텔레그램 봇 토큰·챗 ID(브라우저 테스트용), 방해 금지 시간(자정 넘김), 감지 주기, 대상 게시판 | `alertConfig`를 `settings` 테이블(키·값 JSON) 또는 컬럼으로. 토큰은 `.env`로만 |
+| 감지 규칙 시뮬레이터 | 제목·테스트 시각을 넣고 `가격 파싱 → 규격 환산 → 제품 매칭 → 기준단가 → 방해 금지`를 화면에서 판정 | `POST /api/hotdeal/check`(§8.11)가 같은 순서로 판정 |
+
+### v2.5 변경점 (2026-11-30)
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 감지 주기 선택 | `1 / 3 / 5 / 10 / 15 / 30 / 60분` 중 선택(기본 15분) | 스케줄러 주기와 같은 값 사용(§8.1) |
+| 전체 알림 OFF | OFF여도 판정 테스트는 끝까지 하고 `텔레그램 발송만 끔`으로 표시 | `POST /api/hotdeal/check`는 `dryRun` 개념으로 항상 판정 반환 |
+| 감지 제품 → 시뮬레이터 | 감지 대상 목록의 제품을 누르면 그 제품 기준으로 시뮬레이터를 채움 | 프런트 전용 |
+| 네이버 스타일 달력 | 구매일·이력 기간을 월/년 이동 달력으로 선택 | 프런트 전용 |
+| 품목 행 슬림화 | 품목 행을 2줄로 줄이고 `초기화`를 탭 아래 고정 바로 이동 | 프런트 전용 |
+
+### v2.6 변경점 (2026-11-30)
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| ⚙️ 환경설정 분리 | 메인 탭을 `기록 / 리포트 / 구매 이력` 3개로 두고, `⚙️`가 제품코드·구매처·카테고리·알림 설정 4서브탭 + 데이터 관리를 **레이어**로 연다. 뒤로가기·`← 돌아가기`로 직전 메인 탭 복귀 | 프런트 전용 |
+| 판정 결과 링크 | 결과 카드에 `뽐뿌 핫딜에서 직접 확인하기 ↗`·`내 제품 리포트 보기 →`·`제품 수정` | 프런트 전용 |
+| 시뮬레이터 제목 | 등록한 키워드 + 비교 기준단위 1단위로만 생성(`[쿠팡]`·`× 6입` 같은 임의 표기 제거) | 프런트 전용 |
+
 ### v2.7 변경점 (2026-11-30)
 
 화면·검증만 바뀌었습니다. **데이터 구조와 API는 v2.6과 동일**해서 서버에서 맞출 것은 없습니다.
@@ -58,9 +86,24 @@
 | 품목 행(오프라인 3줄) | **온라인**은 v2.6 그대로 2줄(`수량 [ ] [단위] × [ ] 개 \| 금액 [ ] 원`). **오프라인**은 2줄=수량, **3줄=`금액 [ ] 원 \| 할인 [ ] 원`** 을 2칸 균등 그리드로 나란히 둔다(할인은 오프라인 전용, 온라인으로 바꾸면 값 0 + 줄 자체가 사라짐 → 행 재렌더) | 프런트 전용 |
 | 상단 바 고정 | 헤더(`.appbar`: 브랜드 + 탭 + 기록 도구 바)를 `position:sticky` → **`position:fixed`** 로 바꾸고, 실제 높이를 `--hdr-h` 로 재서 `body{padding-top:var(--hdr-h)}` 에 반영한다(`syncHeaderHeight()` + `ResizeObserver`). 신규/수정 모드·구매처 선택·영수증 박스 여닫기·맨 아래 스크롤에서도 항상 상단 고정 | 프런트 전용(포팅 시 레이아웃도 동일하게) |
 
+### v2.8 변경점 (2026-11-30)
+
+감지 규칙의 **기준**이 실제 뽐뿌 동작에 맞춰졌습니다. 데이터 구조에는 `alertConfig.lookbackMultiplier` 하나가 늘었고, 서버 스케줄러는 **조회 범위·중복 방지**를 반드시 같이 맞춰야 합니다(§8.1·§8.11).
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 가짜 가격 자동 채움 제거 | 감지 대상 카드를 누르면 **등록 키워드의 `,`를 공백으로 바꾼 문자열만** 시뮬레이터 제목에 넣는다(`난각번호1번, 유정란` → `난각번호1번 유정란`). 임의 가격(`기준가 × 0.85` 꼴)을 만들지 않고, 가격·수량은 사용자가 직접 넣는다 | 프런트 전용 |
+| 정적 웹앱 고지 | 시뮬레이터에 「정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다. 실제 최근 7일 조회는 서버 포팅 후 동작합니다.」를 상시 표시 | 프런트 전용(서버 포팅 후 이 문구 교체) |
+| 뽐뿌 링크 = 키워드 전체 | 첫 키워드만이 아니라 **등록 키워드 전체**를 공백(→ `+`) AND 로 넘긴다: `m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword=<encodeURIComponent(키워드).replace(/%20/g,'+')>` | 알림 본문 `link`도 같은 형식(§8.11 `ppomppu_search_url`) |
+| 판정 테스트 = 최근 7일 | 시뮬레이터에 **게시글 작성 시점**(방금 전 / 1일 / 3일 / 6일 / 7일 / 8일 전) 선택기를 두고 **최근 7일(7×24h) 이내 글만** 통과. 8일 전은 `⏭ 최근 7일 초과 글`로 탈락 사유 표시 | `POST /api/hotdeal/check`의 `since = now - 7d`(§8.11) |
+| 스케줄러 조회 범위 | `lookback_sec = interval_sec × 1.5` (1분 → 90초, 15분 → 22분 30초, 1시간 → 90분). 실행 오차로 글을 놓치지 않기 위한 여유 | `alertConfig.lookbackMultiplier`(기본 `1.5`)를 `hotdeal_watches`/`settings`에 저장하고 스케줄러가 같은 값을 씀 |
+| 중복 알림 방지 | 같은 게시글 ID는 한 번만 발송. 앱 안내에도 「동일 게시글 ID 중복 알림 제외」 표기 | `sent_alerts(source, post_id)` UNIQUE + `hotdeal_alerts` 발송 로그(§8.2) |
+| 설정 저장 | `alertConfig.lookbackMultiplier: 1.5`를 export/import 백업에 포함(없는 백업은 1.5로 보정) | `GET/PUT /api/settings`에도 같은 키 |
+| 달걀 `20구` 환산 | 판정 파서가 `20구`·`60구`를 개수로 인식(20구 8,990원 → 450원/개). 뽐뿌 실제 난각번호 글 제목으로 확인 | 서버 `unit_price()`도 `구` 단위를 개수로 취급 |
+
 ---
 
-## 1. 지금 구조 (v2.7)
+## 1. 지금 구조 (v2.8)
 
 ```
 consumer/index.html
@@ -709,7 +752,7 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 * **구매처 연동**: 기록 화면은 **검색 입력 + 자동완성 팝오버 + 「+ 신규」** 한 줄. 구분(온·오프라인)은 고른 구매처의 `channel`을 따라가고, 미등록 이름만 토글로 고른다. 저장 시 미등록 구매처는 `stores`에 자동 등록.
 * **환경설정 분리(v2.6)**: 메인 탭은 **기록 / 리포트 / 구매 이력** 3개. 헤더 오른쪽 `⚙️`가 `#panel-codes`(4서브탭 + 데이터 관리)를 **레이어**로 열고, 뒤로가기(`popstate`)·`← 돌아가기`로 직전 메인 탭에 복귀한다. 서브탭 전환도 히스토리 한 칸으로 쌓여 뒤로가기에서 직전 서브탭으로 돌아온다. 헤더의 JSON ⬇/⬆ 아이콘은 데이터 관리 안으로 합쳤다.
 * **품목 행(v2.7)**: 1줄=제품 검색·선택·`+`(신규)·`✎`(제품 수정)·`✕`. **온라인 2줄**=`수량 [ ] [단위] × [ ] 개 | 금액 [ ] 원`, **오프라인 3줄**=수량 줄 + `금액 [ ] 원 | 할인 [ ] 원`(2칸 균등, 할인은 오프라인 전용 — 온라인으로 바뀌면 값 0으로 비우고 줄을 없앤다).
-* **감지 규칙 시뮬레이터(v2.7)**: 제목은 등록한 **감지 키워드 + 비교 기준단위 1단위 + 가격**으로만 생성(`[쿠팡]`·`× 6입` 같은 임의 표기 없음). 판정 결과 카드로 **자동 스크롤**하고 `🕒 방금 판정 완료 · HH:MM:SS` 배지 + 1초 하이라이트를 준다. 판정 결과에 **뽐뿌 키워드 검색 직링크**(`m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword=…`)와 **내 제품 리포트 보기 →**·**제품 수정** 바로가기를 붙인다.
+* **감지 규칙 시뮬레이터(v2.8)**: 감지 대상 카드를 누르면 **등록 키워드의 `,`를 공백으로 바꾼 문자열만** 제목에 넣는다(가짜 가격 없음). ①~③ 예시 버튼만 규칙 확인용 **가상 가격**을 붙인다. 시뮬레이터에는 「정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다(실제 최근 7일 조회는 서버 포팅 후 동작)」를 상시 표시하고, **게시글 작성 시점(최근 7일 이내만 통과)** 선택기로 `⏭ 최근 7일 초과 글`을 걸러 낸다. 판정 결과는 자동 스크롤 + `🕒 방금 판정 완료 · HH:MM:SS` 배지 + 1초 하이라이트로 보여 주고, **뽐뿌 키워드 검색 직링크**(`keyword=` + 키워드 전체를 공백 AND)와 **내 제품 리포트 보기 →**·**제품 수정**을 붙인다. 감지 주기 아래에는 `주기 × 1.5배` 조회 범위(1분 → 1분 30초)와 「동일 게시글 ID 중복 알림 제외」를 표시한다.
 * **상단 바(v2.7)**: 헤더는 `position:fixed` + `body{padding-top:var(--hdr-h)}`. 탭·기록 도구 바 표시/숨김에 맞춰 높이를 다시 재므로 어느 상태에서도 본문이 바 밑에서 시작한다.
 * **카테고리 코드화(v2.3)**: `코드 관리` 3서브탭(제품코드·구매처·카테고리). `카테고리 관리`에서 추가·이름 수정·삭제하고, 이름을 바꾸면 제품 카테고리와 이력 필터가 함께 바뀐다. 사용 중인 카테고리는 **대체 카테고리로 옮긴 뒤** 삭제. 제품 모달의 카테고리 `<select>`와 이력의 카테고리 필터가 같은 `db.categories`를 본다.
 * **구매 이력 필터(v2.3)**: 상단은 **날짜 + 검색어**, 결과 바로 위에 **온·오프라인 + 카테고리** 2개만. 포인트 사용/미사용 필터는 없다.
@@ -723,31 +766,37 @@ curl -s -H "Authorization: Bearer $CONSUMER_TOKEN" https://consumer.example.com/
 
 ---
 
-## 8. 핫딜 게시판 키워드 감시 + 텔레그램 알림 (v2.3 메인 자동화)
+## 8. 핫딜 게시판 키워드 감시 + 텔레그램 알림 (v2.3 메인 자동화 · v2.8 기준)
 
 > **방향 전환**: 내가 산 상품 URL을 계속 다시 긁는 방식(§8.9 보조안)보다,
-> **뽐뿌·알구몬 같은 핫딜 게시판을 10~30분마다 가볍게 훑어 키워드·기준가에 맞는 글만 텔레그램으로 받는 것**이
-> 훨씬 안정입니다. 가격을 이미 사람이 정리해 올리고, 게시판 목록/RSS 수준이라 봇 차단 부담도 적습니다.
-> 이 감시는 **내부 서버(Ubuntu + Nginx + Python)** 에서 돌고, 앱(`index.html`)에는 아직 UI를 넣지 않습니다
-> (가짜 크롤링·텔레그램 버튼 금지). 앱 연동은 v2.4에서 `GET /api/hotdeal/alerts` 배지로 붙입니다.
+> **뽐뿌·알구몬 같은 핫딜 게시판을 1~30분마다 가볍게 훑어 키워드·기준가에 맞는 글만 텔레그램으로 받는 것**이
+> 훨씬 안정합니다. 가격을 이미 사람이 정리해 올리고, 게시판 목록/RSS 수준이라 봇 차단 부담도 적습니다.
+> 감시는 **내부 서버(Ubuntu + Nginx + Python)** 에서 돌고, 앱(`index.html`)은 v2.4부터 설정·판정 UI만
+> 갖고 있습니다(실제 크롤링·발송은 하지 않음 — §8.11의 `POST /api/hotdeal/check`로 판정만 받는 구조).
 
 ### 8.1 동작 흐름
 
 ```
-[앱/관리자] 감시 키워드 등록        hotdeal_watches (키워드, 상한가, 기준단가, 활성)
-        ↓  10~30분마다 (cron 또는 APScheduler)
-[서버] 뽐뿌 RSS / (가능하면) 목록 조회 — 도메인당 1요청, ETag 사용
+[앱] 제품별 감지 설정                products.watch (on, keywords, exclude, max_unit_price)
+[앱] 알림 설정                      alertConfig (enabled, interval_min, lookback_multiplier=1.5 …)
+        ↓  interval_min 마다 (cron 최소 1분 또는 APScheduler)
+[서버] 뽐뿌 RSS / (수동 테스트는) 모바일 검색 목록 — 도메인당 1요청, ETag 사용
         ↓
-키워드 매칭(제목+요약, 제외어 지원) → 가격 파싱 → 상한가/기준단가 이하인지
+조회 범위 = 지금 - (interval_sec × 1.5)      ← 실행 오차로 글을 놓치지 않기 위한 여유
         ↓
-중복 제외 (source + 게시글 번호/URL UNIQUE) → hotdeal_alerts 기록
+키워드 AND 매칭(쉼표 = 공백) → 제외어 → 가격 파싱 → 20구/용량·묶음 환산 → 기준단가 이하
+        ↓
+중복 제외 (sent_alerts(source, post_id) UNIQUE) → hotdeal_alerts 발송 로그
         ↓
 텔레그램 sendMessage (내부 서버 .env의 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)
 ```
 
-* **감시 주기**: 10~30분(기본 15분). 뽐뿌 RSS는 한 번에 수십 건이라 15분이면 충분합니다.
-* **알림은 한 번만**: 같은 게시글(`source`+`post_key`)은 `UNIQUE`로 막고, 같은 키워드는 쿨다운(기본 6시간)을 둡니다.
-* **가격 없는 글**: `[나눔]`, `[정보]`처럼 가격이 없으면 `max_price` 조건이 있는 감시에서는 건너뜁니다.
+* **감지 주기**: 앱에서 `1 / 3 / 5 / 10 / 15 / 30 / 60분` 중 고른 값(기본 15분). cron은 최소 1분이 한계입니다.
+* **조회 범위 = 주기 × 1.5배**: 1분 → 90초, 3분 → 270초, 15분 → 22분 30초, 60분 → 90분.
+  RSS 항목의 `published`(있을 때)로 `게시글 시각 ≥ 지금 - lookback_sec` 인 글만 본다. `published`가 없으면 RSS 최신 목록을 그대로 쓴다(대신 중복 방지가 중복을 막는다).
+* **알림은 한 번만**: `sent_alerts(source, post_id)`에 먼저 예약(`INSERT OR IGNORE`)해서 **같은 게시글 ID는 두 번 알리지 않는다**.
+  텔레그램 발송이 실패하면 예약 행을 지워 다음 주기에 다시 시도한다. 키워드 쿨다운(기본 6시간, `hotdeal_watches.cooldown_min`)은 그 위에 한 겹 더 둔다.
+* **가격 없는 글**: `[나눔]`, `[정보]`처럼 가격이 없으면 `max_price`/`max_unit_price` 조건이 있는 감시에서는 건너뛴다.
 
 ### 8.2 테이블 (SQLite, 앱 DB와 같은 파일)
 
@@ -786,10 +835,20 @@ CREATE TABLE IF NOT EXISTS hotdeal_alerts (
 
 CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_recent ON hotdeal_alerts(created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_watch  ON hotdeal_alerts(watch_id, created_at DESC);
+
+-- v2.8: 발송 예약(중복 알림 방지). 같은 게시글 ID는 여기서 한 번만 통과한다.
+CREATE TABLE IF NOT EXISTS sent_alerts (
+  source    TEXT    NOT NULL,                 -- 'ppomppu'
+  post_id   TEXT    NOT NULL,                 -- 게시판 글번호(예: 752479)
+  sent_at   TEXT    NOT NULL,
+  PRIMARY KEY (source, post_id)
+);
 ```
 
-> `hotdeal_alerts`는 **발송 기록이자 중복 방지 장치**입니다. `INSERT OR IGNORE` 후 `rowcount==0`이면
-> 이미 보낸 글이므로 텔레그램을 보내지 않습니다.
+> `hotdeal_alerts`는 **발송 기록(로그)**, `sent_alerts`는 **중복 방지용 최소 테이블**입니다.
+> 처리 순서: `INSERT OR IGNORE INTO sent_alerts` → `rowcount==0`이면 이미 보낸 글이라 건너뜀 →
+> `hotdeal_alerts` 기록 → 텔레그램 발송 → 실패 시 `sent_alerts` 행 삭제(다음 주기 재시도).
+> 워커가 여러 개여도 `sent_alerts`의 PRIMARY KEY가 최종 방어선입니다.
 
 ### 8.3 소스: 무엇을 어떻게 볼까
 
@@ -808,10 +867,10 @@ CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_watch  ON hotdeal_alerts(watch_id, 
 `pip install httpx feedparser beautifulsoup4 apscheduler`
 
 ```python
-# app/hotdeal.py — v2.3 핫딜 게시판 키워드 감시 → 텔레그램
+# app/hotdeal.py — v2.8 핫딜 게시판 키워드 감시 → 텔레그램
 import os, re, html, sqlite3, asyncio, hashlib, logging
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote_plus
 
 import httpx, feedparser
 
@@ -822,11 +881,22 @@ DB       = os.environ.get("CONSUMER_DB", "/var/lib/consumer/app.db")
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")     # ★ 내부 서버 .env에 이미 있는 값
 TG_CHAT  = os.environ.get("TELEGRAM_CHAT_ID", "")       # ★ 내부 서버 .env에 이미 있는 값
 UA       = os.environ.get("HOTDEAL_UA", "consumer-hotdeal-watch/1.0 (personal use)")
+LOOKBACK_MULT = float(os.environ.get("HOTDEAL_LOOKBACK_MULT", "1.5"))   # v2.8: 주기 × 1.5배 조회
+MANUAL_DAYS   = int(os.environ.get("HOTDEAL_MANUAL_DAYS", "7"))          # v2.8: 수동 판정은 최근 7일
 
 SOURCES = {
     # 뽐뿌게시판 RSS — 제목 예: "[G마켓] … 1kg x 3팩 (22,910원/무배)"
     "ppomppu": os.environ.get("PPOMPPU_RSS", "https://www.ppomppu.co.kr/rss.php?id=ppomppu"),
 }
+
+
+def ppomppu_search_url(keyword: str) -> str:
+    """v2.8: 등록 키워드 전체를 공백(→ `+`) AND 로 넘기는 모바일 검색 주소.
+    쉼표는 공백으로 바꾼다(`난각번호1번, 유정란` → `난각번호1번 유정란`).
+    실측(2026-11-30): 검색창에 키워드가 들어가고 두 단어가 모두 걸린 글만 나온다."""
+    kw = " ".join(p for p in re.split(r"[,\uff0c\s]+", keyword or "") if p)
+    return ("https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword="
+            + quote_plus(kw))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS hotdeal_watches (
@@ -859,6 +929,12 @@ CREATE TABLE IF NOT EXISTS hotdeal_alerts (
 );
 CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_recent ON hotdeal_alerts(created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_hotdeal_alerts_watch ON hotdeal_alerts(watch_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS sent_alerts (
+  source TEXT NOT NULL,
+  post_id TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  PRIMARY KEY (source, post_id)
+);
 """
 
 
@@ -894,9 +970,13 @@ def parse_price(text: str):
 
 
 def unit_price(title: str, price: int, basis: str):
-    """제목의 '1kg x 3팩' 같은 표기로 기준단가를 계산. 불가능하면 None."""
+    """제목의 '1kg x 3팩'·'20구' 같은 표기로 기준단가를 계산. 불가능하면 None."""
     if not price or not basis:
         return None
+    # v2.8: 개수 기준(달걀 '20구' 포함). 여러 개수 표기가 있으면 첫 번째를 쓴다.
+    if basis in ("1개", "1매"):
+        m_cnt = re.search(r"(\d+)\s*(?:개|구|입|매|팩|병|봉|세트)", title)
+        return price / int(m_cnt.group(1)) if m_cnt and int(m_cnt.group(1)) > 0 else None
     m = re.search(r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\s*[x×*]\s*(\d+)", title, re.I)
     if m:
         amt, unit, n = float(m.group(1)), m.group(2).lower(), float(m.group(3))
@@ -930,15 +1010,25 @@ async def fetch_posts(client: httpx.AsyncClient, url: str):
         link = e.get("link", "")
         q = parse_qs(urlparse(link).query)
         key = q.get("no", [""])[0] or hashlib.sha1(link.encode()).hexdigest()
+        pp = e.get("published_parsed") or e.get("updated_parsed")
+        ts = datetime(*pp[:6], tzinfo=timezone.utc).timestamp() if pp else None
         out.append({"key": key, "title": html.unescape(e.get("title", "")),
-                    "summary": html.unescape(e.get("summary", "")), "link": link})
+                    "summary": html.unescape(e.get("summary", "")), "link": link, "posted_ts": ts})
     return out
 
 
 # ---------- 매칭·중복 ----------
+def keyword_tokens(keyword: str):
+    """쉼표로 나눈 키워드 목록(대체 표현). 예: '난각번호1번, 유정란' → ['난각번호1번','유정란']"""
+    return [t.strip().lower() for t in re.split(r"[,\uff0c]", keyword or "") if t.strip()]
+
+
 def matches(w, post):
+    """스케줄러: 목록 중 **하나라도** 제목/요약에 있으면 후보(OR).
+    수동 판정(§8.11)은 뽐뿌를 키워드 전체 AND 로 검색한 뒤 그 안에서 같은 규칙을 적용한다."""
     hay = (post["title"] + " " + post["summary"]).lower()
-    if w["keyword"].lower() not in hay:
+    toks = keyword_tokens(w["keyword"])
+    if not toks or not any(t in hay for t in toks):
         return False
     for ex in [x.strip().lower() for x in (w["exclude_words"] or "").split(",") if x.strip()]:
         if ex in hay:
@@ -946,8 +1036,22 @@ def matches(w, post):
     return True
 
 
+def reserve_alert(source: str, post_key: str) -> bool:
+    """v2.8: 게시글 ID 중복 방지. 이미 예약(발송)된 글이면 False."""
+    with conn() as c:
+        cur = c.execute("INSERT OR IGNORE INTO sent_alerts(source, post_id, sent_at) VALUES(?,?,?)",
+                        (source, post_key, now_kst()))
+        return cur.rowcount > 0
+
+
+def release_alert(source: str, post_key: str):
+    """발송 실패 시 예약 취소 — 다음 주기에 다시 시도한다."""
+    with conn() as c:
+        c.execute("DELETE FROM sent_alerts WHERE source=? AND post_id=?", (source, post_key))
+
+
 def save_alert(w, source, post, price, uprice) -> bool:
-    """중복이면 False. 쿨다운(기본 6시간) 안에 같은 키워드로 보낸 적이 있어도 False."""
+    """쿨다운(기본 6시간) 안의 같은 키워드는 False. 중복 예약은 호출부에서 먼저 검사한다."""
     with conn() as c:
         last = c.execute(
             "SELECT created_at FROM hotdeal_alerts WHERE watch_id=? AND sent_at IS NOT NULL "
@@ -956,13 +1060,13 @@ def save_alert(w, source, post, price, uprice) -> bool:
             t = datetime.strptime(last["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST)
             if datetime.now(KST) - t < timedelta(minutes=int(w["cooldown_min"] or 360)):
                 return False
-        cur = c.execute(
+        c.execute(
             "INSERT OR IGNORE INTO hotdeal_alerts"
             "(watch_id, source, post_key, url, title, price, unit_price, matched_keyword, created_at)"
             " VALUES(?,?,?,?,?,?,?,?,?)",
             (w["id"], source, post["key"], post["link"], post["title"][:200],
              price, uprice, w["keyword"], now_kst()))
-        return cur.rowcount > 0
+        return True
 
 
 # ---------- 텔레그램 ----------
@@ -1014,6 +1118,7 @@ async def tick():
     watches = load_watches()
     if not watches:
         return
+    now_ts = datetime.now(KST).timestamp()
     async with httpx.AsyncClient(follow_redirects=True, timeout=20) as client:
         for source, url in SOURCES.items():
             if not url:
@@ -1023,8 +1128,14 @@ async def tick():
             except Exception as e:
                 log.warning("소스 %s 조회 실패: %s", source, e)
                 continue
-            for post in posts:
-                for w in watches:
+            for w in watches:
+                # v2.8: 조회 범위 = 주기 × 1.5배 (1분 → 90초, 15분 → 22분 30초)
+                interval_sec = int(w["interval_min"] or 15) * 60
+                lookback_sec = int(interval_sec * LOOKBACK_MULT)
+                cutoff = now_ts - lookback_sec
+                for post in posts:
+                    if post.get("posted_ts") and post["posted_ts"] < cutoff:
+                        continue                     # 조회 범위 밖(RSS가 오래된 글을 섞을 때)
                     if not matches(w, post):
                         continue
                     price = parse_price(post["title"]) or parse_price(post["summary"])
@@ -1033,13 +1144,17 @@ async def tick():
                     up = unit_price(post["title"], price, w["basis"])
                     if w["max_unit_price"] and (up is None or up > w["max_unit_price"]):
                         continue
+                    if not reserve_alert(source, post["key"]):
+                        continue                     # 이미 알린 게시글 ID
                     if not save_alert(w, source, post, price, up):
-                        continue
+                        continue                     # 쿨다운
                     ok = await send_telegram(alert_text(w, post, price, up))
                     if ok:
                         with conn() as c:
                             c.execute("UPDATE hotdeal_alerts SET sent_at=? WHERE source=? AND post_key=?",
                                       (now_kst(), source, post["key"]))
+                    else:
+                        release_alert(source, post["key"])   # 실패 → 다음 주기 재시도
                     await asyncio.sleep(1.2)          # 텔레그램 초당 제한 회피
 
 
@@ -1055,6 +1170,7 @@ if __name__ == "__main__":
 
 ```cron
 # /etc/cron.d/consumer-hotdeal
+# 1분 주기면 `* * * * *`. 주기 × 1.5배만큼 거슬러 보므로 cron이 몇 초 늦어도 글이 빠지지 않는다.
 */15 * * * * www-data cd /opt/consumer && flock -n /tmp/hotdeal.lock \
   .venv/bin/python -m app.hotdeal >> /var/log/consumer/hotdeal.log 2>&1
 ```
@@ -1102,6 +1218,8 @@ CONSUMER_TOKEN=<앱 API 토큰>
 TELEGRAM_BOT_TOKEN=<봇 토큰>
 TELEGRAM_CHAT_ID=<성준 님 chat id 또는 알림방 id>
 HOTDEAL_INTERVAL_MIN=15
+HOTDEAL_LOOKBACK_MULT=1.5
+HOTDEAL_MANUAL_DAYS=7
 PPOMPPU_RSS=https://www.ppomppu.co.kr/rss.php?id=ppomppu
 ```
 
@@ -1150,6 +1268,7 @@ curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" 
 | GET | `/api/hotdeal/alerts` | `unread=1&limit=20` | `{alerts:[{id, productCode, keyword, title, price, unitPrice, url, sentAt, read}]}` |
 | POST | `/api/hotdeal/alerts/{id}/read` | — | 읽음 처리(앱 배지용) |
 | POST | `/api/hotdeal/tick` | — | 즉시 1회 조회(관리자·테스트). 429/403이면 `{status:"blocked"}` |
+| POST | `/api/hotdeal/check` | `{keyword, basis?, maxUnitPrice?, excludeWords?, at?}` | **v2.8**: 앱 「판정 테스트」. 최근 7일 글만 실제 조회해 `pass`/`unitPrice`/`searchUrl` 반환(발송 없음, §8.11) |
 
 ### 8.9 (보조) 구매 URL 현재가 재확인 — `price_watch`
 
@@ -1191,13 +1310,123 @@ CREATE TABLE IF NOT EXISTS price_history (
 * Playwright 폴백은 `headless=True`, 모바일 UA·viewport, `wait_until="domcontentloaded"` 후 0.8~1.8초 랜덤 대기.
   로그인 필요한 회원가는 다루지 않습니다(계정 공유·약관 위반 위험).
 
-### 8.10 앱 연동은 다음 버전에
+### 8.10 앱 연동 상태 (v2.4~v2.8)
 
-이번 v2.3의 `index.html`에는 **감시·텔레그램 UI를 넣지 않았습니다**. v2.4에서:
+`index.html`은 v2.4부터 **설정·판정 UI**를 갖고 있고, 실제 크롤링·발송은 여전히 서버 몫입니다(가짜 크롤링·가짜 발송 없음).
 
-1. 앱을 열 때 `GET /api/hotdeal/alerts?unread=1` 1회 → 구매 이력 탭 배지·상단 배너.
-2. `코드 관리 → 카테고리 관리` 옆에 `가격 감시` 서브탭(키워드·상한가·기준단가 등록, 켜기/끄기).
-3. 알림을 누르면 원문 링크 + 내 제품 리포트(단가 추이)로 연결.
+| 앱 화면 | 상태 | 서버에서 붙일 것 |
+|---|---|---|
+| 제품 모달 `🔔 핫딜 가격 감지` | 완료(v2.4) | `products.watch` 저장·불러오기 |
+| `⚙️ → 알림 설정`(전체 ON/OFF·텔레그램 토큰·챗 ID·방해 금지·주기·게시판·조회 범위) | 완료(v2.4~v2.8) | `GET/PUT /api/settings`. 토큰·챗 ID는 `.env`로만 옮기고 앱에는 남기지 않음 |
+| `🧪 감지 규칙 시뮬레이터`(최근 7일·주기×1.5·가상 가격 고지) | 완료(v2.8) | `POST /api/hotdeal/check`(§8.11) 결과로 교체 |
+| 알림 배지·내역(구매 이력 탭) | 미연동 | `GET /api/hotdeal/alerts?unread=1` → 배지·배너, 클릭 시 원문 링크 + 내 제품 리포트 |
+
+> 서버 포팅 후에는 시뮬레이터의 「정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다」 문구를 지우고
+> `POST /api/hotdeal/check`를 호출해 **실제 최근 7일 글**을 보여 주도록 바꾸면 됩니다(응답 형식은 §8.11).
+
+### 8.11 수동 판정 테스트 — 최근 7일 (`POST /api/hotdeal/check`)
+
+앱의 `🧪 판정 테스트`와 **같은 규칙**을 서버에서 돌리는 API입니다. 발송은 하지 않습니다(dry-run).
+
+**규칙**
+
+1. **검색**: `ppomppu_search_url(keyword)` — 등록 키워드의 `,`를 공백으로 바꾼 **전체 키워드**를
+   `quote_plus` 로 넘긴다. 뽐뿌는 공백을 `+`(AND)로 처리하므로 `난각번호1번, 유정란` → `난각번호1번+유정란`.
+   실측(2026-11-30): 검색창 값이 `난각번호1번 유정란`으로 들어가고 두 단어가 모두 걸린 글만 나온다.
+2. **조회 범위**: `now - 7일`(`MANUAL_DAYS=7`) **이내 글만** 판정 대상. 그보다 오래된 글은 목록에 있어도 `skip`.
+3. **매칭**: AND 검색 결과 안에서 제목에 키워드가 모두 있는지 확인하고, 제외어가 있으면 버린다.
+4. **단가**: `parse_price` → `unit_price`(질량·부피 + **개수 `20구`·`40구`·`60구` 포함**) → 기준단가 `≤ max_unit_price` 이면 통과.
+   제목에 `60구/40구`처럼 여러 개수가 있으면 **첫 번째**를 기준으로 계산한다.
+5. **방해 금지 시간**은 앱 판정에만 쓰고, 이 API는 `inQuietHours` 값을 같이 돌려줘 앱이 「보류」를 표시한다.
+
+**요청·응답**
+
+```json
+POST /api/hotdeal/check
+{ "keyword": "난각번호1번, 유정란", "basis": "1개", "maxUnitPrice": 450,
+  "excludeWords": "", "at": "2026-11-30T10:50:00+09:00" }
+```
+
+```json
+{ "keyword": "난각번호1번 유정란",
+  "searchUrl": "https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword=%EB%82%9C...",
+  "since": "2026-11-23", "lookbackNote": "판정 테스트는 최근 7일 이내 글만",
+  "posts": [
+    { "key": "752479", "title": "[롯데온] 난각번호1번 HACCP 무항생제 당일산란 유정란 20구 (8,990원/무료)",
+      "posted": "2026-11-28", "price": 8990, "unitPrice": 450.0, "pass": true },
+    { "key": "751033", "title": "[SK스토아] 난각번호1번 무항생제 유정란 60구/40구 (페이코 17,992원/무료)",
+      "posted": "2026-11-23", "price": 17992, "unitPrice": 300.0, "pass": true }
+  ],
+  "skippedOld": 18 }
+```
+
+**목록 파서** — 2026-11-30 실제 모바일 목록 HTML로 확인한 코드(BeautifulSoup 불필요).
+목록 구조가 바뀌면 이 함수만 고치고 `last_status='parse_fail'` 을 남긴다.
+
+```python
+LIST_SPLIT = re.compile(r'<li class="[^"]*bbs_list[^"]*"[^>]*>')
+
+def parse_ppomppu_list(src: str):
+    """모바일 게시판 목록 → [{key(글번호), title, posted(YYYY-MM-DD), link}]"""
+    out = []
+    for blk in LIST_SPLIT.split(src)[1:]:
+        m = re.search(r'href="([^"]*bbs_view\.php[^"]*)"', blk)
+        if not m:
+            continue
+        href = html.unescape(m.group(1))
+        no = re.search(r'[?&]no=(\d+)', href)
+        t = re.search(r'<li class="title"[^>]*>(.*?)</li>', blk, re.S)
+        if not (no and t):
+            continue
+        title = re.sub(r'<span class="rp">.*?</span>', '', t.group(1), flags=re.S)   # 댓글 수 제거
+        title = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', title))).strip()
+        tm = re.search(r'<time[^>]*>(\d{2})-(\d{2})-(\d{2})</time>', blk)
+        posted = f"20{tm.group(1)}-{tm.group(2)}-{tm.group(3)}" if tm else None
+        out.append({"key": no.group(1), "title": title, "posted": posted,
+                    "link": "https://m.ppomppu.co.kr/new/bbs_view.php?id=ppomppu&no=" + no.group(1)})
+    return out
+
+
+async def check_now(keyword, basis="1개", max_unit_price=None, exclude_words="", at=None):
+    """앱 「판정 테스트」 — 실제 뽐뿌 최근 7일 글만 보고 발송은 하지 않는다."""
+    url = ppomppu_search_url(keyword)
+    async with httpx.AsyncClient(follow_redirects=True, timeout=20) as c:
+        r = await c.get(url, headers={"User-Agent": UA})
+        r.raise_for_status()
+        posts = parse_ppomppu_list(r.text)
+    base_day = (at or datetime.now(KST)).date()
+    since_day = base_day - timedelta(days=MANUAL_DAYS)
+    rows, skipped = [], 0
+    for p in posts:
+        if p["posted"]:
+            d = datetime.strptime(p["posted"], "%Y-%m-%d").date()
+            if d < since_day:
+                skipped += 1
+                continue                      # 최근 7일 밖
+        hay = p["title"].lower()
+        if any(x.strip().lower() in hay for x in exclude_words.split(",") if x.strip()):
+            continue
+        price = parse_price(p["title"])
+        up = unit_price(p["title"], price, basis) if price else None
+        ok = price is not None and (max_unit_price is None or (up is not None and up <= max_unit_price))
+        rows.append({**p, "price": price, "unitPrice": up, "pass": ok})
+    return {"keyword": " ".join(keyword_tokens(keyword)), "searchUrl": url,
+            "since": since_day.isoformat(), "posts": rows, "skippedOld": skipped}
+```
+
+```bash
+# 서버에서 바로 확인 (FastAPI 없이)
+cd /opt/consumer && .venv/bin/python -c "
+import asyncio, json, app.hotdeal as h
+print(json.dumps(asyncio.run(h.check_now('난각번호1번, 유정란', basis='1개', max_unit_price=450)), ensure_ascii=False, indent=2))"
+```
+
+> **실측 결과(2026-11-30 10:50)**: `난각번호1번 유정란` 검색 → 목록 20건 중 최근 7일은 2건.
+> ① 11-28 롯데온 `20구 8,990원` → **450원/개** (기준 450원 이하 통과), ② 11-23 SK스토아 `60구/40구 17,992원` → 300원/개.
+> 11-19 이전 글 18건은 `skippedOld`로 제외된다.
+> **봇 차단**: `curl`(모바일 UA)로는 `m.ppomppu`가 **403**을 돌려줬고, 같은 주소를 실제 브라우저(Playwright)로 열면 **200**이었다(2026-11-30 실측).
+> 서버에서 `httpx`만으로 돌리다 403이 나면 `{"status":"blocked","http":403}` 로 돌려주고, 스케줄러는 RSS(§8.3)로 계속 돌린다.
+> 수동 판정은 앱의 「뽐뿌 핫딜에서 직접 확인하기」 직링크로 눈으로 보는 것이 가장 안전하다.
 
 ---
 
@@ -1216,5 +1445,8 @@ CREATE TABLE IF NOT EXISTS price_history (
 - [ ] 412px 모바일에서 가로 스크롤 0 확인
 - [ ] 모달·수정 진입 **모든 레이어가 뒤로가기 1번에 닫히고 앱을 나가지 않는지** 확인
 - [ ] 핫딜 스케줄러: `python -m app.hotdeal` 수동 1회 → 텔레그램 수신 확인, 같은 글 2번 실행 시 중복 발송 0건
+- [ ] 조회 범위 `interval_sec × 1.5`(설정 `lookbackMultiplier`)가 실제 `hotdeal_watches.interval_min`과 맞는지 확인
+- [ ] `sent_alerts(source, post_id)` 존재 + 같은 글 2회 실행 시 1행만 남는지 확인(발송 실패 시 행이 지워져 재시도되는지도)
+- [ ] `POST /api/hotdeal/check`로 난각번호 상품을 판정: 20구 8,990원 → 450원/개, 7일 밖 글 수만큼 `skippedOld`
 - [ ] `/etc/consumer.env`에 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID` 존재(권한 600), 코드에 토큰 없음
 - [ ] 뽐뿌 RSS 304/차단(403·429) 시 백오프·자동 비활성 동작 확인
