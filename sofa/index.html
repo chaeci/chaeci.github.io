@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F4F1EA">
-<meta name="description" content="채씨네 소파 v1.1 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
+<meta name="description" content="채씨네 소파 v1.2 — 형제가 매일 다투는 창가 자리를, 전날 기록의 반대로 자동 추천하고 공평하게 기록합니다. 소파에 앉은 카툰 캐릭터에 얼굴 사진을 넣을 수 있어요.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A6A4F'/%3E%3Crect x='12' y='30' width='40' height='16' rx='5' fill='%23F2EEE6'/%3E%3Crect x='12' y='20' width='40' height='12' rx='5' fill='%23E4DDCF'/%3E%3Cpath d='M16 46l-2 8M48 46l2 8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 소파 v1.1 · 오늘 자리 정하기</title>
+<title>채씨네 소파 v1.2 · 오늘 자리 정하기</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 불투명 배경/글자색 ===== */
   :root{
@@ -213,15 +213,27 @@
     background:var(--brand);border:2px solid #fff;box-shadow:0 1px 4px rgba(70,58,42,.3);margin-top:-8px}
   .slider-row input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#EDE7DC}
   .slider-row input[type=range]::-moz-range-thumb{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:var(--brand)}
+  /* 슬라이더 터치 안전장치: 세로로 끌면 페이지 스크롤만, 값은 가로로 밀 때만 바뀐다.
+     네이티브 range 터치는 트랙을 톡 치기만 해도 값이 튀어서 pointer-events를 끄고
+     위에 깐 .sl-touch 판이 가로 이동(±4px 뒤 좌우 우세)일 때만 값을 옮긴다. */
+  .sl-row2{display:flex;align-items:center;gap:6px}
+  .sl-touch{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;
+    touch-action:pan-y;-webkit-user-select:none;user-select:none}
+  .sl-touch input[type=range]{pointer-events:none}
+  .sl-step{flex:0 0 auto;width:36px;min-height:34px;border:1px solid var(--line);border-radius:10px;
+    background:var(--paper);font-size:16px;font-weight:800;line-height:1;color:var(--ink2);
+    display:grid;place-items:center}
+  .sl-step:active{background:var(--line2)}
   .nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;margin:4px 0 2px}
   .nudge button{min-height:40px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
     font-size:14px;font-weight:800;color:var(--ink2)}
   .nudge button:active{background:var(--line2)}
   .nudge .reset{padding:0 12px;font-size:11.5px;color:var(--brand);border-color:#E6DACB;background:var(--brand-soft)}
-  .rot-quick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-1px 0 9px}
+  .rot-quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:-1px 0 9px}
   .rot-quick button{min-height:40px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
-    font-size:12.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+    font-size:12px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
   .rot-quick button:active{background:var(--line2)}
+  .rot-quick button.zero{color:var(--brand);border-color:#E6DACB;background:var(--brand-soft)}
 
   /* ===== 편집 중 소파 미리보기 (화면 상단 고정) ===== */
   #editDock{position:fixed;left:0;right:0;top:0;z-index:45;display:none;
@@ -251,10 +263,11 @@
   .crop-stage canvas{display:block;width:100%;height:100%;touch-action:none}
   .crop-stage .crop-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10.5px;
     font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);pointer-events:none}
-  .crop-rot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .crop-rot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .crop-rot button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);
-    font-size:13.5px;font-weight:800;color:var(--ink2)}
+    font-size:13px;font-weight:800;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
   .crop-rot button:active{background:var(--line2)}
+  .crop-rot button.zero{color:var(--brand);border-color:#E6DACB;background:var(--brand-soft)}
   .crop-acts{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:2px}
   .crop-acts .btn{min-height:46px}
 
@@ -504,23 +517,40 @@
     <div class="char-tabs" id="charTabs"></div>
     <div class="slider-row">
       <div class="lb"><span>크기</span><b id="vScale">100%</b></div>
-      <input type="range" id="rScale" min="50" max="220" step="1" aria-label="크기">
+      <div class="sl-row2">
+        <button type="button" class="sl-step" data-step="rScale:-1" aria-label="크기 줄이기">−</button>
+        <div class="sl-touch"><input type="range" id="rScale" min="50" max="220" step="1" aria-label="크기"></div>
+        <button type="button" class="sl-step" data-step="rScale:1" aria-label="크기 늘리기">+</button>
+      </div>
     </div>
     <div class="rot-quick">
       <button type="button" data-rot="-90" aria-label="90도 왼쪽으로 회전">↺ -90°</button>
+      <button type="button" class="zero" id="btnRotZero" aria-label="회전 0도 정면으로">0° 정면</button>
       <button type="button" data-rot="90" aria-label="90도 오른쪽으로 회전">↻ +90°</button>
     </div>
     <div class="slider-row">
       <div class="lb"><span>회전(세부)</span><b id="vRot">0°</b></div>
-      <input type="range" id="rRot" min="-180" max="180" step="1" aria-label="회전 각도">
+      <div class="sl-row2">
+        <button type="button" class="sl-step" data-step="rRot:-1" aria-label="회전 1도 줄이기">−</button>
+        <div class="sl-touch"><input type="range" id="rRot" min="-180" max="180" step="1" aria-label="회전 각도"></div>
+        <button type="button" class="sl-step" data-step="rRot:1" aria-label="회전 1도 늘리기">+</button>
+      </div>
     </div>
     <div class="slider-row">
       <div class="lb"><span>좌우</span><b id="vDx">0</b></div>
-      <input type="range" id="rDx" min="-12" max="12" step="0.5" aria-label="좌우 위치">
+      <div class="sl-row2">
+        <button type="button" class="sl-step" data-step="rDx:-1" aria-label="왼쪽으로 0.5">−</button>
+        <div class="sl-touch"><input type="range" id="rDx" min="-12" max="12" step="0.5" aria-label="좌우 위치"></div>
+        <button type="button" class="sl-step" data-step="rDx:1" aria-label="오른쪽으로 0.5">+</button>
+      </div>
     </div>
     <div class="slider-row">
       <div class="lb"><span>위아래</span><b id="vDy">0</b></div>
-      <input type="range" id="rDy" min="-12" max="12" step="0.5" aria-label="위아래 위치">
+      <div class="sl-row2">
+        <button type="button" class="sl-step" data-step="rDy:-1" aria-label="위로 0.5">−</button>
+        <div class="sl-touch"><input type="range" id="rDy" min="-12" max="12" step="0.5" aria-label="위아래 위치"></div>
+        <button type="button" class="sl-step" data-step="rDy:1" aria-label="아래로 0.5">+</button>
+      </div>
     </div>
     <div class="nudge">
       <button data-nudge="left" aria-label="왼쪽으로">←</button>
@@ -529,7 +559,7 @@
       <button data-nudge="down" aria-label="아래로">↓</button>
       <button class="reset" id="btnCharReset">기본 위치</button>
     </div>
-    <p class="hint">편집 중에는 소파 그림이 위에 고정돼요. 캐릭터를 끌어 옮기거나(5px 이상 움직일 때만) 아래 조작으로 맞추세요. 크기·회전·위치는 자동 저장되고, 자리를 바꿔도 따라가요.</p>
+    <p class="hint">편집 중에는 소파 그림이 위에 고정돼요. 슬라이더는 <b>가로로 밀 때만</b> 값이 바뀌고, 세로로 끌면 화면만 스크롤돼요(옆의 −/+로 1칸씩). 캐릭터를 끌어 옮기거나(10px 이상 움직일 때만) 아래 조작으로 맞추세요. ↺/↻는 <b>90° 정각</b>으로 맞추고, 세부 각도는 슬라이더로 다듬어요. 크기·회전·위치는 자동 저장되고, 자리를 바꿔도 따라가요.</p>
   </section>
 
   <!-- 2. 마지막 기록 -->
@@ -566,7 +596,7 @@
   </section>
 
   <footer>
-    <div>채씨네 소파 v1.1 · 오늘 자리는 전날의 반대로</div>
+    <div>채씨네 소파 v1.2 · 오늘 자리는 전날의 반대로</div>
     <div id="footMode">이 브라우저에만 저장돼요. 백업은 설정에서 JSON으로 받아 두세요.</div>
   </footer>
 </main>
@@ -614,7 +644,7 @@
           </div>
         </div>
       </div>
-      <p class="hint">사진을 고르면 원형 크롭 화면이 열려요. 확대·이동·90° 회전으로 얼굴을 원 안에 맞추면 256×256으로 저장돼요.</p>
+      <p class="hint">사진을 고르면 원형 크롭 화면이 열려요. 확대·이동·<b>90° 회전</b>에 <b>세부 회전(±180°)</b>까지 맞춰 얼굴 각도를 살짝 틀 수 있고, 원 안에 맞추면 256×256으로 저장돼요.</p>
     </div>
 
     <div class="grp">
@@ -679,11 +709,24 @@
       </div>
       <div class="slider-row">
         <div class="lb"><span>확대</span><b id="vCropZoom">1.0x</b></div>
-        <input type="range" id="rCropZoom" min="1" max="4" step="0.05" aria-label="사진 확대">
+        <div class="sl-row2">
+          <button type="button" class="sl-step" data-step="rCropZoom:-1" aria-label="사진 축소">−</button>
+          <div class="sl-touch"><input type="range" id="rCropZoom" min="1" max="4" step="0.05" aria-label="사진 확대"></div>
+          <button type="button" class="sl-step" data-step="rCropZoom:1" aria-label="사진 확대">+</button>
+        </div>
       </div>
       <div class="crop-rot">
-        <button type="button" id="btnCropRotL">↺ -90°</button>
-        <button type="button" id="btnCropRotR">↻ +90°</button>
+        <button type="button" id="btnCropRotL" aria-label="90도 왼쪽으로 회전">↺ -90°</button>
+        <button type="button" class="zero" id="btnCropRotZero" aria-label="회전 0도 정면으로">0° 정면</button>
+        <button type="button" id="btnCropRotR" aria-label="90도 오른쪽으로 회전">↻ +90°</button>
+      </div>
+      <div class="slider-row">
+        <div class="lb"><span>회전(세부)</span><b id="vCropRot">0°</b></div>
+        <div class="sl-row2">
+          <button type="button" class="sl-step" data-step="rCropRot:-1" aria-label="사진 회전 1도 줄이기">−</button>
+          <div class="sl-touch"><input type="range" id="rCropRot" min="-180" max="180" step="1" aria-label="사진 회전 각도"></div>
+          <button type="button" class="sl-step" data-step="rCropRot:1" aria-label="사진 회전 1도 늘리기">+</button>
+        </div>
       </div>
       <div class="crop-acts">
         <button class="btn ghost" id="btnCropCancel">취소</button>
@@ -1292,11 +1335,30 @@
     if (v < -180) v += 360;
     return v;
   }
+  /* ↺/↻ 90° 버튼은 현재 각도와 상관없이 "정각(90도 배수)"으로 스냅한다.
+     예) 15°에서 +90° → 90°, 15°에서 -90° → 0°, 90°에서 -90° → 0°.
+     세부 각도는 슬라이더로 다듬는다. */
+  var ROT_STEP = 90;
+  function snapRotate(cur, dir) {
+    var v = Math.round(parseFloat(cur) || 0);
+    if (dir > 0) return normDeg(Math.floor(v / ROT_STEP) * ROT_STEP + ROT_STEP);
+    return normDeg(Math.ceil(v / ROT_STEP) * ROT_STEP - ROT_STEP);
+  }
   function rotateBy(delta) {
     var c = state.children[null == charSel ? "a" : charSel];
     if (!c) return;
     var t = c.transform || defaultTransform(charSel);
-    t.rotate = normDeg((Math.round(t.rotate) || 0) + delta);
+    t.rotate = snapRotate(t.rotate, delta);
+    c.transform = t;
+    applyTransform(charSel);
+    syncPanelValues();
+    persistTransforms();
+  }
+  function setRotate(v) {
+    var c = state.children[null == charSel ? "a" : charSel];
+    if (!c) return;
+    var t = c.transform || defaultTransform(charSel);
+    t.rotate = normDeg(v);
     c.transform = t;
     applyTransform(charSel);
     syncPanelValues();
@@ -1314,6 +1376,95 @@
     applyTransform(charSel);
     syncPanelValues();
     persistTransforms();
+  }
+
+  /* ============================================================
+     슬라이더 터치 안전장치 (v1.2)
+     네이티브 range는 위아래로 끌어도 값이 튀고, 트랙을 톡 치기만 해도 값이 바뀐다.
+     그래서 input은 pointer-events:none으로 두고 위에 깐 .sl-touch 판이
+     "가로 우세 + 4px 이상"일 때만 값을 옮긴다. 세로 끌기는 touch-action:pan-y로
+     페이지(또는 시트) 스크롤에 넘긴다. → 값은 그대로, 스크롤은 그대로.
+     ============================================================ */
+  var sliderDrag = null;
+  var SL_TOUCH_LOCK = 4; /* 이만큼 움직여야 가로/세로 의도를 정한다 */
+
+  function sliderMeta(el) {
+    var min = parseFloat(el.min), max = parseFloat(el.max);
+    var step = parseFloat(el.step);
+    if (!isFinite(min)) min = 0;
+    if (!isFinite(max)) max = 100;
+    if (!isFinite(step) || step <= 0) step = 1;
+    return { min: min, max: max, step: step };
+  }
+  function stepDecimals(step) {
+    var s = String(step);
+    var i = s.indexOf(".");
+    return i < 0 ? 0 : Math.min(3, s.length - i - 1);
+  }
+  function snapToStep(el, v) {
+    var m = sliderMeta(el);
+    var n = Math.round((v - m.min) / m.step);
+    var out = m.min + n * m.step;
+    return clamp(parseFloat(out.toFixed(stepDecimals(m.step))), m.min, m.max);
+  }
+  function setSliderValue(el, v, fire) {
+    var m = sliderMeta(el);
+    var nv = clamp(v, m.min, m.max);
+    var s = nv.toFixed(stepDecimals(m.step));
+    if (el.value === s) return false;
+    el.value = s;
+    if (fire) el.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  function sliderTrackSpan(pad) {
+    var w = pad.getBoundingClientRect().width || 1;
+    var thumb = 22; /* .slider-row 썸 지름 — 양끝 여백을 빼고 계산 */
+    return Math.max(1, w - thumb);
+  }
+  function bindSliderTouch() {
+    Array.prototype.forEach.call(document.querySelectorAll(".sl-touch"), function (pad) {
+      var el = pad.querySelector("input[type=range]");
+      if (!el) return;
+      pad.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        sliderDrag = { el: el, pad: pad, x0: e.clientX, y0: e.clientY, v0: parseFloat(el.value) || 0, axis: null };
+      });
+      pad.addEventListener("pointermove", function (e) {
+        if (!sliderDrag || sliderDrag.el !== el) return;
+        var dx = e.clientX - sliderDrag.x0;
+        var dy = e.clientY - sliderDrag.y0;
+        if (sliderDrag.axis === null) {
+          if (Math.abs(dx) < SL_TOUCH_LOCK && Math.abs(dy) < SL_TOUCH_LOCK) return;
+          /* 세로가 우세하면 잠금: 값을 건드리지 않고 화면 스크롤에 맡긴다 */
+          sliderDrag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+          if (sliderDrag.axis === "y") sliderDrag.locked = true;
+        }
+        if (sliderDrag.axis !== "x") return;
+        var m = sliderMeta(el);
+        var span = sliderTrackSpan(pad);
+        var v = sliderDrag.v0 + (dx / span) * (m.max - m.min);
+        setSliderValue(el, snapToStep(el, v), true);
+      });
+      function endSliderDrag() { sliderDrag = null; }
+      pad.addEventListener("pointerup", endSliderDrag);
+      pad.addEventListener("pointercancel", endSliderDrag);
+      pad.addEventListener("lostpointercapture", endSliderDrag);
+    });
+    window.addEventListener("pointerup", function () { sliderDrag = null; });
+    window.addEventListener("pointercancel", function () { sliderDrag = null; });
+
+    /* −/+ 로 한 칸씩 (정확한 값이 필요할 때) */
+    Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (b) {
+      b.addEventListener("click", function () {
+        var spec = String(b.getAttribute("data-step") || "").split(":");
+        var el = $(spec[0]);
+        if (!el) return;
+        var m = sliderMeta(el);
+        var dir = parseFloat(spec[1]) || 1;
+        var cur = parseFloat(el.value) || 0;
+        setSliderValue(el, snapToStep(el, cur + dir * m.step), true);
+      });
+    });
   }
 
   function bindDrag() {
@@ -1339,7 +1490,7 @@
         if (!dragging || !start) return;
         var adx = e.clientX - start.x, ady = e.clientY - start.y;
         if (!moved) {
-          if (Math.sqrt(adx * adx + ady * ady) < 5) return; /* 5px 미만은 단순 터치 */
+          if (Math.sqrt(adx * adx + ady * ady) < 10) return; /* 10px 미만은 단순 터치: 실수 드래그 차단 */
           moved = true;
           if (charSel !== id) { charSel = id; renderPanel(); }
         }
@@ -1738,6 +1889,7 @@
       crop = { id: id, img: img, url: url, zoom: 1, rot: 0, ox: 0, oy: 0, base: Math.max(300 / w, 300 / h), S: 300 };
       $("rCropZoom").value = "1";
       $("vCropZoom").textContent = "1.0x";
+      syncCropRotUI();
       $("cropTitle").textContent = nameOf(id) + " 사진 · 얼굴 맞추기";
       layerHooks.cropLayer = function () {
         if (crop.url) { try { URL.revokeObjectURL(crop.url); } catch (e) { /* noop */ } }
@@ -1814,11 +1966,25 @@
     g.stroke();
     g.restore();
     $("vCropZoom").textContent = crop.zoom.toFixed(1) + "x";
+    syncCropRotUI();
+  }
+
+  /* 크롭 모달의 세부 회전 슬라이더·90° 스냅과 표시를 한 곳에서 맞춘다 */
+  function syncCropRotUI() {
+    var r = $("rCropRot");
+    if (r) r.value = String(normDeg(crop.rot));
+    var v = $("vCropRot");
+    if (v) v.textContent = normDeg(crop.rot) + "°";
   }
 
   function rotateCrop(delta) {
     if (!crop.img) return;
-    crop.rot = normDeg(crop.rot + delta);
+    crop.rot = snapRotate(crop.rot, delta);
+    drawCrop();
+  }
+  function setCropRot(v) {
+    if (!crop.img) return;
+    crop.rot = normDeg(clamp(parseFloat(v) || 0, -180, 180));
     drawCrop();
   }
 
@@ -1878,8 +2044,13 @@
       crop.zoom = clamp(parseFloat(this.value) || 1, 1, 4);
       drawCrop();
     });
+    $("rCropRot").addEventListener("input", function () {
+      if (!crop.img) return;
+      setCropRot(this.value);
+    });
     $("btnCropRotL").addEventListener("click", function () { rotateCrop(-90); });
     $("btnCropRotR").addEventListener("click", function () { rotateCrop(90); });
+    $("btnCropRotZero").addEventListener("click", function () { setCropRot(0); });
     $("btnCropApply").addEventListener("click", applyCrop);
     $("btnCropCancel").addEventListener("click", function () { requestClose("cropLayer"); });
   }
@@ -1955,6 +2126,7 @@
      ============================================================ */
   function bind() {
     bindDrag();
+    bindSliderTouch();
     bindCrop();
 
     $("btnCharEdit").addEventListener("click", function () { openPanel(!panelOpen); });
@@ -1967,6 +2139,7 @@
     document.querySelectorAll("[data-rot]").forEach(function (b) {
       b.addEventListener("click", function () { rotateBy(parseFloat(b.getAttribute("data-rot")) || 0); });
     });
+    $("btnRotZero").addEventListener("click", function () { setRotate(0); });
     ["rScale", "rRot", "rDx", "rDy"].forEach(function (id) {
       $(id).addEventListener("input", readSliders);
     });
@@ -2106,7 +2279,7 @@
 
   /* 테스트에서 상태를 직접 심을 수 있게 최소한만 노출 */
   window.__sofa = {
-    version: "1.1",
+    version: "1.2",
     state: function () { return state; },
     pending: function () { return pending; },
     confirmed: function () { return confirmed; },
