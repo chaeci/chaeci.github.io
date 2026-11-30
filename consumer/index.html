@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.7 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.8 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.7 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.8 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -471,6 +471,10 @@
   .alert-block{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);padding-top:11px;margin-top:2px;min-width:0}
   .alert-block>h3{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
   .alert-block>h3 .muted{font-size:10.5px;font-weight:600}
+  /* v2.8: 감지 주기 × 1.5배 조회 범위 안내 */
+  .lookback{font-size:10.5px;line-height:1.6;font-weight:700;color:#7A5B12;background:#FFF9EA;border:1px dashed #EEDCB0;border-radius:9px;padding:7px 9px;overflow-wrap:anywhere}
+  .lookback b{font-weight:800;color:#8A4B00;font-variant-numeric:tabular-nums}
+  .lookback .l2{display:block;color:#9A8243;font-weight:600}
   .time-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;min-width:0}
   .time-row input[type=time]{height:38px;font-size:13px;padding:0 8px;font-variant-numeric:tabular-nums}
   .time-row span{font-size:11px;color:var(--muted);font-weight:700;text-align:center}
@@ -481,6 +485,8 @@
   .pw-line input{flex:1 1 auto;min-width:0}
   .pw-line .btn{flex:0 0 auto;height:42px;padding:0 12px}
   .sim-box{border:1px solid #DCE7F5;background:#F7FAFF;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  /* v2.8: 정적 웹앱 = 실제 뽐뿌 조회 없음 안내 */
+  .sim-note{font-size:10.5px;font-weight:700;line-height:1.55;color:#2B4C7E;background:#fff;border:1px solid #D3E0F2;border-radius:9px;padding:7px 9px;overflow-wrap:anywhere}
   .sim-ex{display:flex;flex-wrap:wrap;gap:5px}
   .sim-ex button{font-size:10.5px;font-weight:700;color:#2B4C7E;background:#fff;border:1px solid #D3E0F2;border-radius:8px;padding:6px 8px;text-align:left;line-height:1.4;max-width:100%;overflow-wrap:anywhere;min-width:0}
   .sim-ex button b{display:block;font-size:10px;font-weight:800;color:#1E3A63}
@@ -937,6 +943,7 @@
             <option value="60">1시간</option>
           </select>
         </div>
+        <div class="lookback" id="aLookback" aria-live="polite"></div>
         <div class="field">
           <span class="lab">대상 게시판</span>
           <div class="src-row">
@@ -953,8 +960,10 @@
 
       <div class="alert-block" id="simBlock">
         <h3>🧪 감지 규칙 시뮬레이터 <span class="muted">(의도 확인용)</span></h3>
-        <p class="hint" id="simProdMeta" style="margin-bottom:6px">감지 대상 제품을 누르면 그 제품 기준으로 제목·예시가 채워지고 바로 판정합니다.</p>
-        <p class="hint">뽐뿌 제목을 넣고 판정해 보세요. 가격 파싱 → 규격·묶음 환산 → 제품 매칭 → 기준단가 → 방해 금지 시간 순서로 결과를 보여줍니다.</p>
+        <p class="hint" id="simProdMeta" style="margin-bottom:6px">감지 대상 제품을 누르면 등록한 키워드만 채웁니다(가격은 넣지 않습니다).</p>
+        <p class="hint">뽐뿌 제목을 넣고 판정해 보세요. 작성 시점(최근 7일) → 가격 파싱 → 규격·묶음 환산 → 제품 매칭 → 기준단가 → 방해 금지 시간 순서로 결과를 보여줍니다. 아래 ①~③ 예시는 규칙 확인용 <b>가상 가격</b>입니다.</p>
+        <div class="sim-note" id="simNotice">정적 웹앱에서는 실제 뽐뿌를 조회하지 않고 규칙만 테스트합니다. 실제 최근 7일 조회는 서버 포팅 후 동작합니다.</div>
+        <p class="hint" id="simScope" style="margin:0"></p>
         <div class="sim-box">
           <div class="field">
             <label class="lab" for="simTitle">뽐뿌 게시글 제목</label>
@@ -964,6 +973,17 @@
           <div class="field">
             <label class="lab" for="simTime">테스트 시각 <span class="opt">(방해 금지 확인용)</span></label>
             <input type="time" id="simTime">
+          </div>
+          <div class="field">
+            <label class="lab" for="simAge">게시글 작성 시점 <span class="opt">(최근 7일 이내만 통과)</span></label>
+            <select id="simAge">
+              <option value="0">방금 전</option>
+              <option value="24">1일 전</option>
+              <option value="72">3일 전</option>
+              <option value="144">6일 전</option>
+              <option value="168">7일 전 (딱 7일)</option>
+              <option value="192">8일 전 (1주일 초과)</option>
+            </select>
           </div>
           <button type="button" class="btn primary block" id="btnSim">판정 테스트</button>
           <div class="sim-out" id="simOut" hidden></div>
@@ -989,17 +1009,17 @@
     </div>
   </section>
 
-  <p class="foot">채씨네 알뜰소비장터 v2.7 · 단가 = 실질 구매금액 기준<br>
+  <p class="foot">채씨네 알뜰소비장터 v2.8 · 단가 = 실질 구매금액 기준<br>
   (통합 기록 · 단건/다건 한 화면 · 영수증 1건·9건 자동 분석)<br>
   (구매처는 검색·선택 한 칸 — 온·오프라인 구분은 구매처를 따라 자동 · 「+ 신규」로 등록)<br>
   (상단 탭은 기록 / 리포트 / 구매 이력 3개 · 오른쪽 ⚙️ 환경설정에서 제품코드·구매처·카테고리·알림 설정 4탭 + 데이터 관리)<br>
   (환경설정은 뒤로가기 레이어로 쌓임 — 뒤로가기·「← 돌아가기」하면 직전 메인 탭으로 복귀)<br>
   (제품별 감지 키워드·기준단가 · 텔레그램·방해 금지 시간 · 감지 규칙 시뮬레이터)<br>
-  (판정 결과에서 뽐뿌 핫딜 검색·내 제품 리포트로 바로가기 · 제목은 등록한 키워드 + 기준단위로만 생성)<br>
-  (전체 알림 OFF에서도 판정 테스트는 끝까지 · 감지 제품을 누르면 시뮬레이터 자동 채움 · 감지 주기 1분~1시간)<br>
+  (판정 결과에서 뽐뿌 핫딜 검색·내 제품 리포트로 바로가기 · 제목은 등록한 키워드로만 생성 · 가짜 가격 자동 채움 없음)<br>
+  (전체 알림 OFF에서도 판정 테스트는 끝까지 · 감지 제품을 누르면 키워드만 채움 · 감지 주기 1분~1시간)<br>
   (구매일·이력 기간은 네이버 스타일 달력 · 리포트는 제품을 고른 뒤 표시 · 상단 「수정 취소 · 수정 저장」)<br>
   (구매 이력 = 날짜·검색어 + 온·오프라인·카테고리 필터만)<br>
-  (v2.7 = 판정 결과 즉시 노출·방금 판정 완료 표시 · 뽐뿌 모바일 검색 링크 · 오프라인 품목 「금액 | 할인」 한 줄 · 상단 바 항상 고정)<br>
+  (v2.8 = 정적 웹앱 고지·감지 리스트 클릭 시 키워드만 채움·뽐뿌 공백 AND 검색·판정은 최근 7일 글만·스케줄러 조회 주기 × 1.5배 + 게시글 ID 중복 제외)<br>
   모든 예시 데이터는 개인정보 없는 더미입니다.</p>
 </main>
 
@@ -1183,7 +1203,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.7';
+var APP_VERSION='2.8';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* v2.3: 카테고리는 db.categories(코드 관리 → 카테고리 관리)가 유일한 기준.
@@ -1435,6 +1455,8 @@ function normalizeAlertConfig(a){
     quietStart: hm(a.quietStart,'23:00'),
     quietEnd: hm(a.quietEnd,'07:00'),
     intervalMin: interval,
+    /* v2.8: 자동 스케줄러 조회 범위 = 주기 × 1.5배(실행 오차로 누락 방지). export/import·포팅 스펙과 동일 */
+    lookbackMultiplier: (function(v){ v=Number(v); return (isFinite(v) && v>=1 && v<=3)? v : 1.5; })(a.lookbackMultiplier),
     sources: { ppomppu: !(a.sources && (a.sources.ppomppu===false || a.sources.ppomppu==='false')) }
   };
 }
@@ -1618,7 +1640,7 @@ var el={};
  'storeCount','storeManSeg','storeSearch','btnAddStore','storeListItems',
  'subAlerts','alertMeta','aEnabled','aEnabledTxt','aToken','btnTokenView','aChat',
  'aQuietOn','aQuietOnTxt','aQuietStart','aQuietEnd','aInterval','aSrcPpomppu',
- 'alertWatchCount','alertWatchList','simTitle','simExamples','simTime','btnSim','simOut','simProdMeta',
+ 'alertWatchCount','alertWatchList','simTitle','simExamples','simTime','simAge','simScope','btnSim','simOut','simProdMeta','aLookback',
  'pWatchOn','pWatchBody','pWatchOnTxt','pWatchKw','pWatchEx','pWatchPrice','pWatchBasis','pWatchPrev','btnWatchLow','btnWatchSuggest',
  'statRow','btnExport2','btnImport2','btnPurgeSeed','fileImport','btnSettings','btnSettingsBack','mainTabs',
  'productModal','pModalTitle','pCodeLabel','pName','pCat','pBasis','pMemo','productErr','btnPMClose','btnPSave',
@@ -4731,6 +4753,40 @@ function renderAlertMeta(){
   if(el.aEnabledTxt) el.aEnabledTxt.textContent=a.enabled? 'ON':'OFF';
   if(el.aQuietOnTxt) el.aQuietOnTxt.textContent=a.quietOn? 'ON':'OFF';
   if(el.alertMeta) el.alertMeta.textContent=(a.enabled? '알림 ON':'알림 OFF')+' · 감지 '+watchProducts().length+'개 · '+a.intervalMin+'분';
+  renderLookback();
+}
+/* v2.8: 스케줄러 조회 범위 = 주기 × 1.5배(기본 1.5). 설정에 저장되어 export/import에도 따라간다. */
+function lookbackMultiplier(){
+  var v=Number(alertCfg().lookbackMultiplier);
+  return (isFinite(v) && v>=1 && v<=3)? v : 1.5;
+}
+function lookbackSeconds(intervalMin){
+  var m=Number(intervalMin)||Number(alertCfg().intervalMin)||15;
+  return Math.round(m*60*lookbackMultiplier());
+}
+function intervalLabel(min){
+  var m=Number(min)||0;
+  return m>=60 && m%60===0? (m/60)+'시간' : m+'분';
+}
+function fmtDur(sec){
+  sec=Math.max(0, Math.round(Number(sec)||0));
+  var m=Math.floor(sec/60), s=sec%60;
+  if(!m) return s+'초';
+  if(m>=60){
+    var h=Math.floor(m/60), mm=m%60;
+    return h+'시간'+(mm? ' '+mm+'분':'')+(s? ' '+s+'초':'');
+  }
+  return m+'분'+(s? ' '+s+'초':'');
+}
+function renderLookback(){
+  var a=alertCfg(), sec=lookbackSeconds(a.intervalMin), mult=lookbackMultiplier();
+  if(el.aLookback){
+    el.aLookback.innerHTML='⏱ <b>'+esc(intervalLabel(a.intervalMin))+' 주기 → 최근 '+esc(fmtDur(sec))+'('+fmtInt(sec)+'초)</b> 조회 · 주기 × '+mult+'배 여유 · 동일 게시글 ID 중복 알림 제외'
+      +'<span class="l2">수동 판정 테스트는 최근 7일(1주일) 이내 글만 조회합니다.</span>';
+  }
+  if(el.simScope){
+    el.simScope.innerHTML='조회 기준: 판정 테스트 = <b>최근 7일 이내</b> · 자동 스케줄러 = <b>'+esc(intervalLabel(a.intervalMin))+' × '+mult+'배 = 최근 '+esc(fmtDur(sec))+'</b> 조회 후 동일 게시글 ID는 한 번만 알림';
+  }
 }
 function renderAlertSettings(){
   if(!el.subAlerts) return;
@@ -4822,7 +4878,10 @@ function parseTitleSpec(title){
   }
   m=t.match(/(\d+)\s*(개|매|입)\s*[x×*]\s*(\d+)\s*(팩|세트|개|입|박스)?/);
   if(m) return {dim:'cnt', amount:Number(m[1]), unit:m[2], unitV:1, pack:Math.max(1, Number(m[3]))};
-  m=t.match(/(\d+)\s*(개|매|입|팩|병|봉|세트)/);
+  /* v2.8: 달걀 제목의 "20구"도 개수로 본다 (예: 난각번호1번 유정란 20구 8,990원 → 450원/개) */
+  m=t.match(/(\d+)\s*(개|매|입|팩|병|봉|세트|구)\s*[x×*]\s*(\d+)\s*(팩|세트|개|입|박스|구)?/);
+  if(m) return {dim:'cnt', amount:Number(m[1]), unit:m[2], unitV:1, pack:Math.max(1, Number(m[3]))};
+  m=t.match(/(\d+)\s*(개|매|입|팩|병|봉|세트|구)/);
   if(m) return {dim:'cnt', amount:Number(m[1]), unit:m[2], unitV:1, pack:1};
   return null;
 }
@@ -4870,16 +4929,22 @@ function simExampleProduct(optProd){
   if(simProductCode){ var sp=prodByCode(simProductCode); if(sp) return sp; }
   return sortProductsByName(watchProducts())[0] || null;
 }
-/* v2.6: 등록된 감지 키워드(첫 번째 또는 키워드 조합)만 쓴다 — 쇼핑몰 이름·임의 묶음을 붙이지 않는다 */
+/* v2.6: 등록된 감지 키워드(첫 번째 또는 키워드 조합)만 쓴다 — 쇼핑몰 이름·임의 묶음을 붙이지 않는다
+   v2.8: 키워드의 쉼표(`,` `，`)는 공백으로 바꾼다 — 뽐뿌는 공백을 `+` AND 검색으로 처리한다 */
 function simKeywordLabel(p){
-  var kws=String((p && p.watch && p.watch.keywords)||'').split(',')
+  var kws=String((p && p.watch && p.watch.keywords)||'').split(/[,，]/)
     .map(function(s){ return s.trim(); }).filter(Boolean);
   if(!kws.length) kws=[String((p && p.name)||'').trim()];
   var joined=kws.join(' ').replace(/\s+/g,' ').trim();
-  if(joined && joined.length<=40) return joined;
+  if(joined && joined.length<=60) return joined;
   return kws[0] || String((p && p.name)||'').trim();
 }
-/* 제목 = 키워드 + 비교 기준단위 1단위 + 가격  (예: 난각번호 1번 유정란 1개 (3,000원)) */
+/* 뽐뿌 검색 URL — 키워드 전체를 공백 AND(%20 → +)로 넘긴다 */
+function ppomppuSearchUrl(kw){
+  return 'https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword='
+    + encodeURIComponent(String(kw||'').trim()).replace(/%20/g,'+');
+}
+/* 제목 = 키워드 + 비교 기준단위 1단위 + 가격  (예: 난각번호 1번 유정란 1개 (3,000원)) — 예시 버튼 전용 */
 function simTitleFor(p, price){
   var basis=(p && p.basis) || '1개';
   return simKeywordLabel(p)+' '+basis+' ('+fmtInt(price)+'원)';
@@ -4913,8 +4978,8 @@ function renderSimExamples(){
   var ex=p? simExamplesData(p):null;
   if(el.simProdMeta){
     el.simProdMeta.textContent=p
-      ? ('『'+p.name+'』 기준 · '+(p.basis||'1개')+'당 '+((Number(p.watch && p.watch.maxUnitPrice)>0)? fmtInt(p.watch.maxUnitPrice)+'원 이하 감지':'기준단가 미설정 (모달에서 입력)'))
-      : '감지 대상 제품을 누르면 그 제품 기준으로 제목·예시가 채워지고 바로 판정합니다.';
+      ? ('『'+p.name+'』 기준 · '+(p.basis||'1개')+'당 '+((Number(p.watch && p.watch.maxUnitPrice)>0)? fmtInt(p.watch.maxUnitPrice)+'원 이하 감지':'기준단가 미설정 (모달에서 입력)')+' · 키워드 «'+simKeywordLabel(p)+'» (가격은 직접 입력)')
+      : '감지 대상 제품을 누르면 등록한 키워드만 채워 넣습니다(가격은 직접 입력). 예시 ①~③은 가상 가격입니다.';
   }
   if(!ex){
     el.simExamples.innerHTML='<span class="hint">감지 ON 제품이 있어야 예시 3개가 생깁니다.</span>';
@@ -4971,13 +5036,13 @@ function simPickProduct(code){
   var p=prodByCode(code);
   if(!p) return;
   simProductCode=p.code;
-  var ex=simExamplesData(p);
-  el.simTitle.value = (ex && ex[0])? ex[0].title : simTitleFor(p, 5000);
+  /* v2.8: 가짜 가격을 만들지 않는다 — 등록한 키워드만(` ` 치환) 채우고 판정은 사용자가 가격을 넣은 뒤 */
+  el.simTitle.value = simKeywordLabel(p);
   renderSimExamples();
   renderAlertWatchList();
   runSim();
   scrollToSimResult();
-  toast('『'+p.name+'』 기준으로 시뮬레이터를 채우고 판정했어요');
+  toast('『'+p.name+'』 키워드만 채웠어요 · 제목에 실제 뽐뿌 가격을 넣고 판정해 보세요');
 }
 
 function runSim(){
@@ -4995,15 +5060,16 @@ function runSim(){
     var links='';
     if(verdict && verdict.prod){
       var lk=verdict.prod;
-      var kw=String(verdict.keyword||'').trim() || simKeywordLabel(lk);
+      /* v2.8: 첫 키워드가 아니라 등록한 키워드 전체를 공백(→ `+`) AND 로 넘긴다 */
+      var kw=simKeywordLabel(lk);
       /* v2.7: www 주소는 모바일에서 m.ppomppu.co.kr 로 넘기면서 keyword 를 잃어버린다(실측).
          모바일 게시판 주소 + UTF-8 인코딩이 실제로 키워드 검색이 되는 것을 확인해 이 주소를 쓴다. */
-      var url='https://m.ppomppu.co.kr/new/bbs_list.php?id=ppomppu&search_type=sub_memo&keyword='+encodeURIComponent(kw);
+      var url=ppomppuSearchUrl(kw);
       links='<div class="sim-links">'
         + '<a class="btn soft" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">뽐뿌 핫딜에서 직접 확인하기 ↗</a>'
         + '<button type="button" class="btn ghost" data-simrep="'+esc(lk.code)+'">내 제품 리포트 보기 →</button>'
         + '<button type="button" class="btn ghost" data-simedit="'+esc(lk.code)+'">제품 수정</button>'
-        + '<span class="hint">«'+esc(kw)+'» 키워드로 뽐뿌를 검색해 새 탭에서 엽니다 · 실제 게시글·가격을 직접 확인하세요.</span>'
+        + '<span class="hint">«'+esc(kw)+'» 키워드를 공백 AND 검색어로 뽐뿌를 새 탭에서 엽니다 · 실제 게시글·가격을 직접 확인하세요.</span>'
       + '</div>';
     }
     el.simOut.innerHTML='<div class="sim-stamp" id="simStamp">🕒 방금 판정 완료 · <b>'+nowHHMMSS()+'</b></div>'
@@ -5030,11 +5096,21 @@ function runSim(){
     return;
   }
   step('대상 게시판','뽐뿌 핫딜','hit');
-  /* 3) 가격 */
+  /* 3) 게시글 작성 시점 — 판정 테스트는 최근 7일(1주일) 이내 글만 통과 (v2.8) */
+  var ageH=Number(el.simAge && el.simAge.value);
+  if(!isFinite(ageH) || ageH<0) ageH=0;
+  var ageLabel = ageH===0? '방금 전' : (ageH%24===0? (ageH/24)+'일 전' : ageH+'시간 전');
+  if(ageH>7*24){
+    step('게시글 시점', ageLabel+' — 최근 7일(1주일) 초과','miss');
+    done({cls:'skip', title:'⏭ 최근 7일 초과 글', sub:'판정 테스트는 최근 7일 이내 글만 조회합니다. 자동 스케줄러도 조회 범위(주기 × 1.5배) 안의 글만 봅니다.'+(off? offNote:'')});
+    return;
+  }
+  step('게시글 시점', ageLabel+' — 최근 7일 이내','hit');
+  /* 4) 가격 */
   var price=parseTitlePrice(title);
   if(price==null){
     step('가격 파싱','「N원」 가격이 없어 건너뜀','miss');
-    done({cls:'skip', title:'⏭ 가격 없는 글', sub:'나눔·정보 글처럼 가격이 없는 글은 기준단가 비교를 할 수 없습니다.'+(off? offNote:'')});
+    done({cls:'skip', title:'⏭ 가격 없는 글', sub:'나눔·정보 글은 기준단가 비교를 할 수 없습니다. 제목에 「12,900원」처럼 실제 뽐뿌 가격·용량을 넣고 다시 판정해 보세요.'+(off? offNote:'')});
     return;
   }
   step('가격 파싱', fmtInt(price)+'원','hit');
@@ -5140,6 +5216,10 @@ el.aSrcPpomppu.addEventListener('change', function(){
 });
 el.btnSim.addEventListener('click', runSim);
 el.simTitle.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); runSim(); } });
+/* v2.8: 게시글 작성 시점을 바꾸면 바로 다시 판정 */
+el.simAge.addEventListener('change', function(){
+  if(String(el.simTitle.value||'').trim()) runSim();
+});
 
 /* ================= 백업 / 데이터 관리 ================= */
 function exportJSON(){
