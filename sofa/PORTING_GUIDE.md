@@ -1,0 +1,282 @@
+# 채씨네 소파 · 서버 이관 가이드 (v1.0)
+
+`sofa/index.html` **한 파일**이 정적 모드와 서버 모드로 같이 동작한다. 같은 파일을 그대로 두고, 같은 오리진에 `./api/*`(아래 계약)만 붙이면 서버 모드로 전환된다. 앱은 부팅 때 스스로 판단하므로 HTML을 고칠 필요가 없다.
+
+```
+/sofa/
+  index.html          ← 앱 전체 (CSS·JS·SVG 인라인, 외부 의존성 0)
+  PORTING_GUIDE.md    ← 이 문서
+/sofa/api/*           ← 서버가 제공 (FastAPI + SQLite 예시는 §6)
+```
+
+## 1. 모드 자동 감지
+
+| 조건 | 모드 | 저장 위치 | 화면 배지 |
+|---|---|---|---|
+| `file://` | 정적 | `localStorage['chassiSofa.v1']` | `이 기기` |
+| `GET ./api/health` 200 (타임아웃 1.8초) | 서버 | `./api/*` | `서버` |
+| health 404·실패·타임아웃 (예: `chaeci.github.io`) | 정적 | `localStorage` | `이 기기` |
+
+- `health` 응답 본문이 `{"ok":false}` 이면 정적 모드로 남는다.
+- 서버 모드에서 `./api/state` 가 실패하면 정적 모드로 폴백한다(기존 localStorage 자료 유지).
+- 정적 모드에서 `./api/health` 404는 브라우저 콘솔에 네트워크 오류 한 줄을 남긴다(정상 동작).
+
+## 2. 데이터 모델 (`settings`)
+
+```jsonc
+{
+  "children": {
+    "a": { "name": "윤슬", "photo": null,
+           "transform": { "dx": 0, "dy": 0, "scale": 1, "rotate": 0 } },
+    "b": { "name": "한슬", "photo": null,
+           "transform": { "dx": 0, "dy": 0, "scale": 1, "rotate": 0 } },
+    "c": { "name": "시츄", "photo": null,
+           "transform": { "dx": 0, "dy": 0, "scale": 0.85, "rotate": 0 } }
+  },
+  "history": [
+    { "date": "2026-11-30", "left": "b", "right": "a" },
+    { "date": "2026-11-29", "left": "a", "right": "b" }
+  ]
+}
+```
+
+| 키 | 설명 |
+|---|---|
+| `children.a` | 큰애. `2인 본체`의 왼쪽(창가)·오른쪽(안쪽) 자리를 번갈아 쓴다. |
+| `children.b` | 작은애. a와 반대 자리. |
+| `children.c` | 강아지(기본 이름 `시츄`). **항상 오른쪽 앞 ㄱ자 1인 모듈**에 앉는다. 자리 교대와 무관. |
+| `photo` | `data:image/jpeg;base64,...` (256×256, 앱이 canvas로 축소). `null`이면 기본 캐릭터 SVG. |
+| `transform` | 캐릭터를 소파 위 어디에 얼마 크기·회전으로 얹을지. **자리(좌석)가 아니라 캐릭터에 붙는 값**이라 좌↔우 교대해도 각자 값이 따라간다. |
+| `history[].left/right` | 그날 `창가(left)`·`안쪽(right)`에 앉은 캐릭터 id. `date`는 `YYYY-MM-DD`, 하루 1건(같은 날짜는 덮어쓰기). |
+
+### transform 단위 (서버에서도 그대로 보관)
+
+| 필드 | 범위 | 단위 | 기본값 |
+|---|---|---|---|
+| `dx` | -30 … 30 | 무대 폭의 % (오른쪽 +) | 0 |
+| `dy` | -30 … 30 | 무대 폭의 % (아래 +) | 0 |
+| `scale` | 0.5 … 2.2 | 배율 | a·b = 1, c = 0.85 |
+| `rotate` | -90 … 90 | 도(°), 얼굴만 회전 | 0 |
+
+무대(viewBox 380×264)에서 기본 좌석 중심은 `left (0.305, 0.421)`, `right (0.568, 0.421)`, `module (0.747, 0.591)` 비율이다. 화면 좌표는 `x% = 좌석x*100 + dx`, `y% = 좌석y*100 + dy`, CSS는 `translate(-50%,-50%) scale(scale)` + 얼굴 `rotate(rotate)`.
+
+### 규칙
+
+- **오늘 추천** = 오늘 이전 날짜 중 가장 최근 기록의 반대. `recommend(today) = { left: last.right, right: last.left }`, 기록이 없으면 `{left:'a', right:'b'}`.
+- **공평성** = 전체 이력에서 캐릭터별 `창가`/`안쪽` 횟수 합계.
+- 백업 JSON = 위 `children` + `history` (+ `app`, `version`, `exportedAt`).
+
+## 3. API 계약
+
+모든 경로는 앱 기준 상대경로(`./api/...`)다. JSON UTF-8, 인증은 서버 정책에 맡긴다(가족용이면 `/소파` 앞단 암호·세션으로 충분).
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `./api/health` | – | `{"ok":true,"mode":"server","version":"1.0"}` |
+| GET | `./api/state` | – | `{"ok":true,"state":{"children":{…},"history":[…]}}` |
+| GET | `./api/today` | – | `{"ok":true,"date":"2026-11-30","assignment":{"left":"b","right":"a"}\|null,"recommendation":{"left":"b","right":"a"},"last":{"date":"2026-11-29","left":"a","right":"b"}\|null,"counts":{"a":{"win":1,"inn":1},"b":{"win":1,"inn":1}}}` |
+| POST | `./api/assign` | `{"date":"2026-11-30","left":"b","right":"a"}` | `{"ok":true,"state":{…}}` |
+| DELETE | `./api/history/{date}` | – | `{"ok":true,"state":{…}}` |
+| PUT | `./api/settings` | `{"children":{"a":{…},"b":{…},"c":{…}}}` | `{"ok":true,"state":{…}}` |
+| POST | `./api/backup/import` | `{"children":{…},"history":[…]}` | `{"ok":true,"state":{…}}` |
+
+- 앱은 변경 응답에 `state`가 있으면 그대로 쓰고, 없으면 `GET ./api/state`로 다시 읽는다. 즉 `{"ok":true}`만 돌려줘도 동작한다.
+- `history`는 항상 **날짜 내림차순**으로 내려주면 화면과 순서가 일치한다.
+- `children`은 객체(`a`,`b`,`c`) 또는 배열(`[a,b,c]`) 모두 허용된다.
+
+## 4. `/소파` 연동용 조회
+
+다른 앱(가족 대시보드, 아침 브리핑 등)에서 오늘 자리만 필요하면 `GET ./api/today` 하나면 된다.
+
+```bash
+curl -s https://내서버/sofa/api/today
+```
+
+```json
+{"ok":true,"date":"2026-11-30",
+ "assignment":{"left":"b","right":"a"},
+ "recommendation":{"left":"b","right":"a"},
+ "last":{"date":"2026-11-29","left":"a","right":"b"},
+ "counts":{"a":{"win":1,"inn":1},"b":{"win":1,"inn":1}}}
+```
+
+`assignment`가 `null`이면 아직 오늘 확정 전이고, `recommendation`이 그때 눌러야 할 자리다.
+
+## 5. SQLite 스키마
+
+```sql
+CREATE TABLE IF NOT EXISTS children (
+  id         TEXT PRIMARY KEY,          -- 'a' | 'b' | 'c'
+  name       TEXT NOT NULL,
+  photo      TEXT,                      -- data:image/jpeg;base64,... (256x256) 또는 NULL
+  dx         REAL NOT NULL DEFAULT 0,   -- 무대 폭 %
+  dy         REAL NOT NULL DEFAULT 0,
+  scale      REAL NOT NULL DEFAULT 1,
+  rotate     REAL NOT NULL DEFAULT 0,
+  sort       INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS history (
+  date        TEXT PRIMARY KEY,         -- 'YYYY-MM-DD'
+  left_child  TEXT NOT NULL REFERENCES children(id),   -- 창가
+  right_child TEXT NOT NULL REFERENCES children(id),   -- 안쪽
+  updated_at  TEXT NOT NULL
+);
+
+-- 공평성·최근 이력 조회용
+CREATE INDEX IF NOT EXISTS idx_history_date_desc ON history(date DESC);
+```
+
+초기값:
+
+```sql
+INSERT OR IGNORE INTO children(id,name,dx,dy,scale,rotate,sort,updated_at) VALUES
+ ('a','윤슬',0,0,1,0,0,datetime('now')),
+ ('b','한슬',0,0,1,0,1,datetime('now')),
+ ('c','시츄',0,0,0.85,0,2,datetime('now'));
+```
+
+## 6. FastAPI + SQLite 예시
+
+```python
+# pip install fastapi uvicorn
+import sqlite3
+from datetime import date
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+DB = Path(__file__).with_name("sofa.db")
+app = FastAPI()
+
+def db():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    return c
+
+DEFAULTS = {"a": "윤슬", "b": "한슬", "c": "시츄"}
+
+def read_state() -> dict:
+    with db() as c:
+        rows = c.execute("SELECT * FROM children ORDER BY sort").fetchall()
+        kids = {r["id"]: {"name": r["name"], "photo": r["photo"],
+                          "transform": {"dx": r["dx"], "dy": r["dy"],
+                                        "scale": r["scale"], "rotate": r["rotate"]}}
+                for r in rows}
+        for cid, name in DEFAULTS.items():
+            kids.setdefault(cid, {"name": name, "photo": None,
+                                  "transform": {"dx": 0, "dy": 0, "scale": 1 if cid != "c" else 0.85, "rotate": 0}})
+        hist = [{"date": r["date"], "left": r["left_child"], "right": r["right_child"]}
+                for r in c.execute("SELECT * FROM history ORDER BY date DESC")]
+    return {"children": kids, "history": hist}
+
+@app.get("/sofa/api/health")
+def health():
+    return {"ok": True, "mode": "server", "version": "1.0"}
+
+@app.get("/sofa/api/state")
+def state():
+    return {"ok": True, "state": read_state()}
+
+@app.get("/sofa/api/today")
+def today():
+    s = read_state()
+    t = date.today().isoformat()
+    hist = s["history"]
+    now = next((h for h in hist if h["date"] == t), None)
+    before = [h for h in hist if h["date"] < t]
+    rec = {"left": before[0]["right"], "right": before[0]["left"]} if before else {"left": "a", "right": "b"}
+    counts = {k: {"win": 0, "inn": 0} for k in ("a", "b")}
+    for h in hist:
+        if h["left"] in counts: counts[h["left"]]["win"] += 1
+        if h["right"] in counts: counts[h["right"]]["inn"] += 1
+    return {"ok": True, "date": t,
+            "assignment": {"left": now["left"], "right": now["right"]} if now else None,
+            "recommendation": rec, "last": hist[0] if hist else None, "counts": counts}
+
+class AssignIn(BaseModel):
+    date: str
+    left: str
+    right: str | None = None
+
+@app.post("/sofa/api/assign")
+def assign(body: AssignIn):
+    if body.left not in ("a", "b"):
+        raise HTTPException(400, "left must be a or b")
+    right = body.right if body.right in ("a", "b") else ("b" if body.left == "a" else "a")
+    with db() as c:
+        c.execute("INSERT INTO history(date,left_child,right_child,updated_at) VALUES(?,?,?,datetime('now')) "
+                  "ON CONFLICT(date) DO UPDATE SET left_child=excluded.left_child, "
+                  "right_child=excluded.right_child, updated_at=excluded.updated_at",
+                  (body.date, body.left, right))
+    return {"ok": True, "state": read_state()}
+
+@app.delete("/sofa/api/history/{d}")
+def drop(d: str):
+    with db() as c:
+        c.execute("DELETE FROM history WHERE date=?", (d,))
+    return {"ok": True, "state": read_state()}
+
+class SettingsIn(BaseModel):
+    children: dict
+
+@app.put("/sofa/api/settings")
+def settings(body: SettingsIn):
+    with db() as c:
+        for cid, v in body.children.items():
+            tr = v.get("transform") or {}
+            c.execute("INSERT INTO children(id,name,photo,dx,dy,scale,rotate,sort,updated_at) "
+                      "VALUES(?,?,?,?,?,?,?,?,datetime('now')) "
+                      "ON CONFLICT(id) DO UPDATE SET name=excluded.name, photo=excluded.photo, "
+                      "dx=excluded.dx, dy=excluded.dy, scale=excluded.scale, rotate=excluded.rotate, "
+                      "updated_at=excluded.updated_at",
+                      (cid, v.get("name") or DEFAULTS.get(cid, "아이"), v.get("photo"),
+                       tr.get("dx", 0), tr.get("dy", 0), tr.get("scale", 1), tr.get("rotate", 0),
+                       {"a": 0, "b": 1, "c": 2}.get(cid, 9)))
+    return {"ok": True, "state": read_state()}
+
+class ImportIn(BaseModel):
+    children: dict
+    history: list
+
+@app.post("/sofa/api/backup/import")
+def backup_import(body: ImportIn):
+    with db() as c:
+        c.execute("DELETE FROM history")
+        for h in body.history:
+            c.execute("INSERT OR REPLACE INTO history(date,left_child,right_child,updated_at) "
+                      "VALUES(?,?,?,datetime('now'))", (h["date"], h["left"], h["right"]))
+    settings(SettingsIn(children=body.children))
+    return {"ok": True, "state": read_state()}
+
+# 정적 파일: 반드시 API 라우트 뒤에 마운트 (API가 먼저 잡히도록)
+app.mount("/sofa", StaticFiles(directory="/srv/sofa", html=True), name="sofa")
+```
+
+nginx 예시(같은 오리진·상대경로 유지):
+
+```nginx
+location /sofa/ {
+    proxy_pass http://127.0.0.1:8000;   # FastAPI가 정적 파일까지 서빙
+    proxy_set_header Host $host;
+}
+```
+
+## 7. 이관 절차 (기존 기록 옮기기)
+
+1. 지금 쓰는 기기에서 **설정 → 백업 → 내보내기**로 `채씨네-소파-백업-YYYY-MM-DD.json`을 받는다.
+2. 서버를 붙인 뒤 같은 주소에서 앱을 열면 배지가 `서버`로 바뀐다.
+3. **설정 → 가져오기**로 그 JSON을 올리면 기록·이름·사진·캐릭터 위치가 서버 DB로 들어간다.
+4. 이후로는 서버 저장. 정적 페이지(`chaeci.github.io/sofa/`)는 그대로 남아 백업·오프라인용으로 쓸 수 있다.
+
+## 8. 배포 체크리스트
+
+- [ ] `/sofa/index.html` 그대로 배치 (빌드 없음)
+- [ ] `/sofa/api/health` 200 JSON
+- [ ] `GET /sofa/api/state` → `{"ok":true,"state":{...}}`
+- [ ] 오늘 확정 후 새로고침 → 기록 유지
+- [ ] 캐릭터 슬라이더 조절 후 새로고침 → `transform` 유지
+- [ ] 휴대폰 412·360px에서 가로 스크롤 없음
