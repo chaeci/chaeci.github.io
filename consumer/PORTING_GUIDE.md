@@ -1,8 +1,8 @@
-# 채씨네 알뜰소비장터 v2.12 — 내부 서버 포팅 가이드
+# 채씨네 알뜰소비장터 v2.13 — 내부 서버 포팅 가이드
 
 > 대상: `chaeci.github.io/consumer` (단일 HTML + localStorage) → 사내/개인 서버
 > (Nginx + FastAPI + SQLite) 이관
-> 작성: 2026-11-29 · 앱 버전 v2.12 (2026-11-30 · 듀얼 모드)
+> 작성: 2026-11-29 · 앱 버전 v2.13 (2026-12-01 · 비교 기준 1kg 추가)
 
 이 문서는 지금 GitHub Pages에서 도는 **한 파일짜리 앱**(`consumer/index.html`)을
 성준 님 내부 서버(Ubuntu + Nginx + Python)로 옮길 때 필요한 **아키텍처·데이터 모델·API 명세·
@@ -164,10 +164,22 @@
 | 백업 | 내보내기 = `GET ./api/backup` 응답을 JSON 파일로 저장. 가져오기 = `POST ./api/backup/import` 후 `GET ./api/state` 재조회 | 경로가 **`/backup/import`로 통일**(옛 `/backup/restore`는 받지 않아도 됨) |
 | 시드 정리 | `POST ./api/seed/purge` 후 `/api/state` 재조회. 응답의 `removed`로 삭제 건수 토스트 | 경로가 **`/seed/purge`로 통일**(옛 `/admin/seed-data` 호환 유지) |
 
+### v2.13 변경점 (2026-12-01) — 비교 기준 `1kg` 추가
+
+데이터 구조는 그대로이고, `basis`가 쓸 수 있는 값이 하나 늘었습니다. **DB 제약·서버 검증·단위 자동 규칙만 맞춰 주면** 됩니다.
+
+| 항목 | 내용 | 서버 반영 |
+|---|---|---|
+| 비교 기준 | `BASES` = `1개` `100g` **`1kg`** `100ml` `1L` `1매`. 제품 모달 `비교 기준 단위` 선택지에도 `1kg`(100g 바로 뒤) | `basis` enum·`CHECK`·Pydantic `Literal`에 `1kg` 추가(§2.2·§2.3·§4) |
+| 단가 계산 | `1kg`은 `BASE_INFO`의 `{dim:'mass', v:1000}` — 단가 = `net ÷ (총 g ÷ 1,000)`. 100g 기준 제품과 같은 이력으로 `×10` 관계가 자동 유지 | 서버 `unit_price(title, price, basis)`의 `base` 맵에 `1kg: ('mass', 1000)`(이미 있음, 유지) |
+| 단위 자동 | `1kg→kg`, `100g→g`, `1L→L`, `100ml→ml`, `1개→개`, `1매→매` | `basisToDefaultUnit()`에 `1kg→kg` 추가 |
+| 기준 제안 | 품목 행 단위·검색어가 `kg`면 `1kg`, `g`/`100g`이면 `100g`을 제안(기존 `L`/`ml`와 동일 규칙). 이전에는 `1kg` 제품도 `100g`으로 제안되던 것을 바로잡음 | 프런트 전용 |
+| 기존 데이터 | `basis`가 `1kg`인 제품이 없으면 아무 것도 바뀌지 않음. 저장된 기록 단가는 캐시하지 않으므로 기준 변경 즉시 재계산(기존 방식 그대로) | 마이그레이션 불필요 |
+
 
 ---
 
-## 1. 지금 구조 (v2.12 · 듀얼 모드)
+## 1. 지금 구조 (v2.13 · 듀얼 모드)
 
 ```
 consumer/index.html
@@ -268,7 +280,7 @@ renderReport()/renderHistory() 는 저장된 값이 아니라
 | `code` | string | `PRD-0001` 형식. 자동 채번 |
 | `name` | string | 표준 제품명(40자) |
 | `category` | string | `categories.name` (v2.3부터 자유 목록, 기본 `식품` `생필품` `주유` `육아/기타`) |
-| `basis` | enum | 비교 기준: `1개` `100g` `100ml` `1L` `1매` |
+| `basis` | enum | 비교 기준: `1개` `100g` `1kg` `100ml` `1L` `1매` (`1kg`은 v2.13) |
 | `memo` | string | 메모(60자) |
 | `createdAt` | string | `YYYY-MM-DD` |
 | `watch` | object | **v2.4** 제품별 핫딜 감지 설정(아래) |
@@ -352,11 +364,29 @@ list(구매 전):
   net  = paid − 포인트배분
 단가:
   unitPrice = net ÷ (qty를 비교 기준 단위로 환산한 값)
-  · 비교 기준 100g, 수량 628g → net ÷ 6.28
-  · 비교 기준 1개, 수량 750ml×5병 → net ÷ 5 (1개당)
-기준 차원이 바뀌면(예: 1개 → 100g) 기존 이력의 수량 단위(개)가 중량과 맞지 않아
-단가가 표시되지 않을 수 있습니다. 이력은 보존되며, 그 기록을 열어 수량 단위(g)를
-다시 입력하면 새 기준으로 계산됩니다. (개수 ↔ 중량은 묶음 중량 정보가 없어 자동 환산 불가)
+  qty = unitAmount × packCount        (g·ml 기준으로 저장되는 총량)
+
+  비교 기준    qty 환산            예 (net 10,000원)
+  1개 · 1매    qty ÷ packCount    750ml×5병 → ÷5 → 2,000원/개
+  100g         qty(g) ÷ 100       628g     → ÷6.28 → 1,592.4원/100g
+  1kg          qty(g) ÷ 1000      628g     → ÷0.628 → 15,923.6원/1kg
+  100ml        qty(ml) ÷ 100      750ml    → ÷7.5 → 1,333.3원/100ml
+  1L           qty(ml) ÷ 1000     750ml    → ÷0.75 → 13,333.3원/1L
+
+  기준끼리 환산 (같은 차원이면 자동 · 저장 값은 그대로, 표시 단가만 달라짐)
+    100g  ↔ 1kg   : 1kg = 1,000g → 1kg당 = 100g당 × 10, 100g당 = 1kg당 ÷ 10
+    100ml ↔ 1L    : 1L = 1,000ml → 1L당 = 100ml당 × 10, 100ml당 = 1L당 ÷ 10
+    g     ↔ kg    : 1kg = 1,000g  (수량을 어느 단위로 넣어도 단가는 같다 · 500 g = 0.5 kg)
+    1개   ↔ 1매   : 둘 다 개수 기준(÷ packCount) — 서로 바꿔도 값이 같다
+
+  입력 단위 호환
+    · 비교 기준이 100g·1kg이면 수량 단위는 g·kg 아무거나(자동 환산)
+    · 비교 기준이 100ml·1L이면 수량 단위는 ml·L 아무거나(자동 환산)
+    · 비교 기준이 1개·1매면 개·매로 세고, 중량·부피로 적은 기록은 packCount로 나눠 1개당 단가
+
+  기준 차원이 바뀌면(예: 1개 → 100g, 1개 → 1kg) 기존 이력의 수량 단위(개)가 중량과 맞지 않아
+  단가가 표시되지 않을 수 있습니다. 이력은 보존되며, 그 기록을 열어 수량 단위(g·kg)를
+  다시 입력하면 새 기준으로 계산됩니다. (개수 ↔ 중량은 묶음 중량 정보가 없어 자동 환산 불가)
 ```
 
 ### 2.3 SQLite DDL
@@ -384,7 +414,7 @@ CREATE TABLE IF NOT EXISTS products (
   category    TEXT NOT NULL DEFAULT '육아/기타'
               REFERENCES categories(name) ON UPDATE CASCADE,   -- v2.3: 고정 enum → 카테고리 코드
   basis       TEXT NOT NULL DEFAULT '1개'
-              CHECK (basis IN ('1개','100g','100ml','1L','1매')),
+              CHECK (basis IN ('1개','100g','1kg','100ml','1L','1매')),
   memo        TEXT NOT NULL DEFAULT '',
   watch_on            INTEGER NOT NULL DEFAULT 0,   -- v2.4: 제품별 핫딜 감지
   watch_keywords      TEXT NOT NULL DEFAULT '',     -- 쉼표 = 대체 표현
@@ -619,7 +649,7 @@ class Product(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     # v2.3: 고정 Literal 대신 categories 테이블에 존재하는 이름인지 트랜잭션 안에서 확인
     category: str = Field(default="육아/기타", min_length=1, max_length=20)
-    basis: Literal["1개", "100g", "100ml", "1L", "1매"] = "1개"
+    basis: Literal["1개", "100g", "1kg", "100ml", "1L", "1매"] = "1개"
     memo: str = ""
 
 class Store(BaseModel):
@@ -931,7 +961,8 @@ curl -s https://consumer.example.com/consumer/api/state | head -c 300
 * **구매 이력 필터(v2.3)**: 상단은 **날짜 + 검색어**, 결과 바로 위에 **온·오프라인 + 카테고리** 2개만. 포인트 사용/미사용 필터는 없다.
 * **뒤로가기(레이어)**: 모달·수정 진입마다 `history.pushState` 한 칸, `popstate`에서 맨 위 레이어 하나만 닫는다. 화면에서 닫을 때는 `history.back()`으로 되돌린다. 뒤로가기 대상: 제품 모달, 구매처 모달, **카테고리 모달, 카테고리 삭제 모달**, 확인 모달, 이력·리포트의 수정 진입. 구매처 자동완성 팝오버는 레이어가 아니라 Esc로만 닫힌다.
 * **리포트 기본 선택**: 가장 최근 구매일(`date` desc, 동일 날짜면 `createdAt` desc)의 제품.
-* **단위 자동**: 제품 선택/신규 등록 시 `basis`에 맞춰 `100g→g, 100ml→ml, 1L→L, 1매→매, 1개→개`.
+* **단위 자동**: 제품 선택/신규 등록 시 `basis`에 맞춰 `1kg→kg, 100g→g, 100ml→ml, 1L→L, 1매→매, 1개→개`.
+  품목 행 단위·검색어가 `kg`이면 비교 기준도 `1kg`을 먼저 제안한다(v2.13).
 * **기준 변경 재계산**: 저장 단가를 캐시하지 말고 조회 시 `basis`로 계산(현재 방식).
 * **저장 후 초기화**: 쿠폰 배열·토글·입력·카드·포인트·메모·URL·품목 할인까지 모두 초기화.
   (구매처·구매 방식·구매일은 유지)
@@ -987,7 +1018,7 @@ CREATE TABLE IF NOT EXISTS hotdeal_watches (
   product_code   TEXT    REFERENCES products(code) ON DELETE SET NULL,
   max_price      INTEGER,                           -- 총액 상한(원). NULL이면 가격 조건 없음
   max_unit_price REAL,                              -- 기준단가 상한(원). 예: 1L당 700
-  basis          TEXT    NOT NULL DEFAULT '',       -- '100g' '100ml' '1L' '1개' (제품 basis와 동일)
+  basis          TEXT    NOT NULL DEFAULT '',       -- '100g' '1kg' '100ml' '1L' '1개' '1매' (제품 basis와 동일)
   enabled        INTEGER NOT NULL DEFAULT 1,
   interval_min   INTEGER NOT NULL DEFAULT 15,
   cooldown_min   INTEGER NOT NULL DEFAULT 360,      -- 같은 키워드 재알림 최소 간격

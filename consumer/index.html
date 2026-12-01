@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="채씨네 알뜰소비장터 v2.12 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다. 정적(GitHub Pages) 모드와 내부 서버 API 모드를 자동으로 구분해 동작합니다.">
+<meta name="description" content="채씨네 알뜰소비장터 v2.13 — 영수증을 붙여넣으면 여러 품목을 한 번에 기록하고, 제품별 단가 추이·구매처별 최저가에 더해 뽐뿌 핫딜을 제품별 기준단가로 감지해 텔레그램으로 알려줍니다. 정적(GitHub Pages) 모드와 내부 서버 API 모드를 자동으로 구분해 동작합니다.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F6B4F'/%3E%3Cpath d='M16 45V31M26 45V19M36 45V36M46 45V25' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>채씨네 알뜰소비장터 v2.12 · 구매단가 기록장</title>
+<title>채씨네 알뜰소비장터 v2.13 · 구매단가 기록장</title>
 <style>
   /* ===== 삼성 인터넷 강제 다크모드 대응: 라이트 고정 + 모든 요소에 불투명 배경/글자색 ===== */
   :root{
@@ -895,7 +895,7 @@
         <span class="codes-count" id="prodCount"></span>
       </div>
       <div class="prod-list" id="prodList"></div>
-      <p class="hint" style="margin-top:9px">비교 기준을 바꾸면(예: 1개 → 100g) 이 제품의 기존 구매 이력 단가도 리포트·이력에서 새 기준으로 다시 계산됩니다.</p>
+      <p class="hint" style="margin-top:9px">비교 기준을 바꾸면(예: 100g ↔ 1kg) 이 제품의 기존 구매 이력 단가도 리포트·이력에서 새 기준으로 다시 계산됩니다.</p>
     </div>
 
     <div class="card" id="subStores" hidden>
@@ -1101,8 +1101,9 @@
       <div class="field">
         <label class="lab" for="pBasis">비교 기준 단위</label>
         <select id="pBasis">
-          <option value="1개">1개</option><option value="100g">100g</option><option value="100ml">100ml</option><option value="1L">1L</option><option value="1매">1매</option>
+          <option value="1개">1개</option><option value="100g">100g</option><option value="1kg">1kg</option><option value="100ml">100ml</option><option value="1L">1L</option><option value="1매">1매</option>
         </select>
+        <p class="hint" style="margin-top:6px">1kg = 1,000g · 100g ↔ 1kg은 ×10 / ÷10으로 자동 환산됩니다. 수량은 g·kg 어느 쪽으로 넣어도 됩니다.</p>
       </div>
       <div class="field span2">
         <label class="lab" for="pMemo">메모 <span class="opt">(선택)</span></label>
@@ -1256,7 +1257,7 @@
 'use strict';
 
 /* ================= 상수 ================= */
-var APP_VERSION='2.12';
+var APP_VERSION='2.13';
 var LS_KEY='consumerReport.v2';
 var LS_KEY_V1='consumerReport.v1';
 /* ================= v2.12: 듀얼 모드 =================
@@ -1276,9 +1277,10 @@ var MODE_ERR='';            /* 서버 상태를 받지 못했습니다 · 문구
 var DEFAULT_CATS=['식품','생필품','주유','육아/기타'];
 var CATS=DEFAULT_CATS;   /* 이전 버전 호환용 별칭 */
 var UNITS=['개','g','kg','ml','L','매'];
-var BASES=['1개','100g','100ml','1L','1매'];
+var BASES=['1개','100g','1kg','100ml','1L','1매'];
+/* v2.13: v = 비교 기준 1단위가 몇 기본단위(g·ml·개)인지. 1kg = 1,000g → 100g의 ×10 */
 var BASE_INFO={
-  '1개':{dim:'cnt', v:1}, '100g':{dim:'mass', v:100}, '100ml':{dim:'vol', v:100},
+  '1개':{dim:'cnt', v:1}, '100g':{dim:'mass', v:100}, '1kg':{dim:'mass', v:1000}, '100ml':{dim:'vol', v:100},
   '1L':{dim:'vol', v:1000}, '1매':{dim:'cnt', v:1}
 };
 var UNIT_INFO={
@@ -1368,6 +1370,7 @@ function basisDim(b){ return (BASE_INFO[b]||BASE_INFO['1개']).dim; }
 function naturalUnit(b){
   if(b==='1L') return 'L';
   if(b==='100ml') return 'ml';
+  if(b==='1kg') return 'kg';
   if(b==='100g') return 'g';
   if(b==='1매') return '매';
   return '개';
@@ -3531,7 +3534,9 @@ function closeProductModal(){
 }
 function basisForUnit(unit){
   var u=String(unit||'').trim();
-  if(u==='kg'||u==='g'||u==='100g') return '100g';
+  /* v2.13: kg로 적힌 규격은 1kg 기준, g·100g은 100g 기준으로 제안 (L ↔ ml와 같은 규칙) */
+  if(u==='kg'||u==='1kg') return '1kg';
+  if(u==='g'||u==='100g') return '100g';
   if(u==='ml'||u==='100ml') return '100ml';
   if(u==='L'||u==='l'||u==='1L') return '1L';
   if(u==='매'||u==='1매') return '1매';
@@ -5756,7 +5761,7 @@ function runSim(){
   }
   var units=specTotalInBasis(spec, basis);
   if(units==null || !(units>0)){
-    step('기준단가', spec? '단위 불일치 — 제목 규격과 비교 기준('+esc(basis)+')이 다러 환산 불가':'규격 표기가 없어 환산 불가','miss');
+    step('기준단가', spec? '단위 불일치 — 제목 규격과 비교 기준('+esc(basis)+')이 달라 환산 불가':'규격 표기가 없어 환산 불가','miss');
     done({cls:'skip', title:'⏭ 기준단가 계산 불가', sub:'제목에 '+esc(basis)+' 기준으로 환산할 용량·개수 표기가 필요합니다.'+(off? offNote:''), prod:p, keyword:m.keyword});
     return;
   }
