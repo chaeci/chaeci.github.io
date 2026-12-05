@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-04T10:04:00+09:00",
+  "updatedAt": "2026-12-05T10:05:00+09:00",
   "source": "🐢 4월 보홀 항공·헤난 리조트 가격 스캔 (매일 오전 10:00)",
   "trip": {
     "route": "ICN ↔ TAG (인천 ↔ 보홀 팡라오 직항)",
@@ -12,15 +12,15 @@
     "hotel4Nights": 1250000
   },
   "latest": {
-    "scannedAt": "2026-12-04T10:04:00+09:00",
-    "headline": "2027년 4월 보홀 왕복 최저가 413,892원 (특가 미오픈)",
+    "scannedAt": "2026-12-05T10:05:00+09:00",
+    "headline": "2027년 4월 보홀 왕복 최저가 410,481원 (특가 미오픈)",
     "alert": false,
     "air": {
       "source": "엔조이스카이",
       "url": "https://enjoysky.net/destinations/bohol",
-      "perPersonRoundTrip": 413892,
+      "perPersonRoundTrip": 410481,
       "prevPerPersonRoundTrip": 413892,
-      "observations": 143,
+      "observations": 306,
       "basis": "2027년 4월 출발 왕복 최저가 · 4월 중 가장 싼 날짜 조합 기준(1인)",
       "note": "4/13~18처럼 날짜를 고정한 값이 아니라, 4월 안에서 가장 싼 조합의 관측값입니다."
     },
@@ -171,6 +171,15 @@
       "observations": 143,
       "alert": false,
       "note": "엔조이스카이 2027년 4월 왕복 최저가 413,892원(전일 동일, 관측 143건) · 진에어 매진특가는 3월 말까지 · 4월 특가 미오픈"
+    },
+    {
+      "date": "2026-12-05",
+      "time": "10:05",
+      "title": "일일 스캔",
+      "airPerPerson": 410481,
+      "observations": 306,
+      "alert": false,
+      "note": "엔조이스카이 2027년 4월 왕복 최저가 410,481원(전일 대비 -3,411원, 관측 306건) · 진마켓·찜특가·헤난 특가 미오픈"
     }
   ]
 }
