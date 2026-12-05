@@ -4413,19 +4413,38 @@ function parseMartBlockReceipt(lines, out){
     }
     if(!cur) return;
     if(/^[-=_*~]{2,}$/.test(line)){ flush(); return; }
-    var wm=/\[중량\]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i.exec(line);
-    if(wm){
-      cur.unitAmount=Number(String(wm[1]).replace(',','.'));
-      cur.unit=normUnit(wm[2]); cur.hasWeight=true;
-      var wnums=martNums(line.slice(wm.index+wm[0].length));
-      if(wnums.length>=3){ cur.unitPrice=wnums[wnums.length-3]; cur.packCount=Math.max(1,Math.round(wnums[wnums.length-2])); cur.amount=wnums[wnums.length-1]; }
-      else if(wnums.length>=1){ cur.amount=wnums[wnums.length-1]; }
+    /* 수량/중량 태그: *[중량] 952g 14,185 1 14,185 · *[수량] 1개 51,700 1 51,700 */
+    var qm=/^[\s*]*\[(중량|수량)\]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|개|입|팩|구|병|봉|포|통|묶음|매)?\s*(.*)$/i.exec(line);
+    if(qm){
+      var qtag=qm[1], qnum=Number(String(qm[2]).replace(',','.'));
+      if(qtag==='중량'){
+        cur.unitAmount=qnum; cur.unit=normUnit(qm[3]||'g'); cur.hasWeight=true;
+      }else{
+        cur.unitAmount=1; cur.unit='개'; cur.packCount=Math.max(1, Math.round(qnum)||1);
+      }
+      var qnums=martNums(qm[4]||'');
+      if(qnums.length>=3){ cur.unitPrice=qnums[qnums.length-3]; cur.packCount=Math.max(1,Math.round(qnums[qnums.length-2])); cur.amount=qnums[qnums.length-1]; }
+      else if(qnums.length>=1){ cur.amount=qnums[qnums.length-1]; }
       return;
     }
-    var dm=/^\[[^\]]+\]\s*(?:(\d+(?:\.\d+)?)\s*%)?\s*(-?[\d,]+)\s*$/.exec(line);
-    if(dm){
-      var dv=Math.abs(Number(String(dm[2]).replace(/,/g,'')));
-      if(dv>0) cur.discount+=dv;
+    /* [태그] 줄: 끝이 -금액이면 무조건 품목 할인. 그 밖의 [태그] 줄은 절대 품목 금액을 덮어쓰지 않는다.
+       예) [L_할인] 50% -7,093 · [번들] 30% -2,697 · [농할]20%할인(1204-1209) 20% -998 · [카드]가 30% -12,408 */
+    var tg=/^[\s*]*\[([^\]]{1,24})\]/.exec(line);
+    if(tg){
+      var tag=tg[1].replace(/\s+/g,'');
+      var neg=/-(\s*[\d,]+)\s*$/.exec(line);
+      if(neg){
+        var nv0=Math.abs(Number(String(neg[1]).replace(/[, ]/g,'')));
+        if(nv0>0) cur.discount+=nv0;
+        return;
+      }
+      if(/^(?:L_?할인|할인|번들|농할|카드|행사|다다익선|즉시할인|에누리|쿠폰|프로모션|특가|균일가할인|회원할인|카드할인)$/.test(tag)){
+        var pm=/[\d,]+\s*$/.exec(line);
+        if(pm){
+          var pv=Math.abs(Number(String(pm[0]).replace(/[, ]/g,'')));
+          if(pv>0) cur.discount+=pv;
+        }
+      }
       return;
     }
     if(MART_SUMMARY_RE.test(line)){ flush(); return; }
@@ -4480,11 +4499,19 @@ function parseMartBlockReceipt(lines, out){
     if(/청구액|결제\s*금액|결제금액|받을\s*금액|승인\s*금액/.test(line)){
       var nv=martLineAmount(line);
       if(nv>0){
-        if(/청구액/.test(line)) out.receiptNet=nv;
-        else if(!out.grossTotal) out.grossTotal=nv;
+        if(/청구액/.test(line)){ out.receiptNet=nv; out.receiptNetLabel='청구액'; }
+        else{
+          if(!out.grossTotal) out.grossTotal=nv;
+          out.grossTotalLabel=(/받을\s*금액/.test(line)? '받을 금액' : (/승인\s*금액/.test(line)? '승인금액' : '결제금액'));
+        }
       }
     }
   });
+  /* 청구액 줄이 없는 영수증은 결제금액을 검증 기준으로 쓴다 */
+  if(!out.receiptNet && out.grossTotal>0){
+    out.receiptNet=out.grossTotal;
+    out.receiptNetLabel=out.grossTotalLabel||'결제금액';
+  }
   out.coupon=out.coupons.reduce(function(s,c){ return s+(Number(c.amount)||0); },0);
   out.coupons.sort(function(a,b){ return (/단수/.test(a.name)? 1:0)-(/단수/.test(b.name)? 1:0); });
   out.couponName=out.coupons.length? out.coupons[0].name : '';
@@ -4499,7 +4526,7 @@ function parseMartBlockReceipt(lines, out){
   var note=parts.join(' − ')+' = '+fmtInt(Math.max(0,computed))+'원';
   if(out.receiptNet>0){
     var diff=out.receiptNet-computed;
-    note+=' · 영수증 청구액 '+fmtInt(out.receiptNet)+'원'+(diff===0? '과 일치' : ' (차이 '+fmtInt(diff)+'원)');
+    note+=' · 영수증 '+(out.receiptNetLabel||'청구액')+' '+fmtInt(out.receiptNet)+'원'+(diff===0? '과 일치' : ' (차이 '+fmtInt(diff)+'원)');
   }
   out.note=note;
   return out;
