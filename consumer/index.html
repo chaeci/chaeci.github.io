@@ -4192,12 +4192,25 @@ function extractQty(text){
   }
   return null;
 }
-function parseDateIn(text){
-  var m=String(text).match(/(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*일?/);
+function isoFromDateToken(t){
+  var v=String(t||'');
+  var m=v.match(/(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*일?/);
   if(m){ var a=isoFrom(m[1],m[2],m[3]); if(a) return a; }
-  m=String(text).match(/(\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  m=v.match(/(\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
   if(m){ var b=isoFrom('20'+m[1],m[2],m[3]); if(b) return b; }
-  m=String(text).match(/(?:^|[^\d])(\d{1,2})\s*[월\/.]\s*(\d{1,2})\s*일?(?!\d)/);
+  return '';
+}
+function parseDateIn(text){
+  var s=String(text||'');
+  /* 등록·거래·결제·승인·주문·구매 라벨 뒤 날짜를 행사기간 날짜보다 먼저 쓴다.
+     예) [등록] 2026-12-05 16:44 · 거래일시 2026.12.05 16:44 · 등록일자 2026/12/05 */
+  var lm=/(?:등록일?|거래일시?|결제일시?|승인일시?|주문일시?|구매일시?|영수증일)[^\d]{0,10}(\d{2,4}\s*[-.\/년]\s*\d{1,2}\s*[-.\/월]\s*\d{1,2})/.exec(s);
+  if(lm){ var ld=isoFromDateToken(lm[1]); if(ld) return ld; }
+  var m=s.match(/(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*일?/);
+  if(m){ var a=isoFrom(m[1],m[2],m[3]); if(a) return a; }
+  m=s.match(/(\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  if(m){ var b=isoFrom('20'+m[1],m[2],m[3]); if(b) return b; }
+  m=s.match(/(?:^|[^\d])(\d{1,2})\s*[월\/.]\s*(\d{1,2})\s*일?(?!\d)/);
   if(m){ var c=isoFrom(new Date().getFullYear(), m[1], m[2]); if(c) return c; }
   return '';
 }
