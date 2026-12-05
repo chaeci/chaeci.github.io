@@ -685,6 +685,7 @@
 결제금액 7,000원"></textarea>
         <div class="btn-row">
           <button type="button" class="btn primary small" id="btnParse">자동 분석</button>
+          <button type="button" class="btn soft small" id="btnPasteReceipt">📋 클립보드 붙여넣기</button>
           <button type="button" class="btn ghost small" data-sample="coupang">예시 · 쿠팡 영수증</button>
           <button type="button" class="btn ghost small" data-sample="fuel">예시 · 주유 문자</button>
           <button type="button" class="btn ghost small" data-sample="lotte">예시 · 롯데마트 9건</button>
@@ -1778,7 +1779,7 @@ var pendingProductSelect=null;
 var el={};
 ['headSub','tabMini','savedBanner','savedTitle','savedSub','btnSavedGo','btnSavedClose',
  'editBar','editBarSrc','btnCancelEditTop','btnSaveTop','ebTitle','ebIcon',
- 'receiptBox','receiptText','btnParse','parseResult','btnClearReceipt',
+ 'receiptBox','receiptText','btnParse','btnPasteReceipt','parseResult','btnClearReceipt',
  'recordForm','formTitle','editBadge','formErr','store','storePop','storeMeta','storeBadge','storeMetaTxt','storeChanSeg','btnNewStore','date','memo','urlField','url',
  'itemRows','itemCount','btnAddItem','fuelBox','fuelType','fuelLiters','fuelPrice',
  'basisModeWrap','basisModeHint','couponOn','couponBox','couponRows','couponSum','couponSumLabel','btnAddCoupon',
@@ -4761,6 +4762,34 @@ el.btnParse.addEventListener('click', function(){
   if(res.mode==='multi') applyMulti(res); else applySingle(res.r);
   el.receiptBox.open=true;
   el.parseResult.scrollIntoView({block:'nearest', behavior:'smooth'});
+});
+/* 클립보드 전체 붙여넣기 — 삼성 키보드 클립보드(약 1,650자)에서 잘리는 긴 영수증을
+   시스템 클립보드에서 통째로 읽어 넣고 곧바로 자동 분석까지 실행한다. */
+function pasteReceiptFallback(){
+  el.receiptText.focus();
+  toast('브라우저 권한이 없어 직접 입력창을 꾹 눌러 붙여넣기 해 주세요');
+}
+el.btnPasteReceipt.addEventListener('click', function(){
+  el.receiptBox.open=true;
+  var clip=navigator.clipboard;
+  if(!clip || typeof clip.readText!=='function'){
+    pasteReceiptFallback();
+    return;
+  }
+  var pr;
+  try{ pr=clip.readText(); }
+  catch(err){ pasteReceiptFallback(); return; }
+  pr.then(function(text){
+    if(!text || !String(text).trim()){
+      el.receiptText.focus();
+      toast('클립보드가 비어 있습니다');
+      return;
+    }
+    el.receiptText.value=String(text);
+    el.btnParse.click();
+  }, function(){
+    pasteReceiptFallback();
+  });
 });
 var SAMPLES={
   coupang:'쿠팡 주문번호 20261129-8812345\n2026-11-29 09:12 결제완료\n\n상품명: 제주삼다수 생수 2L 6입\n수량: 2L × 6입\n상품금액 10,000원\n쿠폰할인 1,000원\n포인트 사용 2,000원\n배송비 무료\n결제금액 7,000원',
